@@ -260,3 +260,19 @@ godot --headless --path . --script res://cli.gd -- atlas candidate-atlas.json ca
 ```
 
 Try the matching terrain.islands.json / siting.islands.json as a distinct survival-role example: an authored site deliberately locked on unsuitable water stays HOLD, and a second unplaceable site has no point at all. The continent example produces five suitable candidate slots, one pinned author location, matching existing neutral fantasy role IDs. Site locations are local metre grid samples, not build-ready foundations. Optional display_min_catchment declutters the preview without changing drainage data or water proximity. The generated atlas scaffold has points only, project null and no site/road bindings. To activate the existing profile/economy workflow, the author still provides the actual stocks, intended role instances and explicit economic links. Terrain-aware road candidates and integrated workbench are planned next; no new GUI.
+
+
+## Terrain-aware corridor candidates (0.19)
+
+After the previous terrain and siting commands have created the exact continent.json and sites.json, name the desired endpoint slot pairs and explicit per-land-biome crossing costs, maximum cardinal grade and drainage policy. A deterministic shortest-path search over land samples respects the full pads of all unrelated placed/locked sites. It first requires a path free of contact with the original derived drainage segments' endpoints; REVIEW allows a fallback path with such contact **only as HOLD** for explicit crossing review. BLOCK refuses these paths outright. Neither mode changes terrain or constructs bridges. The calculated length is horizontal grid metres; the abstract score is the sum of the two biome weights per cardinal edge, not time, transport capacity or cost in money.
+
+```
+godot --headless --path . --script res://cli.gd -- corridor-generate res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.json res://examples/corridor.continent.json corridors.json
+godot --headless --path . --script res://cli.gd -- validate-corridors res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.json res://examples/corridor.continent.json corridors.json
+godot --headless --path . --script res://cli.gd -- corridor-preview res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.json res://examples/corridor.continent.json corridors.svg
+godot --headless --path . --script res://cli.gd -- corridor-atlas res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.json res://examples/corridor.continent.json corridors.json corridor-atlas.json
+godot --headless --path . --script res://cli.gd -- atlas corridor-atlas.json corridor-inventory.json
+```
+
+
+The continent example finds four sample-level geometry candidates and one held 20 km path with four drainage-contact samples. The mill remains disconnected in the candidate graph. In the islands example, only one requested route is a geometry candidate, one is disconnected and two have unavailable endpoint slots. No route is invented across sea. Explicit requested pairs only; shared samples between paths are marked HOLD, not automatically connected intersections. The report and SVG are reproducible; the scaffold contains actual generated points and available/held path LineStrings, no invented road bindings or project. Inspect and author the next profile/stock/transport decisions separately. This is not physical route clearance or a construction/navmesh simulation. New local files only, no GUI yet. See FORMAT.md.
