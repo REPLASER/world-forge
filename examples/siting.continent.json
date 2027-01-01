@@ -1,0 +1,98 @@
+{
+  "display_min_catchment": 32,
+  "id": "candidate_continent",
+  "locks": [
+    {
+      "site_id": "market_role_01",
+      "x": 47,
+      "z": 52
+    }
+  ],
+  "min_spacing_cells": 8,
+  "profile_id": "neutral_fantasy",
+  "requests": [
+    {
+      "allowed_biomes": [
+        "grassland",
+        "dryland",
+        "coast"
+      ],
+      "count": 1,
+      "max_slope_permille": 160,
+      "min_height_above_sea_m": 15,
+      "pad_radius_cells": 1,
+      "role_id": "fields_role",
+      "water": {
+        "kind": "EITHER",
+        "max_distance_cells": 8
+      }
+    },
+    {
+      "allowed_biomes": [
+        "grassland",
+        "woodland",
+        "coast"
+      ],
+      "count": 1,
+      "max_slope_permille": 220,
+      "min_height_above_sea_m": 10,
+      "pad_radius_cells": 1,
+      "role_id": "mill_role",
+      "water": {
+        "kind": "RIVER",
+        "max_distance_cells": 3
+      }
+    },
+    {
+      "allowed_biomes": [
+        "grassland",
+        "woodland",
+        "coast"
+      ],
+      "count": 1,
+      "max_slope_permille": 240,
+      "min_height_above_sea_m": 10,
+      "pad_radius_cells": 1,
+      "role_id": "crossing_role",
+      "water": {
+        "kind": "EITHER",
+        "max_distance_cells": 5
+      }
+    },
+    {
+      "allowed_biomes": [
+        "grassland",
+        "woodland",
+        "dryland",
+        "coast"
+      ],
+      "count": 1,
+      "max_slope_permille": 200,
+      "min_height_above_sea_m": 15,
+      "pad_radius_cells": 1,
+      "role_id": "bakery_role",
+      "water": {
+        "kind": "NONE",
+        "max_distance_cells": null
+      }
+    },
+    {
+      "allowed_biomes": [
+        "grassland",
+        "woodland",
+        "dryland"
+      ],
+      "count": 1,
+      "max_slope_permille": 200,
+      "min_height_above_sea_m": 20,
+      "pad_radius_cells": 2,
+      "role_id": "market_role",
+      "water": {
+        "kind": "EITHER",
+        "max_distance_cells": 10
+      }
+    }
+  ],
+  "schema": "wf.siting_params.v1",
+  "seed": 7601
+}
