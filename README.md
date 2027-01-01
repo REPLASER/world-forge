@@ -1,10 +1,10 @@
 # World Forge · procedural world design studio
-**Version 0.22 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+**Version 0.23 (development preview). MIT licensed.** [Русская версия](README.ru.md)
 
 World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
 
 **What works now**
-- Seeded continent/archipelago heightfields, schematic biomes and drainage, protected authored height locks, and exportable OBJ geometry.
+- Seeded continent/archipelago heightfields, including opt-in organic coast shapes, varying island sizes and ridge/lowland relief; schematic biomes and drainage, protected authored height locks, and exportable OBJ geometry.
 - Terrain-constrained settlement pads and corridor candidates, immutable authored site locks, explicit HOLD cases and an editable World Studio with numbered map previews.
 - Author-selected site/route designs bound to configurable genre profiles, recipes, stocks, demand and shared route capacity. Deficits remain visible when a site or route is unavailable; planned infrastructure does not vanish.
 - Existing-layout metric/road/reserve/provenance audits, local settlement workbench with editable kits and reserve brush, exact replay, portable JSON/CSV/OBJ and standard Godot blockout scenes.
@@ -19,7 +19,7 @@ Verified on Windows with Godot 4.8 stable / Compatibility rendering. The project
 
 ## Quick start: World Studio
 
-1. Start the project and click **World studio**. Select Continent or Islands, adjust the seed and geography parameters, or open **All parameters JSON** for complete role/road constraints. Generate, and switch between Terrain, Sites and Corridors.
+1. Start the project and click **World studio**. Select the classic Continent/Islands or an example under **Organic**, adjust the seed and geography parameters, or open **All parameters JSON** for complete role/road constraints. Generate, and switch between Terrain, Sites and Corridors.
 2. Under **Design**, select **Demo: islands, enabled** (or disabled) to see a real author-supplied neutral declaration and modeled deficit. The teal markers/route are design declarations, not physically verified roads. No automatic approval is made in your own world.
 3. For your project, generate a complete candidate map, save an empty approval template, fill the explicit profile/scenario/site/route fields described in [FORMAT.md](FORMAT.md), and open your author declaration. Source hashes, role fit, path state and local pad extent are checked. Invalid declarations cannot export or replace the candidate map.
 4. Export the candidate world or the accepted design to a **new local folder** and use Validate folder. The design bundle contains local site plans, neutral JSON/CSV and reproducible provenance; export any local plan to a standard Godot TSCN via the existing scene command. The design report includes author data: keep private inputs private.
@@ -340,3 +340,19 @@ All accepted local layout extents must fit their candidate sample pad (origin po
 The **Design** menu now exposes the existing strict 0.21 author workflow: save a new empty digest-pinned approval template, open an explicit local declaration, load the neutral enabled/disabled island examples, export the valid design to a new folder, validate an export or clear the declaration. The Design view shows the unchanged candidate terrain map under the author's selected sample positions, teal rings/paths for design declarations and gray for disabled paths, plus actual model counts, demand shortfall and route usage. Unbound/HOLD candidates remain visible.
 
 The complete author data remains explicit JSON; there is no automatic stock, capacity or route approval and no profile form that invents defaults. A structurally valid design with modeled unmet demand remains HOLD but can be exported truthfully. Any world parameter or preset change, or rejected declaration, immediately invalidates the author data and export actions; the original candidate map isn't altered. An explicit local privacy confirmation is required before the author-design export dialog. GUI outputs use the unchanged core and are exactly the file-based declaration workflow described above.
+
+
+## Optional organic terrain (0.23)
+
+The **Organic** menu opens three complete neutral world presets: a continent, an archipelago and a different continent seed. **Algorithm** explicitly selects Classic v1 or Organic v2. Existing classic seeds retain their exact prior results; no project migrates automatically. Four v2 controls tune domain warping, finer shoreline detail, ridge amplitude and island-radius variation (island spread applies only to archipelago). These create actual seeded geometry in the height array/OBJ, not a texture or concept image. Existing authored height locks override the same samples; held site requests and routes remain honest.
+
+Organic geography combines asymmetric oriented lobe biases, seeded best-candidate archipelago centers, coast-weighted noise and elongated coherent ridge bands. The map adds slope-derived hillshade and shoreline contrast only as presentation. No elevation is changed for display. The result exposes measured cardinal shoreline edge counts and descending connected-component sample sizes: actual island count can differ from the bias count. The existing full downhill runoff graph, schematic biome model and site/corridor constraints still apply. Shapes are stylized at the selected grid resolution; this is not erosion, geologic tectonics, realistic climate, physical roads or a playable environment.
+
+From the project folder:
+```
+godot --headless --path . --script res://cli.gd -- world-build res://examples/world.organic.continent.json organic-continent
+godot --headless --path . --script res://cli.gd -- validate-world res://examples/world.organic.continent.json organic-continent
+python tools/read_terrain.py organic-continent/terrain.json organic-continent/terrain.obj
+```
+
+Use the same workflow for `world.organic.islands.json` and `world.organic.alternate.json`. The output retains the complete source parameters and derived local coordinates, including author locks. Keep private source private. To run the native Studio regression after importing the project, use `godot --headless --path . --script res://tests/organic_ui.gd`. This is a design-time procedural heightfield, not a final art asset. For exact local metre import into Godot, disable mesh compression in the OBJ Import panel as described in the terrain section.

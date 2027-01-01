@@ -1,0 +1,170 @@
+{
+  "corridors": {
+    "biome_costs": {
+      "coast": 2,
+      "dryland": 2,
+      "grassland": 1,
+      "mountain": 5,
+      "snow": null,
+      "woodland": 2
+    },
+    "drainage_mode": "REVIEW",
+    "id": "continent_corridors",
+    "max_grade_permille": 300,
+    "routes": [
+      {
+        "from_site_id": "fields_role_01",
+        "route_id": "grain_mill",
+        "to_site_id": "mill_role_01"
+      },
+      {
+        "from_site_id": "fields_role_01",
+        "route_id": "fields_crossing",
+        "to_site_id": "crossing_role_01"
+      },
+      {
+        "from_site_id": "crossing_role_01",
+        "route_id": "crossing_bakery",
+        "to_site_id": "bakery_role_01"
+      },
+      {
+        "from_site_id": "bakery_role_01",
+        "route_id": "bakery_market",
+        "to_site_id": "market_role_01"
+      },
+      {
+        "from_site_id": "fields_role_01",
+        "route_id": "fields_market",
+        "to_site_id": "market_role_01"
+      }
+    ],
+    "schema": "wf.corridor_params.v1"
+  },
+  "id": "organic_continent_studio",
+  "schema": "wf.world_studio.v1",
+  "siting": {
+    "display_min_catchment": 48,
+    "id": "candidate_continent",
+    "locks": [
+      {
+        "site_id": "market_role_01",
+        "x": 47,
+        "z": 52
+      }
+    ],
+    "min_spacing_cells": 8,
+    "profile_id": "neutral_fantasy",
+    "requests": [
+      {
+        "allowed_biomes": [
+          "grassland",
+          "dryland",
+          "coast"
+        ],
+        "count": 1,
+        "max_slope_permille": 160,
+        "min_height_above_sea_m": 15,
+        "pad_radius_cells": 1,
+        "role_id": "fields_role",
+        "water": {
+          "kind": "EITHER",
+          "max_distance_cells": 8
+        }
+      },
+      {
+        "allowed_biomes": [
+          "grassland",
+          "woodland",
+          "coast"
+        ],
+        "count": 1,
+        "max_slope_permille": 220,
+        "min_height_above_sea_m": 10,
+        "pad_radius_cells": 1,
+        "role_id": "mill_role",
+        "water": {
+          "kind": "RIVER",
+          "max_distance_cells": 3
+        }
+      },
+      {
+        "allowed_biomes": [
+          "grassland",
+          "woodland",
+          "coast"
+        ],
+        "count": 1,
+        "max_slope_permille": 240,
+        "min_height_above_sea_m": 10,
+        "pad_radius_cells": 1,
+        "role_id": "crossing_role",
+        "water": {
+          "kind": "EITHER",
+          "max_distance_cells": 5
+        }
+      },
+      {
+        "allowed_biomes": [
+          "grassland",
+          "woodland",
+          "dryland",
+          "coast"
+        ],
+        "count": 1,
+        "max_slope_permille": 200,
+        "min_height_above_sea_m": 15,
+        "pad_radius_cells": 1,
+        "role_id": "bakery_role",
+        "water": {
+          "kind": "NONE",
+          "max_distance_cells": null
+        }
+      },
+      {
+        "allowed_biomes": [
+          "grassland",
+          "woodland",
+          "dryland"
+        ],
+        "count": 1,
+        "max_slope_permille": 200,
+        "min_height_above_sea_m": 20,
+        "pad_radius_cells": 2,
+        "role_id": "market_role",
+        "water": {
+          "kind": "EITHER",
+          "max_distance_cells": 10
+        }
+      }
+    ],
+    "schema": "wf.siting_params.v1",
+    "seed": 7601
+  },
+  "terrain": {
+    "cell_m": 250,
+    "coast_detail_permille": 520,
+    "coast_warp_permille": 340,
+    "height": 64,
+    "height_locks": [
+      {
+        "height_m": 650,
+        "x": 48,
+        "z": 32
+      }
+    ],
+    "id": "organic_continent",
+    "island_centers": 1,
+    "island_size_spread_permille": 900,
+    "land_bias_permille": 0,
+    "landform": "CONTINENT",
+    "relief_m": 1400,
+    "ridge_strength_permille": 740,
+    "river_min_catchment": 24,
+    "schema": "wf.terrain_params.v2",
+    "sea_level_m": 0,
+    "seed": 9137,
+    "warmth_permille": 550,
+    "wetness_permille": 570,
+    "width": 96
+  }
+}

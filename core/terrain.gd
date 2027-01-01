@@ -4,19 +4,29 @@ extends RefCounted
 const F=preload("res://core/forge.gd")
 const R=preload("res://core/region.gd")
 const BIOMES=["sea","coast","grassland","woodland","dryland","mountain","snow"]
+const ORIENT=[[1000,0],[866,500],[500,866],[0,1000],[-500,866],[-866,500]]
+const ORGANIC_KEYS=["coast_warp_permille","coast_detail_permille","ridge_strength_permille","island_size_spread_permille"]
+const ORGANIC_DEFAULTS=[340,520,740,900]
+const ORGANIC_COLORS=["#386879","#d5ba82","#9eb078","#54795a","#b5a178","#817d73","#e1e7de"]
 const COLORS=["#2f6170","#d8c590","#a2b978","#587e5b","#c0ab76","#8c887c","#dce4df"]
 
 static func div_floor(a:int,b:int)->int:
 	return floori(float(a)/float(b))
 
 static func checked(p:Variant)->Dictionary:
-	if not p is Dictionary or p.size()!=15 or p.get("schema")!="wf.terrain_params.v1" or not R.ascii_id(p.get("id")) or not (p.get("landform") in ["CONTINENT","ARCHIPELAGO"]) or not p.get("height_locks") is Array or p.height_locks.size()>64:
-		return F.issue("Expected explicit wf.terrain_params.v1 with landform and authored height locks.")
+	if not p is Dictionary:return F.issue("Expected explicit terrain parameters.")
+	var v2:bool=p.get("schema")=="wf.terrain_params.v2"
+	if p.size()!=(19 if v2 else 15) or p.get("schema") not in ["wf.terrain_params.v1","wf.terrain_params.v2"] or not R.ascii_id(p.get("id")) or not (p.get("landform") in ["CONTINENT","ARCHIPELAGO"]) or not p.get("height_locks") is Array or p.height_locks.size()>64:
+		return F.issue("Expected explicit v1 or v2 terrain parameters with landform and authored height locks.")
 	for spec in [["seed",0,1000000000],["width",32,128],["height",32,128],["cell_m",1,1000],["island_centers",1,6],["relief_m",100,2400],["sea_level_m",-2000,2000],["land_bias_permille",-400,400],["warmth_permille",0,1000],["wetness_permille",0,1000],["river_min_catchment",2,1024]]:
 		if not F.valid_int(p.get(spec[0]),spec[1],spec[2]):return F.issue("Invalid integer terrain parameter: "+spec[0])
 	if (p.landform=="CONTINENT" and p.island_centers!=1) or (p.landform=="ARCHIPELAGO" and p.island_centers<2):return F.issue("Continent uses one bias center; archipelago uses 2-6 centers (not a guaranteed island count).")
-	var q:Dictionary={"schema":"wf.terrain_params.v1","id":p.id,"landform":p.landform,"height_locks":[]}
+	var q:Dictionary={"schema":p.schema,"id":p.id,"landform":p.landform,"height_locks":[]}
 	for k in ["seed","width","height","cell_m","island_centers","relief_m","sea_level_m","land_bias_permille","warmth_permille","wetness_permille","river_min_catchment"]:q[k]=int(p[k])
+	if v2:
+		for key in ORGANIC_KEYS:
+			if not F.valid_int(p.get(key),0,1000):return F.issue("Invalid organic integer parameter: "+key)
+			q[key]=int(p[key])
 	var locks:Dictionary={}
 	for lock in p.height_locks:
 		if not lock is Dictionary or lock.size()!=3 or not F.valid_int(lock.get("x"),0,q.width-1) or not F.valid_int(lock.get("z"),0,q.height-1) or not F.valid_int(lock.get("height_m"),-5000,6000):return F.issue("Invalid authored height lock.")
@@ -89,6 +99,80 @@ static func elevation(q:Dictionary,c:Array,x:int,z:int)->int:
 	var score:int=clampi(envelope+int(q.land_bias_permille)-maxi(0,4-edge)*100,-1600,1600)
 	return div_floor(score*int(q.relief_m),1000)
 
+# Optional v2 geometry. Orientation coefficients are fixed integers; no trig,
+# external noise, mutable random state, or real-world geography inference.
+static func rotate_pair(x:int,z:int,a:int)->Vector2i:
+	var r:Array=ORIENT[a]
+	return Vector2i(div_floor(x*r[0]+z*r[1],1000),div_floor(-x*r[1]+z*r[0],1000))
+
+static func lobe(x:int,z:int,rx:int,rz:int,a:int)->Dictionary:
+	return {"x_permille":x,"z_permille":z,"radius_x_permille":rx,"radius_z_permille":rz,"orientation_id":a}
+
+static func organic_centers(q:Dictionary)->Array:
+	var seed:int=q.seed
+	var angle:int=hash31(seed,0,0,201)%6
+	var rows:Array=[]
+	if q.landform=="CONTINENT":
+		# Attached, individually perturbed elliptical lobes in a seeded orientation.
+		# Their maximum is then domain-warped; centers are biases, not coast polygons.
+		var orig:Array=[[0,0,775,505],[-420,-185,435,300],[360,225,395,260],[110,-410,240,350]]
+		var tr:Array=ORIENT[angle]
+		for i in orig.size():
+			var v:Array=orig[i]
+			var dx:int=div_floor(v[0]*tr[0]-v[1]*tr[1],1000)
+			var dz:int=div_floor(v[0]*tr[1]+v[1]*tr[0],1000)
+			var a:int=posmod(angle+(hash31(seed,i,4,206)%3-1 if i>0 else 0),6)
+			rows.append(lobe(dx+hash31(seed,i,0,202)%141-70,dz+hash31(seed,i,1,203)%141-70,v[2]+hash31(seed,i,2,204)%101-50,v[3]+hash31(seed,i,3,205)%81-40,a))
+		return rows
+	for i in int(q.island_centers):
+		var base:int=380 if i==0 else 325-(i-1)*42
+		var radius:int=clampi(290+div_floor((base-290)*int(q.island_size_spread_permille),1000)+(hash31(seed,i,0,211)%91)-45,115,440)
+		var rz:int=clampi(div_floor(radius*(650+hash31(seed,i,1,212)%451),1000),100,440)
+		var a:int=hash31(seed,i,2,213)%6
+		var margin:int=div_floor(maxi(radius,rz)*3,4)
+		var best_score:int=-2147483648
+		var best:Vector2i=Vector2i.ZERO
+		for trial in 32:
+			var span:int=1800-2*margin
+			var x:int=-900+margin+hash31(seed,i,trial,214)%span
+			var z:int=-900+margin+hash31(seed,i,trial,215)%span
+			var score:int=2147483647
+			if i==0:score=-div_floor(x*x+z*z,16)+hash31(seed,i,trial,216)%9000
+			else:
+				for prior in rows:
+					var dx:int=x-int(prior.x_permille);var dz:int=z-int(prior.z_permille)
+					var gap:int=radius+maxi(int(prior.radius_x_permille),int(prior.radius_z_permille))
+					score=mini(score,div_floor((dx*dx+dz*dz)*1000,gap*gap))
+			if score>best_score:best_score=score;best=Vector2i(x,z)
+		rows.append(lobe(best.x,best.y,radius,rz,a))
+	return rows
+
+static func organic_elevation(q:Dictionary,c:Array,x:int,z:int)->int:
+	var seed:int=q.seed
+	var nx:int=normalized_axis(x,q.width)+div_floor(field(seed,x,z,81)*int(q.coast_warp_permille),1000)
+	var nz:int=normalized_axis(z,q.height)+div_floor(field(seed,x,z,85)*int(q.coast_warp_permille),1000)
+	var score:int=-3000
+	for p in c:
+		var uv:Vector2i=rotate_pair(nx-int(p.x_permille),nz-int(p.z_permille),int(p.orientation_id))
+		var rx:int=p.radius_x_permille;var rz:int=p.radius_z_permille
+		score=maxi(score,680-div_floor(uv.x*uv.x*680,rx*rx)-div_floor(uv.y*uv.y*680,rz*rz))
+	# Finer noise is weighted toward the coastline, not spread uniformly.
+	var detail:int=div_floor(lattice(seed,x,z,93,10)*55+lattice(seed,x,z,94,5)*30+lattice(seed,x,z,95,2)*15,100)
+	var band:int=clampi(1000-absi(score)*2,80,1000)
+	score+=div_floor(detail*int(q.coast_detail_permille)*band,1000000)
+	var edge:int=mini(mini(x,q.width-1-x),mini(z,q.height-1-z))
+	score=clampi(score+int(q.land_bias_permille)-maxi(0,4-edge)*210,-1600,1600)
+	if score>0:
+		# Anisotropic ridge bands on land only. Domains remain positive before lattice;
+		# lowland envelope and ridge mask fade toward the same coastline.
+		var uv:Vector2i=rotate_pair(x,z,hash31(seed,0,0,225)%6)+Vector2i(2048,2048)
+		var ridge:int=1000-absi(div_floor(lattice(seed,div_floor(uv.x,2),uv.y*2,226,18)*7,10)+div_floor(lattice(seed,uv.x,uv.y*2,227,12)*3,10))
+		ridge=maxi(0,ridge-350)
+		var mask:int=clampi(score*2,0,1000)
+		var mountain:int=div_floor(ridge*ridge,650)
+		score=div_floor(score*44,100)+div_floor(mountain*int(q.ridge_strength_permille)*mask,1000000)+div_floor(maxi(0,field(seed,x,z,229))*mask,4000)
+	return div_floor(score*int(q.relief_m),1000)
+
 static func coast(land:Array,w:int,h:int,x:int,z:int)->bool:
 	for d in F.CARD:
 		var xx:int=x+d.x;var zz:int=z+d.y
@@ -99,6 +183,7 @@ static func components(land:Array,w:int,h:int)->Dictionary:
 	var seen:Dictionary={}
 	var count:=0
 	var largest:=0
+	var sizes:Array=[]
 	for start in land.size():
 		if not land[start] or seen.has(start):continue
 		count+=1
@@ -112,8 +197,9 @@ static func components(land:Array,w:int,h:int)->Dictionary:
 				if nx<0 or nz<0 or nx>=w or nz>=h:continue
 				var n:int=nz*w+nx
 				if land[n] and not seen.has(n):seen[n]=true;queue.append(n)
-		largest=maxi(largest,queue.size())
-	return {"count":count,"largest":largest}
+		largest=maxi(largest,queue.size());sizes.append(queue.size())
+	sizes.sort();sizes.reverse()
+	return {"count":count,"largest":largest,"sizes":sizes}
 
 static func drain(heights:Array,land:Array,w:int,h:int,threshold:int)->Dictionary:
 	var n:int=heights.size()
@@ -153,7 +239,8 @@ static func generate(params:Variant)->Dictionary:
 	if not ck.ok:return ck
 	var q:Dictionary=ck.params
 	var w:int=q.width;var h:int=q.height
-	var c:=centers(q)
+	var v2:bool=q.schema=="wf.terrain_params.v2"
+	var c:Array=organic_centers(q) if v2 else centers(q)
 	var heights:Array=[]
 	var land:Array=[]
 	var land_count:=0
@@ -161,7 +248,7 @@ static func generate(params:Variant)->Dictionary:
 	for z in h:
 		for x in w:
 			var i:int=z*w+x
-			var y:int=ck.locks[i] if ck.locks.has(i) else elevation(q,c,x,z)
+			var y:int=ck.locks[i] if ck.locks.has(i) else (organic_elevation(q,c,x,z) if v2 else elevation(q,c,x,z))
 			heights.append(y);minimum=mini(minimum,y);maximum=maxi(maximum,y)
 			var above:bool=y>q.sea_level_m
 			land.append(above)
@@ -198,6 +285,17 @@ static func generate(params:Variant)->Dictionary:
 			"land_components_cardinal":regions.count,"largest_land_component_samples":regions.largest,"biome_counts":biome_counts,"river_edge_count":hydro.river_edges.size(),
 			"sea_mouth_cells":hydro.mouth_cells,"interior_sink_cells":hydro.sink_cells,"runoff_to_sea_cells":hydro.mouth_runoff,"runoff_to_internal_sink_cells":hydro.sink_runoff,"runoff_conserved":true,"locked_height_count":ck.locks.size()},
 		"scope":{"design_only":true,"schematic_climate":true,"runoff_unit":"CONTRIBUTING_LAND_SAMPLE_CELLS","settlements_generated":0,"physical_or_service_authority":false}}
+	if v2:
+		result.schema="wf.terrain.result.v2";result.algorithm="integer-organic-terrain-2"
+		var coast_edges:int=0
+		for i in land.size():
+			if not land[i]:continue
+			var x:int=i%w;var z:int=div_floor(i,w)
+			for d in F.CARD:
+				var xx:int=x+d.x;var zz:int=z+d.y
+				if xx<0 or zz<0 or xx>=w or zz>=h or not land[zz*w+xx]:coast_edges+=1
+		result.summary["coast_edges_cardinal"]=coast_edges
+		result.summary["land_component_samples_desc"]=regions.sizes
 	if json_text(result).to_utf8_buffer().size()>F.MAX_BYTES:return F.issue("Terrain report exceeds 2 MiB reader bound.")
 	return {"ok":true,"value":result}
 
@@ -218,23 +316,46 @@ static func color_for(b:int,y:int,q:Dictionary)->String:
 	elif b!=6:color=color.darkened(float(band)*0.025)
 	return "#"+color.to_html(false)
 
+# Map-only relief tint; never modifies data or OBJ. Quantized luminance creates
+# readable shaded slopes at the same sample locations as overlays.
+static func map_color(result:Dictionary,x:int,z:int)->String:
+	var q:Dictionary=result.parameters
+	var w:int=q.width;var h:int=q.height;var i:int=z*w+x
+	var b:int=result.biome_ids[i];var y:int=result.height_m[i]
+	if q.schema!="wf.terrain_params.v2":return color_for(b,y,q)
+	var color:Color=Color(ORGANIC_COLORS[b])
+	var alt:int=absi(y-int(q.sea_level_m))
+	if b==0:
+		var depth:int=clampi(div_floor(alt*8,q.relief_m),0,8)
+		return "#"+color.lerp(Color("#193d55"),float(depth)/8.0).to_html(false)
+	var west:int=result.height_m[z*w+maxi(0,x-1)]
+	var east:int=result.height_m[z*w+mini(w-1,x+1)]
+	var north:int=result.height_m[maxi(0,z-1)*w+x]
+	var south:int=result.height_m[mini(h-1,z+1)*w+x]
+	var slope:int=clampi(div_floor((west-east+north-south)*36,q.relief_m),-9,9)
+	var band:int=clampi(div_floor(alt*7,q.relief_m),0,7)
+	if b!=6:color=color.lerp(Color("#bbb59a"),float(band)*0.024)
+	if slope>=0:color=color.lightened(float(slope)*0.035)
+	else:color=color.darkened(float(-slope)*0.039)
+	return "#"+color.to_html(false)
+
 static func label(x:float,y:float,t:String,color:String="#f1e3bf",size:int=14)->String:
 	return '<text x="%.3f" y="%.3f" fill="%s" font-size="%d">%s</text>'%[x,y,color,size,t.xml_escape()]
 
 static func svg_text(result:Dictionary)->String:
 	var q:Dictionary=result.parameters;var w:int=q.width;var h:int=q.height
 	var scale:=minf(790.0/float(w),510.0/float(h))
+	var v2:bool=q.schema=="wf.terrain_params.v2"
 	var lines:=PackedStringArray(['<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="690" viewBox="0 0 1160 690" font-family="sans-serif">',
 		'<rect width="1160" height="690" fill="#1c2d2b"/>',label(28,33,"WORLD TERRAIN | "+q.id,"#f1e3bf",25),
-		label(28,58,q.landform+" | seed "+str(q.seed)+" | local metres | schematic climate"),
+		label(28,58,q.landform+" | seed "+str(q.seed)+" | local metres | "+("organic v2, hillshade" if v2 else "schematic climate")),
 		'<g shape-rendering="crispEdges">'])
 	for z in h:
 		var x:=0
 		while x<w:
-			var i:int=z*w+x
-			var color:=color_for(result.biome_ids[i],result.height_m[i],q)
+			var color:String=map_color(result,x,z)
 			var end:int=x+1
-			while end<w and color_for(result.biome_ids[z*w+end],result.height_m[z*w+end],q)==color:end+=1
+			while end<w and map_color(result,end,z)==color:end+=1
 			lines.append('<rect x="%.3f" y="%.3f" width="%.3f" height="%.3f" fill="%s"/>'%[28+x*scale,84+z*scale,(end-x)*scale,scale,color])
 			x=end
 	lines.append("</g>")
@@ -248,7 +369,9 @@ static func svg_text(result:Dictionary)->String:
 			if z<h-1 and result.biome_ids[(z+1)*w+x]==0:shore.append("M %.3f %.3f h %.3f"%[a,b+scale,scale])
 			if x>0 and result.biome_ids[z*w+x-1]==0:shore.append("M %.3f %.3f v %.3f"%[a,b,scale])
 			if x<w-1 and result.biome_ids[z*w+x+1]==0:shore.append("M %.3f %.3f v %.3f"%[a+scale,b,scale])
-	if not shore.is_empty():lines.append('<path d="%s" fill="none" stroke="#b8d4b4" stroke-width="0.8"/>'%" ".join(shore))
+	if not shore.is_empty():
+		if v2:lines.append('<path d="%s" fill="none" stroke="#233c3e" stroke-width="1.6"/>'%" ".join(shore))
+		lines.append('<path d="%s" fill="none" stroke="#b8d4b4" stroke-width="0.8"/>'%" ".join(shore))
 	for e in result.river_edges:
 		var start:int=e[0];var dest:int=e[1]
 		var ax:float=28+(float(start%w)+0.5)*scale
@@ -272,12 +395,13 @@ static func svg_text(result:Dictionary)->String:
 	lines.append(label(850,314,"Authored height locks: %d"%s.locked_height_count))
 	lines.append(label(850,350,"SCHEMATIC BIOMES","#f1e3bf",17))
 	for i in BIOMES.size():
-		lines.append('<rect x="850" y="%d" width="16" height="12" fill="%s"/>'%[365+i*23,COLORS[i]])
+		lines.append('<rect x="850" y="%d" width="16" height="12" fill="%s"/>'%[365+i*23,ORGANIC_COLORS[i] if v2 else COLORS[i]])
 		lines.append(label(874,376+i*23,BIOMES[i].capitalize(),"#f1e3bf",13))
 	lines.append('<line x1="850" y1="538" x2="866" y2="538" stroke="#73cbd6" stroke-width="2.5"/>')
 	lines.append(label(874,543,"Drainage segment","#f1e3bf",13))
 	lines.append('<circle cx="858" cy="560" r="3.2" stroke="#fff0ba" stroke-width="1.1" fill="#aa6e42"/>')
 	lines.append(label(874,565,"Authored height lock","#f1e3bf",13))
+	if v2:lines.append(label(850,590,"Coast: %d sample edges"%s.coast_edges_cardinal,"#f1e3bf",13))
 	lines.append(label(28,625,"Rivers follow strictly lower adjacent samples. Runoff is sample count, not water volume; closed sinks remain explicit."))
 	lines.append(label(28,650,"Original procedural raster. Height locks override only selected samples. No settlements, verified roads or simulated climate."))
 	lines.append("</svg>")
