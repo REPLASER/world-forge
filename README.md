@@ -168,7 +168,7 @@ godot --headless --path . --script res://cli.gd -- atlas-site res://examples/atl
 ```
 The selected scene is local; exact author-supplied XZ origin and cell scale are in the atlas report's site_exports manifest. It is not silently positioned in a full continent or a final game scene. The bridge reuses the actual existing project solver: v2 remains at 2-3 sites and at most three regional routes; opt-in v3 below supports larger explicit graphs. It is not a new macro simulator.
 Explicit local projected XZ/metres is required for planning. A standard RFC 7946 GeoJSON is longitude/latitude in degrees (see https://www.rfc-editor.org/rfc/rfc7946.html#section-4). Try the separate examples/atlas.geojson: it reports CRS HOLD and a schematic inventory; **no coordinate conversion, metric distance or project activation**. Supply a deliberately projected local game-world source with an explicit frame and mappings; the tool does not guess scale. Missing/candidate/mismatched IDs, endpoints, state, capacity, period, or abstract travel cost block the mapped project rather than alter declared data. Original source bytes are distinct from decoded geometry and included in the atlas JSON report. **Do not share reports of private sources.** Local outputs only; no actual service/rights or terrain generation is implied.
-Planned roadmap (not shipped): 0.15 data-driven genre/era profiles; 0.16 portable world bundle and engine adapters; 0.17+ deterministic terrain/hydrology/resource siting with locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
+Planned roadmap (not shipped): 0.16 portable world bundle and engine adapters; 0.17+ deterministic terrain/hydrology/resource siting with locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
 
 
 ## Larger regional networks (0.14)
@@ -187,3 +187,22 @@ godot --headless --path . --script res://cli.gd -- atlas-site res://examples/atl
 ```
 
 All five author-mapped sites use the existing local functional plans; the scalable graph stress scenario is not a claim of a fully generated game world. Raw-source privacy, local scene placement and explicit CRS requirements are unchanged. Larger project layouts are still subject to existing report/geometry bounds.
+
+
+## Reusable game/era profiles (0.15)
+
+Profiles are editable data: resource order, catalog and settlement archetypes with conserved recipe definitions, capacity roles and links. A scenario gives each site an archetype, its **explicit** opening stock, demand, whole-batch targets, planned provisioning, building counts, seed/grid, and authored routes. Zero has to be explicit for required quantity fields. Unknown/missing targets, units or IDs refuse rather than invent supply. A different scenario can reuse an archetype multiple times. The compiler creates the existing ordinary `wf.project.v1` specification; solving and scene export use existing commands.
+
+Two neutral examples: fantasy trade (the previously verified five-site project reproduced exactly) and survival supply (a different resource/kit vocabulary and three-site example). The survival mass flow is an illustrative math model, **not real safe-water treatment or chemistry**. In one named period it serves 40/60 modeled grams, with 20 unmet and planned premises separate from actual use. The same compile code handles both; no hardcoded genre mode or finished assets.
+
+```
+godot --headless --path . --script res://cli.gd -- profile-compile res://examples/profile.fantasy.json res://examples/profile.fantasy.scenario.json fantasy-project.json
+godot --headless --path . --script res://cli.gd -- validate-profile res://examples/profile.fantasy.json res://examples/profile.fantasy.scenario.json fantasy-project.json
+godot --headless --path . --script res://cli.gd -- profile-compile res://examples/profile.survival.json res://examples/profile.survival.scenario.json survival-project.json
+godot --headless --path . --script res://cli.gd -- project survival-project.json survival-report.json
+godot --headless --path . --script res://cli.gd -- validate-project survival-project.json survival-report.json
+godot --headless --path . --script res://cli.gd -- project-site survival-report.json station station.json
+godot --headless --path . --script res://cli.gd -- scene station.json 2.0 station.tscn
+```
+
+Edit target amounts and kit capacities in the source data, then compile to a new local JSON and solve. For an atlas, bind actual authored source points and routes as before; the profile itself creates no world coordinates. See FORMAT.md for the strict schema and current common-unit limits. No new GUI in this milestone.

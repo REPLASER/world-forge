@@ -5,9 +5,28 @@ const R=preload("res://core/region.gd")
 const P=preload("res://core/project.gd")
 const M=preload("res://core/metric.gd")
 const A=preload("res://core/atlas.gd")
+const G=preload("res://core/profile.gd")
 
 func _initialize():
 	var args:=OS.get_cmdline_user_args()
+	if args.size()==4 and (args[0]=="profile-compile" or args[0]=="validate-profile"):
+		var profile:=F.read_json(args[1])
+		var scenario:=F.read_json(args[2])
+		if not profile.ok:fail(profile.error);return
+		if not scenario.ok:fail(scenario.error);return
+		if args[0]=="validate-profile":
+			var existing:=F.read_json(args[3])
+			if not existing.ok:fail(existing.error);return
+			var verified:=G.audit(profile.value,scenario.value,existing.value)
+			if not verified.ok:fail(verified.error);return
+			print(JSON.stringify(verified));quit(0);return
+		if FileAccess.file_exists(args[3]):fail("Output exists. Choose a new file.");return
+		var result:=G.compile(profile.value,scenario.value)
+		if not result.ok:fail(result.error);return
+		var saved:=R.write_result(args[3],result.value)
+		if not saved.ok:fail(saved.error);return
+		print(JSON.stringify({"ok":true,"profile_id":profile.value.id,"sites":result.value.sites.size(),"routes":result.value.region.routes.size(),"design_spec_only":true}));quit(0);return
+
 	if args.size()==3 and (args[0]=="atlas" or args[0]=="atlas-preview" or args[0]=="validate-atlas"):
 		var source:=A.read_source(args[1])
 		if not source.ok:fail(source.error);return
@@ -146,7 +165,7 @@ func _initialize():
 		quit(0)
 		return
 	if (args.size()!=7 and args.size()!=8) or args[0]!="generate":
-		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn")
+		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn | profile-compile PROFILE SCENARIO OUTPUT.json | validate-profile PROFILE SCENARIO PROJECT.json")
 		return
 	for i in range(2,6):
 		if not args[i].is_valid_int(): fail("Invalid integer: "+args[i]); return
