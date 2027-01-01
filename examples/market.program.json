@@ -1,0 +1,41 @@
+{
+  "links": [
+    {
+      "capacity": 1,
+      "consumer": "mill",
+      "max_steps": 8,
+      "resource": "grain",
+      "supplier": "grain_store"
+    },
+    {
+      "capacity": 2,
+      "consumer": "bakery",
+      "max_steps": 10,
+      "resource": "flour",
+      "supplier": "mill"
+    },
+    {
+      "capacity": 1,
+      "consumer": "market",
+      "max_steps": 12,
+      "resource": "bread",
+      "supplier": "bakery"
+    },
+    {
+      "capacity": 5,
+      "consumer": "home",
+      "max_steps": 16,
+      "resource": "provisions",
+      "supplier": "market"
+    }
+  ],
+  "max_occupied_cells": 80,
+  "quotas": {
+    "bakery": 2,
+    "grain_store": 1,
+    "home": 10,
+    "market": 2,
+    "mill": 1
+  },
+  "schema": "wf.program.v1"
+}
