@@ -4,9 +4,36 @@ const S=preload("res://core/scene_export.gd")
 const R=preload("res://core/region.gd")
 const P=preload("res://core/project.gd")
 const M=preload("res://core/metric.gd")
+const A=preload("res://core/atlas.gd")
 
 func _initialize():
 	var args:=OS.get_cmdline_user_args()
+	if args.size()==3 and (args[0]=="atlas" or args[0]=="atlas-preview" or args[0]=="validate-atlas"):
+		var source:=A.read_source(args[1])
+		if not source.ok:fail(source.error);return
+		if args[0]=="validate-atlas":
+			var proof:=A.read_report(args[2])
+			if not proof.ok:fail(proof.error);return
+			var verified:=A.audit_source(source,proof.value)
+			if not verified.ok:fail(verified.error);return
+			print(JSON.stringify(verified));quit(0);return
+		if FileAccess.file_exists(args[2]):fail("Output exists. Choose a new file.");return
+		var result:=A.analyze_source(source)
+		if not result.ok:fail(result.error);return
+		var saved:Dictionary=A.write_svg(args[2],result.value) if args[0]=="atlas-preview" else A.write_report(args[2],result.value)
+		if not saved.ok:fail(saved.error);return
+		print("ATLAS DESIGN ONLY | "+str(result.value.status)+" | "+str(result.value.project_status))
+		if args[0]=="atlas":print("Report includes complete original source bytes. Do not share private inputs.")
+		print(JSON.stringify({"ok":true,"status":result.value.status,"project_status":result.value.project_status,"errors":result.value.errors,"holds":result.value.holds,"source_sha256":result.value.source_sha256}))
+		quit(0);return
+	if args.size()==5 and args[0]=="atlas-site":
+		var source:=A.read_source(args[1])
+		if not source.ok:fail(source.error);return
+		var proof:=A.read_report(args[2])
+		if not proof.ok:fail(proof.error);return
+		var saved:=A.project_site(source,proof.value,args[3],args[4])
+		if not saved.ok:fail(saved.error);return
+		print(JSON.stringify(saved));quit(0);return
 	if args.size()==3 and (args[0]=="metric" or args[0]=="metric-preview" or args[0]=="validate-metric"):
 		var source:=M.read_source(args[1])
 		if not source.ok:fail(source.error);return
@@ -119,7 +146,7 @@ func _initialize():
 		quit(0)
 		return
 	if (args.size()!=7 and args.size()!=8) or args[0]!="generate":
-		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT")
+		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn")
 		return
 	for i in range(2,6):
 		if not args[i].is_valid_int(): fail("Invalid integer: "+args[i]); return

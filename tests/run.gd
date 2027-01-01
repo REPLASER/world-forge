@@ -4,6 +4,7 @@ const S=preload("res://core/scene_export.gd")
 const R=preload("res://core/region.gd")
 const P=preload("res://core/project.gd")
 const M=preload("res://core/metric.gd")
+const A=preload("res://core/atlas.gd")
 var checks:=0
 var failures:=0
 
@@ -109,6 +110,7 @@ func _initialize():
 	verify_metric_provenance()
 	verify_complex_reserves()
 	verify_source_road_network()
+	verify_atlas_bridge()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -903,3 +905,95 @@ func verify_source_road_network():
 	expect(changed.ok and row_by_id(changed.value.junctions,"declared_branch").graph_edge and metric_code(changed.value,"JUNCTION_ELEVATION_UNKNOWN") and not changed.value.physical_or_service_authority,"declared design join with unknown elevation explicit HOLD, never physical")
 	edited=source.data.duplicate(true);edited.schema="wf.metric_site.v3"
 	expect(not M.analyze(edited,source.sha256).ok,"v4 graph fields do not silently alter v3 input contract")
+
+func atlas_source(data:Dictionary)->Dictionary:
+	var raw:=JSON.stringify(data,"",true,true).to_utf8_buffer()
+	return {"ok":true,"data":JSON.parse_string(raw.get_string_from_utf8()),"raw_bytes":raw,"sha256":M.digest(raw)}
+
+func atlas_has_code(report:Dictionary,code:String)->bool:
+	for item in report.diagnostics:
+		if item.code==code:return true
+	return false
+
+func verify_atlas_bridge():
+	var source:=A.read_source("res://examples/atlas.local.json")
+	expect(source.ok,"local projected atlas source loads")
+	if not source.ok:return
+	var original:=JSON.stringify(source.data,"",true,true)
+	var result:=A.analyze_source(source)
+	expect(result.ok,"atlas bridge executes with explicit local frame")
+	if not result.ok:return
+	var report:Dictionary=result.value
+	expect(report.schema=="wf.atlas_bridge.result.v1" and report.frame.kind=="LOCAL_PROJECTED_XZ" and report.frame.bounds==source.data.frame.bounds and not report.projection_performed,"world frame explicit, no CRS conversion")
+	expect(report.source_sha256==source.sha256 and Marshalls.base64_to_raw(report.source_document_base64)==source.raw_bytes and JSON.stringify(source.data,"",true,true)==original and not report.source_modified,"atlas exact source byte evidence, no original rewrites")
+	expect(report.features_parsed==source.data.feature_collection.features and report.feature_inventory.size()==10,"opaque source IDs and original feature geometry retained")
+	var atlas_svg:=A.svg_text(report)
+	expect(atlas_svg.contains('text-anchor="end">Unbound site</text>') and atlas_svg.contains('cx="678.000" cy="414.000"'),"right-edge point label inward without moving source geometry")
+	expect(report.status=="HOLD" and report.errors==0 and report.holds==3 and report.project_status=="ANALYZED_DESIGN_ONLY" and not report.physical_or_service_authority,"bounded project analyzed; unbound/unmet holds, no physical rights")
+	expect(atlas_has_code(report,"ATLAS_SITE_UNBOUND") and atlas_has_code(report,"ATLAS_ROUTE_UNBOUND") and atlas_has_code(report,"PROJECT_REGIONAL_UNMET"),"unbound extra site, route and regional deficit explicit")
+	expect(report.site_bindings.size()==3 and report.route_bindings.size()==2 and report.site_exports.size()==3,"only explicitly mapped three sites/two edges, no extra generated site")
+	expect(report.site_bindings[0].feature_id=="farm original" and report.site_bindings[0].site_id=="fields" and report.site_exports[0].local_scene,"stable source mapping, local scenes not silently positioned")
+	expect(report.route_bindings[0].geometric_length_m>6000.0 and report.route_bindings[0].travel_cost.value==6 and report.route_bindings[0].capacity.value==60,"metre geometry separate from author project travel cost and capacity")
+	var existing:=P.solve(source.data.project)
+	expect(existing.ok and R.normalized(existing.value)==R.normalized(report.project_report),"atlas delegates unchanged project solver exactly")
+	expect(report.project_report.region.totals.bread.final_consumed==40 and report.project_report.region.totals.bread.unmet==20 and report.project_report.all_local_plans_generated,"regional mass outcomes and authored local plans retained")
+	var plan:=P.extract(report.project_report,"town")
+	expect(plan.ok and F.validate(plan.value).ok,"existing selected local plan extractor")
+	var decoded:Variant=JSON.parse_string(A.report_text(report))
+	expect(A.audit_source(source,decoded).ok,"atlas exact raw bytes and nested project strict replay")
+	var fake:Dictionary=decoded.duplicate(true)
+	fake.site_exports[0].origin_xz[0]+=1
+	expect(not A.audit_source(source,fake).ok,"local origin tamper refused")
+	fake=decoded.duplicate(true);fake.project_report.region.totals.bread.unmet=0
+	expect(not A.audit_source(source,fake).ok,"nested regional outcome tamper refused")
+	fake=decoded.duplicate(true);fake.source_document_base64="A"+str(fake.source_document_base64).substr(1)
+	expect(not A.audit_source(source,fake).ok,"raw source byte evidence tamper refused")
+	var t:Dictionary=source.data.duplicate(true)
+	t.route_bindings[0].binding="GEOMETRIC_CANDIDATE"
+	var changed:=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_status=="HOLD_BINDINGS" and changed.value.project_report==null and atlas_has_code(changed.value,"ROUTE_CANDIDATE_ONLY"),"candidate edge cannot activate economics")
+	t=source.data.duplicate(true);t.feature_collection.features[6].properties.source_state="GEOMETRIC_CANDIDATE"
+	changed=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_report==null and atlas_has_code(changed.value,"ROUTE_SOURCE_STATE_MISMATCH"),"declared binding cannot override original candidate state")
+	t=source.data.duplicate(true);t.route_bindings[1].capacity.value=44
+	changed=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_report==null and atlas_has_code(changed.value,"ROUTE_CAPACITY_COST_MISMATCH"),"author capacity mismatch HOLD; no guessed capacity")
+	t=source.data.duplicate(true);t.route_bindings[0].travel_cost.value=1000
+	changed=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_report==null and atlas_has_code(changed.value,"ROUTE_CAPACITY_COST_MISMATCH"),"travel cost mismatch cannot be inferred from line distance")
+	t=source.data.duplicate(true);t.route_bindings[0].capacity.period="other"
+	changed=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_report==null and atlas_has_code(changed.value,"ROUTE_CAPACITY_COST_MISMATCH"),"capacity period mismatch rejected")
+	t=source.data.duplicate(true);t.feature_collection.features[6].geometry.coordinates[0]=[2001,5000]
+	changed=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_report==null and atlas_has_code(changed.value,"ROUTE_ENDPOINT_MISMATCH"),"no proximity-based route connection")
+	t=source.data.duplicate(true);t.site_bindings[0].origin_xz=[2001,5000]
+	changed=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_report==null and atlas_has_code(changed.value,"SITE_ORIGIN_MISMATCH"),"local site origin mismatch cannot snap")
+	t=source.data.duplicate(true);t.site_bindings.pop_back()
+	changed=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_report==null and atlas_has_code(changed.value,"SITE_BINDING_MISSING"),"missing atlas site binding cannot invent local plan")
+	t=source.data.duplicate(true);t.route_bindings.pop_back()
+	changed=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_report==null and atlas_has_code(changed.value,"ROUTE_BINDING_MISSING"),"missing regional edge binding cannot be inferred")
+	t=source.data.duplicate(true);t.route_bindings[1].source_state="DISABLED";t.feature_collection.features[7].properties.source_state="DISABLED"
+	changed=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_report==null and atlas_has_code(changed.value,"ROUTE_STATE_MISMATCH"),"disabled source cannot silently keep project edge enabled")
+	t.project.region.routes[1].enabled=false
+	changed=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_status=="ANALYZED_DESIGN_ONLY" and changed.value.route_bindings[1].status=="BOUND_DISABLED" and changed.value.project_report.region.totals.bread.final_consumed==0,"explicit source and project disabled retain no traffic, project honest deficit")
+	t=source.data.duplicate(true);t.feature_collection.features[1].id=t.feature_collection.features[0].id
+	expect(not A.analyze_source(atlas_source(t)).ok,"duplicate exact source feature ID refused")
+	t=source.data.duplicate(true);t.feature_collection.features[0].geometry.coordinates[0].pop_back()
+	expect(not A.analyze_source(atlas_source(t)).ok,"unclosed region ring refused rather than repaired")
+	t=source.data.duplicate(true);t.frame.unit="km"
+	expect(not A.analyze_source(atlas_source(t)).ok,"undisclosed local frame unit conversion refused")
+	t=source.data.duplicate(true);t.frame={"kind":"UNKNOWN","id":"unresolved_frame","unit":null,"axes":null,"bounds":null,"source_ref":"example:unknown"}
+	changed=A.analyze_source(atlas_source(t))
+	expect(changed.ok and changed.value.project_status=="HOLD_CRS" and changed.value.project_report==null and changed.value.site_exports.is_empty() and not changed.value.projection_performed,"unknown CRS with valid project remains inventory only")
+	var geo:=A.read_source("res://examples/atlas.geojson")
+	expect(geo.ok,"bare RFC 7946 shaped source loads")
+	if not geo.ok:return
+	var bare:=A.analyze_source(geo)
+	expect(bare.ok and bare.value.frame.kind=="WGS84_LONLAT" and bare.value.frame.unit=="degree" and bare.value.project_status=="HOLD_CRS" and bare.value.project_report==null and atlas_has_code(bare.value,"CRS_HOLD_FOR_METRIC"),"bare GeoJSON longitude/latitude never treated as metres")
+	expect(not bare.value.projection_performed and Marshalls.base64_to_raw(bare.value.source_document_base64)==geo.raw_bytes,"bare original numeric ID lexeme and every byte preserved")
