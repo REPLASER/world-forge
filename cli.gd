@@ -6,9 +6,20 @@ const P=preload("res://core/project.gd")
 const M=preload("res://core/metric.gd")
 const A=preload("res://core/atlas.gd")
 const G=preload("res://core/profile.gd")
+const B=preload("res://core/bundle.gd")
 
 func _initialize():
 	var args:=OS.get_cmdline_user_args()
+	if args.size()==4 and (args[0]=="bundle-export" or args[0]=="validate-bundle"):
+		var source:=A.read_source(args[1])
+		if not source.ok:fail(source.error);return
+		var proof:=A.read_report(args[2])
+		if not proof.ok:fail(proof.error);return
+		var result:Dictionary=B.export_bundle(source,proof.value,args[3],proof.raw_bytes) if args[0]=="bundle-export" else B.validate_bundle(source,proof.value,args[3],proof.raw_bytes)
+		if not result.ok:fail(result.error);return
+		if args[0]=="bundle-export":print("Bundle excludes original source bytes; derived authored geometry, IDs and names may still be sensitive.")
+		print(JSON.stringify(result));quit(0);return
+
 	if args.size()==4 and (args[0]=="profile-compile" or args[0]=="validate-profile"):
 		var profile:=F.read_json(args[1])
 		var scenario:=F.read_json(args[2])
@@ -33,7 +44,7 @@ func _initialize():
 		if args[0]=="validate-atlas":
 			var proof:=A.read_report(args[2])
 			if not proof.ok:fail(proof.error);return
-			var verified:=A.audit_source(source,proof.value)
+			var verified:=A.audit_source(source,proof.value,proof.raw_bytes)
 			if not verified.ok:fail(verified.error);return
 			print(JSON.stringify(verified));quit(0);return
 		if FileAccess.file_exists(args[2]):fail("Output exists. Choose a new file.");return
@@ -50,7 +61,7 @@ func _initialize():
 		if not source.ok:fail(source.error);return
 		var proof:=A.read_report(args[2])
 		if not proof.ok:fail(proof.error);return
-		var saved:=A.project_site(source,proof.value,args[3],args[4])
+		var saved:=A.project_site(source,proof.value,args[3],args[4],proof.raw_bytes)
 		if not saved.ok:fail(saved.error);return
 		print(JSON.stringify(saved));quit(0);return
 	if args.size()==3 and (args[0]=="metric" or args[0]=="metric-preview" or args[0]=="validate-metric"):
@@ -165,7 +176,7 @@ func _initialize():
 		quit(0)
 		return
 	if (args.size()!=7 and args.size()!=8) or args[0]!="generate":
-		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn | profile-compile PROFILE SCENARIO OUTPUT.json | validate-profile PROFILE SCENARIO PROJECT.json")
+		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn | profile-compile PROFILE SCENARIO OUTPUT.json | validate-profile PROFILE SCENARIO PROJECT.json | bundle-export ATLAS_SOURCE REPORT NEW_DIRECTORY | validate-bundle ATLAS_SOURCE REPORT DIRECTORY")
 		return
 	for i in range(2,6):
 		if not args[i].is_valid_int(): fail("Invalid integer: "+args[i]); return
