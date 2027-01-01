@@ -4,6 +4,7 @@ const S = preload("res://core/scene_export.gd")
 const P = preload("res://core/project.gd")
 const R = preload("res://core/region.gd")
 const MapCanvas = preload("res://ui/plan_canvas.gd")
+const MetricAudit = preload("res://ui/metric_audit.gd")
 var ru := true
 var plan := {}
 var catalog := {}
@@ -34,10 +35,14 @@ var validation_links := []
 var project_report := {}
 var project_picker: OptionButton
 var project_save: Button
+var main_panel: MarginContainer
+var metric_audit
+var metric_button: Button
 
 func _ready():
 	var full := MarginContainer.new()
 	add_child(full)
+	main_panel=full
 	full.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for s in ["left","right","top","bottom"]: full.add_theme_constant_override("margin_"+s,20)
 	var root := VBoxContainer.new()
@@ -51,6 +56,7 @@ func _ready():
 	title.add_theme_color_override("font_color",Color("#efd395"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mast.add_child(title)
+	metric_button=button(mast,"Проверить карту","Metric audit",_open_metric_audit)
 	lang = Button.new()
 	mast.add_child(lang)
 	lang.pressed.connect(_language)
@@ -165,6 +171,20 @@ func _ready():
 	rebuild_prompt.confirmed.connect(_confirm_rebuild)
 	apply_language()
 	_load_example(3)
+	metric_audit=MetricAudit.new()
+	add_child(metric_audit)
+	metric_audit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	metric_audit.hide()
+	metric_audit.close_requested.connect(_close_metric_audit)
+
+func _open_metric_audit():
+	main_panel.hide()
+	metric_audit.open_screen(ru)
+
+func _close_metric_audit():
+	main_panel.show()
+	metric_button.grab_focus()
+
 
 func words(node: Control, first: String, second: String):
 	label_pairs.append([node,first,second])
