@@ -27,6 +27,8 @@ var undo_button: Button
 var rebuild_prompt: ConfirmationDialog
 var pending_next := false
 var scale_control: SpinBox
+var detach_button: Button
+var validation_links := []
 
 func _ready():
 	var full := MarginContainer.new()
@@ -72,6 +74,8 @@ func _ready():
 	side.add_child(HSeparator.new())
 	heading(side,"ДАННЫЕ","DATA")
 	button(side,"Открыть каталог…","Load kit catalog…",_choose.bind("catalog"))
+	button(side,"Открыть ТЗ…","Load functional brief…",_choose.bind("program"))
+	detach_button=button(side,"Свободный режим","Free layout",_detach_program)
 	button(side,"Открыть план…","Open plan…",_choose.bind("plan"))
 	button(side,"Сохранить план JSON…","Save plan JSON…",_choose.bind("save"))
 	heading(side,"ЭКСПОРТ 3D","3D EXPORT")
@@ -145,7 +149,7 @@ func _ready():
 	add_child(rebuild_prompt)
 	rebuild_prompt.confirmed.connect(_confirm_rebuild)
 	apply_language()
-	_load_example(0)
+	_load_example(3)
 
 func words(node: Control, first: String, second: String):
 	label_pairs.append([node,first,second])
@@ -201,8 +205,23 @@ func next_seed():
 	editor_fields.seed.value = (n("seed")+1) % 1000000001
 	regenerate()
 
+func build_current(cat:Variant)->Dictionary:
+	if plan.has("program"):
+		return F.generate_program(cat,n("seed"),n("width"),n("height"),plan.program,plan.get("reserved",[]))
+	return F.generate(cat,n("seed"),n("width"),n("height"),n("target"),plan.get("reserved",[]))
+
+func _detach_program():
+	if not plan.has("program"):return
+	var result:=F.detach_program(plan)
+	if not result.ok:
+		notice(explain(result.error),true)
+		return
+	previous_plan=plan.duplicate(true)
+	use_plan(result.value)
+	notice("ТЗ снято, план и здания сохранены. Теперь доступны свободные правки." if ru else "Brief detached; geometry retained. Free editing is now available.")
+
 func regenerate():
-	var result := F.generate(catalog,n("seed"),n("width"),n("height"),n("target"),plan.get("reserved",[]))
+	var result := build_current(catalog)
 	if not result.ok:
 		notice(("Пересборка отклонена. Проверь размер и резерв. " if ru else "Rebuild rejected. ")+explain(result.error),true)
 		return
@@ -213,6 +232,9 @@ func regenerate():
 func use_plan(value: Dictionary, keep_selected: String=""):
 	plan=value
 	catalog=value.catalog
+	validation_links=F.validate(value).get("program_links",[])
+	detach_button.disabled=not value.has("program")
+	editor_fields.target.editable=not value.has("program")
 	for prop in ["seed","width","height","target"]: editor_fields[prop].value = int(plan[prop])
 	map.set_plan(value)
 	current_building={}
@@ -230,6 +252,7 @@ func refresh_summary():
 	var cap := int(plan.target)
 	headline.text = ("Участок %d · %d/%d зданий · резерв %d" if ru else "Site %d · %d/%d buildings · reserve %d") % [int(plan.seed),count,cap,plan.get("reserved",[]).size()]
 	if count < cap: headline.text += " · недобор" if ru else " · shortfall"
+	if plan.has("program"):headline.text+=(" · ТЗ: %d связей" if ru else " · brief: %d links")%validation_links.size()
 	var totals := {}
 	for b in plan.buildings: totals[b.kit] = int(totals.get(b.kit,0))+1
 	var rows := PackedStringArray()
@@ -273,9 +296,17 @@ func _pick(info: Dictionary):
 			replacement.select(i)
 			break
 	inspector.text = ("%s · %s · %d° · вход (%d, %d) · вариант %d" if ru else "%s · %s · %d° · door (%d, %d) · variant %d") % [info.id,kit.name,int(info.turns)*90,int(info.door[0]),int(info.door[1]),int(info.variant)+1]
+	var details:=PackedStringArray()
+	for e in validation_links:
+		if e.consumer==info.id or e.supplier==info.id:
+			details.append("%s %s→%s %d/%d"%[e.resource,e.supplier,e.consumer,int(e.steps),int(e.max_steps)])
+	if not details.is_empty():
+		inspector.text+="\n"+("Маршруты: " if ru else "Road links: ")+"  ·  ".join(details.slice(0,4))
+		if details.size()>4:inspector.text+="  +%d"%(details.size()-4)
 
 func _load_example(index:int):
-	var path: String="res://examples/woodlot.plan.json" if index==0 else "res://examples/wetland.plan.json"
+	var paths:=["res://examples/woodlot.plan.json","res://examples/wetland.plan.json","res://examples/market.free.plan.json","res://examples/market.plan.json"]
+	var path:String=paths[index]
 	var read:=F.read_json(path)
 	if not read.ok:
 		notice(explain(read.error),true)
@@ -287,10 +318,12 @@ func _load_example(index:int):
 	previous_plan=plan.duplicate(true)
 	sample_idx=index
 	use_plan(read.value)
-	notice("Пример: лесной резерв." if ru and index==0 else ("Пример: влажная низина." if ru else ("Example: reserved woodlot." if index==0 else "Example: reserved wetland.")))
+	var names_ru:=["Лесной резерв","Влажная низина","Случайное размещение","Функциональный план: квоты и рыночные связи"]
+	var names_en:=["Reserved woodlot","Reserved wetland","Random placement","Functional plan: quotas and market links"]
+	notice(("Пример: " if ru else "Example: ")+(names_ru[index] if ru else names_en[index]))
 
 func _next_example():
-	_load_example(1-sample_idx)
+	_load_example((sample_idx+1)%4)
 
 func _brush(active:bool):
 	map.set_brush(active)
@@ -361,7 +394,7 @@ func _chosen(path:String):
 		if result.ok and action=="catalog":
 			var checked:=F.checked_catalog(result.value)
 			if checked.ok:
-				var proposal:=F.generate(result.value,n("seed"),n("width"),n("height"),n("target"),plan.get("reserved",[]))
+				var proposal:=build_current(result.value)
 				if proposal.ok:
 					previous_plan=plan.duplicate(true)
 					use_plan(proposal.value)
@@ -370,6 +403,14 @@ func _chosen(path:String):
 				result=proposal
 			else:
 				result=checked
+		elif result.ok and action=="program":
+			var proposal:=F.generate_program(catalog,n("seed"),n("width"),n("height"),result.value,plan.get("reserved",[]))
+			if proposal.ok:
+				previous_plan=plan.duplicate(true)
+				use_plan(proposal.value)
+				notice("ТЗ выполнено: квоты, площадь и маршруты проверены." if ru else "Functional brief satisfied: quotas, area and routes verified.")
+				return
+			result=proposal
 		elif result.ok and action=="plan":
 			var checked:=F.validate(result.value)
 			if checked.ok:
@@ -386,6 +427,19 @@ func notice(s: String, problem:bool=false):
 
 
 const ERROR_RU := {
+	"Program requires wf.program.v1, quotas and links.":"Нужно ТЗ формата wf.program.v1 с квотами и связями.",
+	"Program requires an integer footprint-cell budget.":"Укажи допустимый бюджет клеток застройки.",
+	"Program supports 1-16 roles and 0-12 links.":"Допустимо 1–16 ролей и 0–12 связей.",
+	"Program supports up to 64 total buildings.":"ТЗ поддерживает до 64 зданий.",
+	"Invalid or unknown program role.":"Недопустимая или неизвестная роль.",
+	"Program footprint budget exceeded: ":"Превышен бюджет площади: ",
+	"Invalid program link.":"Некорректная связь в ТЗ.",
+	"Program capacity shortage: ":"Недостаточно мощности поставщиков: ",
+	"Program supplier graph has a cycle; this planner needs a DAG.":"Связи поставщиков содержат цикл; нужна последовательная цепочка.",
+	"Program quota mismatch: ":"Нарушена квота роли: ",
+	"Program route unreachable within limit: ":"Нет маршрута в пределах лимита: ",
+	"Program route/capacity matching failed: ":"Не найдено распределение по мощности и расстоянию: ",
+	"Program exceeds unreserved site area.":"ТЗ не вмещается в свободную площадь.",
 	"Grid scale must be 0.5-8 metres.":"Масштаб клетки должен быть от 0,5 до 8 м.",
 	"Scene file must end in .tscn.":"Имя сцены должно завершаться на .tscn.",
 	"Cannot pack blockout.":"Не удалось собрать 3D схему.",
