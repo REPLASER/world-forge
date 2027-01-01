@@ -1,0 +1,442 @@
+extends Control
+const F = preload("res://core/forge.gd")
+const S = preload("res://core/scene_export.gd")
+const MapCanvas = preload("res://ui/plan_canvas.gd")
+var ru := true
+var plan := {}
+var catalog := {}
+var label_pairs := []
+var editor_fields := {}
+var map
+var headline: Label
+var status: Label
+var legend: Label
+var inspector: Label
+var lang: Button
+var dialog: FileDialog
+var action := ""
+var current_building := {}
+var sample_idx := 0
+var previous_plan := {}
+var mask_button: CheckButton
+var replacement: OptionButton
+var replace_button: Button
+var rotate_button: Button
+var delete_button: Button
+var undo_button: Button
+var rebuild_prompt: ConfirmationDialog
+var pending_next := false
+var scale_control: SpinBox
+
+func _ready():
+	var full := MarginContainer.new()
+	add_child(full)
+	full.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for s in ["left","right","top","bottom"]: full.add_theme_constant_override("margin_"+s,20)
+	var root := VBoxContainer.new()
+	full.add_child(root)
+	root.add_theme_constant_override("separation",10)
+	var mast := HBoxContainer.new()
+	root.add_child(mast)
+	var title := Label.new()
+	title.text = "WORLD FORGE"
+	title.add_theme_font_size_override("font_size",28)
+	title.add_theme_color_override("font_color",Color("#efd395"))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mast.add_child(title)
+	lang = Button.new()
+	mast.add_child(lang)
+	lang.pressed.connect(_language)
+	var sub := Label.new()
+	root.add_child(sub)
+	words(sub,"Верстак планировок  /  улицы, модули и доступные входы","Settlement workbench  /  streets, modules and accessible doors")
+	var split := HBoxContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation",18)
+	root.add_child(split)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(260,0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	split.add_child(scroll)
+	var side := VBoxContainer.new()
+	scroll.add_child(side)
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.add_theme_constant_override("separation",5)
+	heading(side,"ПАРАМЕТРЫ","PARAMETERS")
+	field(side,"seed","Ключ","Seed",0,1000000000,42)
+	field(side,"width","Ширина","Width",16,64,32)
+	field(side,"height","Высота","Height",12,48,20)
+	field(side,"target","Число зданий","Building target",1,128,18)
+	button(side,"Пересобрать план","Rebuild plan",request_rebuild.bind(false))
+	button(side,"Следующий ключ →","Next seed →",request_rebuild.bind(true))
+	side.add_child(HSeparator.new())
+	heading(side,"ДАННЫЕ","DATA")
+	button(side,"Открыть каталог…","Load kit catalog…",_choose.bind("catalog"))
+	button(side,"Открыть план…","Open plan…",_choose.bind("plan"))
+	button(side,"Сохранить план JSON…","Save plan JSON…",_choose.bind("save"))
+	heading(side,"ЭКСПОРТ 3D","3D EXPORT")
+	var scale_row:=HBoxContainer.new()
+	side.add_child(scale_row)
+	var scale_label:=Label.new()
+	scale_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scale_row.add_child(scale_label)
+	words(scale_label,"Клетка, м","Cell, m")
+	scale_control=SpinBox.new()
+	scale_control.min_value=.5
+	scale_control.max_value=8.0
+	scale_control.step=.5
+	scale_control.value=2.0
+	scale_control.custom_minimum_size.x=90
+	scale_row.add_child(scale_control)
+	button(side,"Сцена Godot .tscn…","Godot scene .tscn…",_choose.bind("scene"))
+	side.add_child(HSeparator.new())
+	heading(side,"КАТАЛОГ","KIT CATALOG")
+	legend = Label.new()
+	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side.add_child(legend)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(right)
+	headline = Label.new()
+	headline.add_theme_font_size_override("font_size",19)
+	right.add_child(headline)
+	var toolbar:=HBoxContainer.new()
+	right.add_child(toolbar)
+	mask_button=CheckButton.new()
+	toolbar.add_child(mask_button)
+	words(mask_button,"Резерв: кисть","Reserve brush")
+	mask_button.toggled.connect(_brush)
+	button(toolbar,"Очистить резерв","Clear reserve",_clear_reserve)
+	var gap:=Control.new()
+	gap.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	toolbar.add_child(gap)
+	button(toolbar,"Другой пример","Other example",_next_example)
+	map = MapCanvas.new()
+	map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(map)
+	map.picked.connect(_pick)
+	map.painted.connect(_paint)
+	inspector = Label.new()
+	inspector.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(inspector)
+	var edits:=HBoxContainer.new()
+	right.add_child(edits)
+	replacement=OptionButton.new()
+	replacement.fit_to_longest_item=false
+	replacement.clip_text=true
+	replacement.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	replacement.custom_minimum_size.x=120
+	edits.add_child(replacement)
+	replace_button=button(edits,"Заменить","Replace",_edit.bind("replace"))
+	rotate_button=button(edits,"Повернуть","Rotate",_edit.bind("rotate"))
+	delete_button=button(edits,"Удалить","Remove",_edit.bind("delete"))
+	undo_button=button(edits,"Отмена","Undo",_undo)
+	status = Label.new()
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(status)
+	dialog = FileDialog.new()
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.filters = PackedStringArray(["*.json ; JSON"])
+	dialog.file_selected.connect(_chosen)
+	add_child(dialog)
+	dialog.current_dir = ProjectSettings.globalize_path("res://")
+	rebuild_prompt=ConfirmationDialog.new()
+	rebuild_prompt.dialog_autowrap=true
+	add_child(rebuild_prompt)
+	rebuild_prompt.confirmed.connect(_confirm_rebuild)
+	apply_language()
+	_load_example(0)
+
+func words(node: Control, first: String, second: String):
+	label_pairs.append([node,first,second])
+	node.set("text",first if ru else second)
+
+func heading(parent: Control, first: String, second: String):
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size",12)
+	l.add_theme_color_override("font_color",Color("#d4b57e"))
+	parent.add_child(l)
+	words(l,first,second)
+
+func field(parent: Control,key:String,first:String,second:String,low:int,high:int,initial:int):
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var l := Label.new()
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	words(l,first,second)
+	var n := SpinBox.new()
+	n.min_value = low
+	n.max_value = high
+	n.step = 1
+	n.value = initial
+	n.rounded = true
+	n.custom_minimum_size.x = 127
+	row.add_child(n)
+	editor_fields[key]=n
+
+func button(parent: Control, first:String,second:String, callback:Callable) -> Button:
+	var b:=Button.new()
+	parent.add_child(b)
+	words(b,first,second)
+	b.pressed.connect(callback)
+	return b
+
+func n(key: String) -> int:
+	return int(editor_fields[key].value)
+
+func request_rebuild(next:bool):
+	pending_next=next
+	rebuild_prompt.title="Пересобрать план?" if ru else "Rebuild layout?"
+	rebuild_prompt.dialog_text="Расположение улиц и зданий изменится. Резерв останется. Предыдущий план можно вернуть кнопкой «Отмена»." if ru else "Street and building positions will change. The reserve stays. Undo restores the previous plan."
+	rebuild_prompt.ok_button_text="Пересобрать" if ru else "Rebuild"
+	rebuild_prompt.cancel_button_text="Не менять" if ru else "Keep layout"
+	rebuild_prompt.popup_centered(Vector2i(460,180))
+
+func _confirm_rebuild():
+	if pending_next: next_seed()
+	else: regenerate()
+
+func next_seed():
+	editor_fields.seed.value = (n("seed")+1) % 1000000001
+	regenerate()
+
+func regenerate():
+	var result := F.generate(catalog,n("seed"),n("width"),n("height"),n("target"),plan.get("reserved",[]))
+	if not result.ok:
+		notice(("Пересборка отклонена. Проверь размер и резерв. " if ru else "Rebuild rejected. ")+explain(result.error),true)
+		return
+	previous_plan=plan.duplicate(true)
+	use_plan(result.value)
+	notice("План пересобран с учётом резерва. Золотая метка — вход." if ru else "Rebuilt around reserved cells. Gold ticks mark doors.")
+
+func use_plan(value: Dictionary, keep_selected: String=""):
+	plan=value
+	catalog=value.catalog
+	for prop in ["seed","width","height","target"]: editor_fields[prop].value = int(plan[prop])
+	map.set_plan(value)
+	current_building={}
+	if not keep_selected.is_empty():
+		for b in value.buildings:
+			if b.id==keep_selected:
+				current_building=b
+				map.select_building(b.id)
+				break
+	refresh_summary()
+
+func refresh_summary():
+	if plan.is_empty(): return
+	var count: int = plan.buildings.size()
+	var cap := int(plan.target)
+	headline.text = ("Участок %d · %d/%d зданий · резерв %d" if ru else "Site %d · %d/%d buildings · reserve %d") % [int(plan.seed),count,cap,plan.get("reserved",[]).size()]
+	if count < cap: headline.text += " · недобор" if ru else " · shortfall"
+	var totals := {}
+	for b in plan.buildings: totals[b.kit] = int(totals.get(b.kit,0))+1
+	var rows := PackedStringArray()
+	for k in catalog.kits: rows.append("%s  ·  %d" % [k.name,int(totals.get(k.id,0))])
+	legend.text = "\n".join(rows)
+	replacement.clear()
+	for k in catalog.kits:
+		replacement.add_item(k.name)
+		replacement.set_item_metadata(replacement.item_count-1,k.id)
+	_pick(current_building)
+	undo_button.disabled=previous_plan.is_empty()
+
+func _language():
+	ru = not ru
+	apply_language()
+	notice("План не изменён." if ru else "Plan unchanged.")
+
+func apply_language():
+	for row in label_pairs: row[0].set("text",row[1] if ru else row[2])
+	lang.text = "EN" if ru else "РУС"
+	map.lang_ru = ru
+	map.queue_redraw()
+	refresh_summary()
+
+func _pick(info: Dictionary):
+	current_building=info
+	var can_edit: bool=not info.is_empty() and not map.brush
+	replace_button.disabled=not can_edit
+	rotate_button.disabled=not can_edit
+	delete_button.disabled=not can_edit
+	replacement.disabled=not can_edit
+	if map.brush:
+		inspector.text="Кисть: проведи по свободным клеткам. Повторный штрих снимает резерв." if ru else "Brush: paint free cells. Start on a reserved cell to erase."
+		return
+	if info.is_empty():
+		inspector.text = "Нажми на здание: увидишь модуль, поворот и координаты входа." if ru else "Select a building to inspect its kit, rotation and entrance."
+		return
+	var kit: Dictionary = map.kits[info.kit]
+	for i in replacement.item_count:
+		if replacement.get_item_metadata(i)==info.kit:
+			replacement.select(i)
+			break
+	inspector.text = ("%s · %s · %d° · вход (%d, %d) · вариант %d" if ru else "%s · %s · %d° · door (%d, %d) · variant %d") % [info.id,kit.name,int(info.turns)*90,int(info.door[0]),int(info.door[1]),int(info.variant)+1]
+
+func _load_example(index:int):
+	var path: String="res://examples/woodlot.plan.json" if index==0 else "res://examples/wetland.plan.json"
+	var read:=F.read_json(path)
+	if not read.ok:
+		notice(explain(read.error),true)
+		return
+	var valid:=F.validate(read.value)
+	if not valid.ok:
+		notice(explain(valid.error),true)
+		return
+	previous_plan=plan.duplicate(true)
+	sample_idx=index
+	use_plan(read.value)
+	notice("Пример: лесной резерв." if ru and index==0 else ("Пример: влажная низина." if ru else ("Example: reserved woodlot." if index==0 else "Example: reserved wetland.")))
+
+func _next_example():
+	_load_example(1-sample_idx)
+
+func _brush(active:bool):
+	map.set_brush(active)
+	_pick({})
+	notice("Резерв не может перекрыть здания и улицы." if ru else "A reserve cannot cover streets or buildings.")
+
+func _paint(cell:Vector2i, reserve:bool):
+	if map.reserved.has(cell)==reserve: return
+	var result:=F.change_reserve(plan,[F.pair(cell)],reserve)
+	if not result.ok:
+		notice(explain(result.error)+(" План не изменён." if ru else " Plan unchanged."),true)
+		return
+	previous_plan=plan.duplicate(true)
+	use_plan(result.value)
+	notice("Резерв обновлён. Застройка сохранена." if ru else "Mask edited; streets and buildings unchanged.")
+
+func _clear_reserve():
+	var result:=F.change_reserve(plan,plan.get("reserved",[]),false)
+	if not result.ok:
+		notice(explain(result.error),true)
+		return
+	previous_plan=plan.duplicate(true)
+	use_plan(result.value)
+	notice("Резерв очищен. Застройка сохранена." if ru else "Reserve cleared; layout unchanged.")
+
+func _edit(operation:String):
+	if current_building.is_empty(): return
+	var id: String=current_building.id
+	var kit: String=str(replacement.get_selected_metadata()) if operation=="replace" else ""
+	var result:=F.edit_building(plan,id,operation,kit)
+	if not result.ok:
+		notice(explain(result.error)+(" План не изменён." if ru else " Plan unchanged."),true)
+		return
+	previous_plan=plan.duplicate(true)
+	use_plan(result.value,id)
+	notice("Правка проверена и сохранена в плане." if ru else "Edit validated and applied to plan.")
+
+func _undo():
+	if previous_plan.is_empty(): return
+	var restore:=previous_plan
+	previous_plan={}
+	use_plan(restore)
+	notice("Последняя правка отменена." if ru else "Last edit undone.")
+
+func _choose(mode: String):
+	action=mode
+	var saving: bool=mode=="save" or mode=="scene"
+	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE if saving else FileDialog.FILE_MODE_OPEN_FILE
+	dialog.filters=PackedStringArray(["*.tscn ; Godot scene"]) if mode=="scene" else PackedStringArray(["*.json ; JSON"])
+	if mode=="scene":
+		dialog.title="Экспорт 3D схемы" if ru else "Export 3D blockout"
+		dialog.current_file="world-forge-%d.tscn"%int(plan.seed)
+	else:
+		dialog.title=("Сохранить план" if ru else "Save plan") if mode=="save" else ("Открыть JSON" if ru else "Open JSON")
+		dialog.current_file=("world-forge-%d.json" % int(plan.seed)) if mode=="save" else ""
+	dialog.popup_centered_ratio(0.75)
+
+func _chosen(path:String):
+	var result: Dictionary
+	if action=="scene":
+		result=S.write_scene(path,plan,scale_control.value)
+		if result.ok: notice(("3D схема сохранена: " if ru else "3D blockout saved: ")+path.get_file())
+	elif action=="save":
+		result=F.write_plan(path,plan)
+		if result.ok: notice("Сохранено: "+path.get_file() if ru else "Saved: "+path.get_file())
+	else:
+		result=F.read_json(path)
+		if result.ok and action=="catalog":
+			var checked:=F.checked_catalog(result.value)
+			if checked.ok:
+				var proposal:=F.generate(result.value,n("seed"),n("width"),n("height"),n("target"),plan.get("reserved",[]))
+				if proposal.ok:
+					previous_plan=plan.duplicate(true)
+					use_plan(proposal.value)
+					notice("Каталог загружен, план пересобран." if ru else "Catalog loaded; layout rebuilt.")
+					return
+				result=proposal
+			else:
+				result=checked
+		elif result.ok and action=="plan":
+			var checked:=F.validate(result.value)
+			if checked.ok:
+				previous_plan=plan.duplicate(true)
+				use_plan(result.value)
+				notice("План прочитан и проверен." if ru else "Plan loaded and validated.")
+				return
+			result=checked
+	if not result.ok: notice(explain(result.error),true)
+
+func notice(s: String, problem:bool=false):
+	status.text=s
+	status.modulate=Color("#ffa98d") if problem else Color("#b9c9b8")
+
+
+const ERROR_RU := {
+	"Grid scale must be 0.5-8 metres.":"Масштаб клетки должен быть от 0,5 до 8 м.",
+	"Scene file must end in .tscn.":"Имя сцены должно завершаться на .tscn.",
+	"Cannot pack blockout.":"Не удалось собрать 3D схему.",
+	"Cannot save blockout: ":"Не удалось записать 3D схему. Код: ",
+	"Expected wf.catalog.v1 with a kits array.":"Нужен каталог wf.catalog.v1 с массивом kits.",
+	"Use 1-48 kits.":"Каталог должен содержать от 1 до 48 модулей.",
+	"Kit must be an object.":"Описание модуля должно быть JSON-объектом.",
+	"Kit id must be unique and use a short ASCII identifier.":"У модуля должен быть уникальный короткий латинский идентификатор.",
+	"Invalid kit name: ":"Недопустимое имя модуля: ",
+	"Use #RRGGBB: ":"Цвет должен быть в формате #RRGGBB: ",
+	"Invalid variants or footprint: ":"Недопустимый набор вариантов или форма модуля: ",
+	"Bad or duplicate footprint cell: ":"Недопустимая или повторная клетка модуля: ",
+	"Footprint not connected: ":"Клетки модуля не образуют связную форму: ",
+	"Invalid street door: ":"Недопустимый вход на улицу: ",
+	"Door is not on the outside: ":"Вход должен быть на наружной границе: ",
+	"Cannot open file.":"Не удалось открыть файл.",
+	"File exceeds 2 MiB.":"Файл больше 2 МиБ.",
+	"JSON line ":"Строка JSON ",
+	"Cannot write file.":"Не удалось создать файл.",
+	"Write failed.":"Запись файла не удалась.",
+	"Invalid reserve mask size.":"Недопустимый размер маски резерва.",
+	"Invalid or duplicate reserved cell.":"Клетка резерва вне участка или повторяется.",
+	"Unknown building.":"Здание не найдено.",
+	"Unknown replacement kit.":"Модуль замены не найден.",
+	"Unknown building edit.":"Неизвестная правка здания.",
+	"Bounds: seed 0-1e9, width 16-64, height 12-48, buildings 1-128.":"Допустимо: ключ 0–1 млрд, ширина 16–64, высота 12–48, здания 1–128.",
+	"The reserve leaves no viable intended street.":"Резерв не оставляет места для намеченных улиц.",
+	"Expected a versioned plan.":"Нужен JSON-план с номером версии.",
+	"Unsupported plan version.":"Версия плана не поддерживается.",
+	"Reserve mask requires plan v2.":"Для резерва нужен формат плана v2.",
+	"Invalid width":"Недопустимая ширина.",
+	"Invalid height":"Недопустимая высота.",
+	"Invalid target":"Недопустимое целевое число зданий.",
+	"Invalid seed":"Недопустимый ключ.",
+	"Invalid road count.":"Недопустимое число дорожных клеток.",
+	"Invalid, reserved or duplicate road.":"Улица перекрывает резерв, выходит за границы или повторяется.",
+	"Street network disconnected.":"Улицы не образуют единую связную сеть.",
+	"Invalid building count.":"Недопустимое число зданий.",
+	"Invalid or duplicate building id.":"Недопустимый или повторный идентификатор здания.",
+	"Invalid kit, door or orientation: ":"Недопустимый модуль, вход или поворот: ",
+	"Door misses street: ":"Вход не выходит на улицу: ",
+	"Invalid stable variant: ":"Недопустимый вариант модуля: ",
+	"Footprint conflict: ":"Пересечение здания с границей/дорогой/резервом/зданием: "
+}
+
+func explain(message:String)->String:
+	if not ru: return message
+	for prefix in ["Cannot change reserve: ","Edit rejected: "]:
+		if message.begins_with(prefix):
+			return ("Резерв: " if prefix.begins_with("Cannot") else "Правка: ")+explain(message.substr(prefix.length()))
+	for key in ERROR_RU:
+		if message==key or (key.ends_with(" ") and message.begins_with(key)):
+			return ERROR_RU[key]+message.substr(key.length())
+	return "Ошибка проверки: "+message
