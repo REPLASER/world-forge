@@ -642,8 +642,7 @@ static func svg_points(points:Array,bounds:Array,scale:float)->String:
 static func svg_label(pos:Vector2,text:String,color:String="#e9ece2",size:int=13)->String:
 	return '<text x="%.3f" y="%.3f" font-size="%d" fill="%s">%s</text>'%[pos.x,pos.y,size,color,text.xml_escape()]
 
-static func write_svg(path:String,d:Dictionary,report:Dictionary)->Dictionary:
-	if path.get_extension().to_lower()!="svg":return F.issue("Metric preview requires .svg output.")
+static func svg_text(d:Dictionary,report:Dictionary)->String:
 	var v3:bool=d.schema=="wf.metric_site.v3"
 	var v2:bool=d.schema=="wf.metric_site.v2" or v3
 	var scale:=minf(690.0/(float(d.bounds[2])-float(d.bounds[0])),490.0/(float(d.bounds[3])-float(d.bounds[1])))
@@ -709,8 +708,12 @@ static func write_svg(path:String,d:Dictionary,report:Dictionary)->Dictionary:
 		lines.append(svg_label(Vector2(760,bottom+84),"Physical references: %d | verified: 0"%evidence_refs,"#ffc47f",12))
 	lines.append(svg_label(Vector2(36,height-22),"No physical navigation, ownership or service permission is inferred."))
 	lines.append("</svg>")
+	return "\n".join(lines)+"\n"
+
+static func write_svg(path:String,d:Dictionary,report:Dictionary)->Dictionary:
+	if path.get_extension().to_lower()!="svg":return F.issue("Metric preview requires .svg output.")
 	var f:=FileAccess.open(path,FileAccess.WRITE)
 	if f==null:return F.issue("Cannot write SVG.")
-	f.store_string("\n".join(lines)+"\n")
+	f.store_string(svg_text(d,report))
 	f.flush()
 	return {"ok":true} if f.get_error()==OK else F.issue("Metric SVG write failed.")

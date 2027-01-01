@@ -1,5 +1,5 @@
 # World Forge · settlement workbench
-**Version 0.10 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
+**Version 0.11 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
 
 Generate small, replayable, editable-by-data settlement plans in Godot. This is a layout tool with neutral 3D blockout export: it does not build a continent, simulate residents, generate finished art or claim that a grid plan is a physically playable scene. The demo uses five synthetic kits, colored cells and no downloaded assets.
 
@@ -141,3 +141,8 @@ godot --headless --path . --script res://cli.gd -- validate-metric res://example
 godot --headless --path . --script res://cli.gd -- metric-preview res://examples/metric.complex_reserves.json reserves.svg
 ```
 The neutral example contains one reserve with two holes and two additional separate protected components. One building and road lie inside a declared hole, one building in the gap between components. The diagnostic overlay distinguishes reserve area and holes. Parsed design rings are kept separately from a base64 copy of the entire original source file; this preserves every original byte, including fractional coordinate lexemes, even when engine numeric parsing rounds differently. **Do not share reports of private inputs: the v3 JSON report contains the complete original source.** File-backed replay verifies the exact decoded bytes, original SHA-256 and all parsed diagnostics; in-memory analysis with no source bytes is explicitly marked parsed-only. Source cap 2 MiB, v3 report cap 8 MiB; older readers unchanged. No automatic construction, topology repair, permissions or physical proof. Existing v1/v2 outputs keep their original contracts. See FORMAT.md for strict topology limits.
+
+## Local metric audit window (0.11)
+The Workbench header's **Metric audit** button opens a read-only inspector. The built-in safe reserves demo loads automatically; choose Open JSON for your own local metric v1, v2 or v3 source. View design geometry, status, errors/HOLD, planned versus existing role counts and distinct threshold/door/approach/physical-evidence status. The map preview shows geometry; text labels/diagnostics are available in the details and saved SVG. Back returns to the unchanged existing grid plan.
+Choose Save report or Save SVG and a local filename. Reports use the same strict CLI replay; if the original input changed since opening, reopen it before export. Existing files are never overwritten by this screen. v3 JSON save requires an explicit privacy confirmation because it contains all original source bytes. There is no upload; output is local. Neither this screen nor the report establishes physical access or service.
+Reproducible synthetic GUI smoke (no private input): `godot --path . --script res://tests/metric_ui.gd`. Use a normal window for native rendering; the test creates and removes only its own temporary synthetic files by default.
