@@ -1,0 +1,41 @@
+{
+  "biome_costs": {
+    "coast": 2,
+    "dryland": 2,
+    "grassland": 1,
+    "mountain": 5,
+    "snow": null,
+    "woodland": 2
+  },
+  "drainage_mode": "REVIEW",
+  "id": "continent_corridors",
+  "max_grade_permille": 300,
+  "routes": [
+    {
+      "from_site_id": "fields_role_01",
+      "route_id": "grain_mill",
+      "to_site_id": "mill_role_01"
+    },
+    {
+      "from_site_id": "fields_role_01",
+      "route_id": "fields_crossing",
+      "to_site_id": "crossing_role_01"
+    },
+    {
+      "from_site_id": "crossing_role_01",
+      "route_id": "crossing_bakery",
+      "to_site_id": "bakery_role_01"
+    },
+    {
+      "from_site_id": "bakery_role_01",
+      "route_id": "bakery_market",
+      "to_site_id": "market_role_01"
+    },
+    {
+      "from_site_id": "fields_role_01",
+      "route_id": "fields_market",
+      "to_site_id": "market_role_01"
+    }
+  ],
+  "schema": "wf.corridor_params.v1"
+}
