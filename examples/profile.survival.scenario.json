@@ -1,0 +1,92 @@
+{
+  "period": "illustrative supply interval",
+  "profile_id": "neutral_survival",
+  "routes": [
+    {
+      "a": "spring",
+      "b": "station",
+      "capacity": 60,
+      "enabled": true,
+      "id": "supply",
+      "length": 2
+    },
+    {
+      "a": "station",
+      "b": "camp",
+      "capacity": 40,
+      "enabled": true,
+      "id": "delivery",
+      "length": 4
+    }
+  ],
+  "schema": "wf.profile_scenario.v1",
+  "sites": [
+    {
+      "archetype": "spring_role",
+      "base_quotas": {
+        "shelter": 2
+      },
+      "demand": {},
+      "height": 24,
+      "id": "spring",
+      "max_occupied_cells": 160,
+      "name": "Source camp",
+      "provisioning_targets": {
+        "dispatch_pad": 60,
+        "water_tank": 60
+      },
+      "recipe_targets": {},
+      "reserved": [],
+      "seed": 41,
+      "stock": {
+        "raw_water": 60
+      },
+      "width": 36
+    },
+    {
+      "archetype": "station_role",
+      "base_quotas": {
+        "shelter": 2
+      },
+      "demand": {},
+      "height": 24,
+      "id": "station",
+      "max_occupied_cells": 160,
+      "name": "Processing camp",
+      "provisioning_targets": {
+        "dispatch_pad": 60,
+        "receiving_tank": 60
+      },
+      "recipe_targets": {
+        "process": 3
+      },
+      "reserved": [],
+      "seed": 43,
+      "stock": {
+        "filter_media": 10
+      },
+      "width": 36
+    },
+    {
+      "archetype": "camp_role",
+      "base_quotas": {
+        "shelter": 3
+      },
+      "demand": {
+        "filtered_water": 60
+      },
+      "height": 24,
+      "id": "camp",
+      "max_occupied_cells": 160,
+      "name": "Shelter camp",
+      "provisioning_targets": {
+        "receiving_tank": 60
+      },
+      "recipe_targets": {},
+      "reserved": [],
+      "seed": 67,
+      "stock": {},
+      "width": 36
+    }
+  ]
+}

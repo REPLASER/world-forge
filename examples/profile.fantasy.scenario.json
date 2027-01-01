@@ -1,0 +1,159 @@
+{
+  "period": "illustrative interval",
+  "profile_id": "neutral_fantasy",
+  "routes": [
+    {
+      "a": "fields",
+      "b": "crossing",
+      "capacity": 120,
+      "enabled": true,
+      "id": "field_cross",
+      "length": 2
+    },
+    {
+      "a": "crossing",
+      "b": "mill",
+      "capacity": 150,
+      "enabled": true,
+      "id": "cross_mill",
+      "length": 2
+    },
+    {
+      "a": "crossing",
+      "b": "bakery",
+      "capacity": 90,
+      "enabled": true,
+      "id": "cross_bake",
+      "length": 2
+    },
+    {
+      "a": "bakery",
+      "b": "market",
+      "capacity": 100,
+      "enabled": true,
+      "id": "bake_market",
+      "length": 2
+    },
+    {
+      "a": "mill",
+      "b": "market",
+      "capacity": 10,
+      "enabled": true,
+      "id": "mill_market",
+      "length": 20
+    }
+  ],
+  "schema": "wf.profile_scenario.v1",
+  "sites": [
+    {
+      "archetype": "fields_role",
+      "base_quotas": {
+        "home": 3
+      },
+      "demand": {},
+      "height": 24,
+      "id": "fields",
+      "max_occupied_cells": 160,
+      "name": "Field village",
+      "provisioning_targets": {
+        "grain_store": 100,
+        "outbound": 100
+      },
+      "recipe_targets": {},
+      "reserved": [],
+      "seed": 42,
+      "stock": {
+        "grain": 100
+      },
+      "width": 36
+    },
+    {
+      "archetype": "mill_role",
+      "base_quotas": {
+        "home": 3
+      },
+      "demand": {},
+      "height": 24,
+      "id": "mill",
+      "max_occupied_cells": 160,
+      "name": "Milling hamlet",
+      "provisioning_targets": {
+        "outbound": 80,
+        "receiving": 100
+      },
+      "recipe_targets": {
+        "grind": 4
+      },
+      "reserved": [],
+      "seed": 44,
+      "stock": {},
+      "width": 36
+    },
+    {
+      "archetype": "crossing_role",
+      "base_quotas": {
+        "home": 2
+      },
+      "demand": {},
+      "height": 24,
+      "id": "crossing",
+      "max_occupied_cells": 160,
+      "name": "Supply hamlet",
+      "provisioning_targets": {
+        "food_depot": 20,
+        "outbound": 20
+      },
+      "recipe_targets": {},
+      "reserved": [],
+      "seed": 53,
+      "stock": {
+        "fuel": 20,
+        "water": 20
+      },
+      "width": 36
+    },
+    {
+      "archetype": "bakery_role",
+      "base_quotas": {
+        "home": 3
+      },
+      "demand": {},
+      "height": 24,
+      "id": "bakery",
+      "max_occupied_cells": 160,
+      "name": "Bakehouse village",
+      "provisioning_targets": {
+        "outbound": 100,
+        "receiving": 80
+      },
+      "recipe_targets": {
+        "bake": 4
+      },
+      "reserved": [],
+      "seed": 91,
+      "stock": {},
+      "width": 36
+    },
+    {
+      "archetype": "market_role",
+      "base_quotas": {
+        "home": 4
+      },
+      "demand": {
+        "bread": 100
+      },
+      "height": 24,
+      "id": "market",
+      "max_occupied_cells": 160,
+      "name": "Market town",
+      "provisioning_targets": {
+        "receiving": 100
+      },
+      "recipe_targets": {},
+      "reserved": [],
+      "seed": 67,
+      "stock": {},
+      "width": 36
+    }
+  ]
+}
