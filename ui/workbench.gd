@@ -423,7 +423,9 @@ func _select_project_site(index:int):
 			if row.kind!="explicit_base_quota":
 				usage+=int(row.operational_equivalents)
 				operational_planned+=int(row.planned_buildings)
-		notice(("Проект: %s · план %d · рабочие эквиваленты %d/%d · неудовлетворённый спрос региона %d. Правки здесь не меняют исходный отчёт." if ru else "Project: %s · planned %d · operational equivalents %d/%d · regional unmet units %d. Edits affect a local copy.")%[site.name,planned,usage,operational_planned,unmet])
+		var summary:String=("Проект: %s · план %d · рабочие эквиваленты %d/%d · неудовлетворённый спрос региона %d. Правки здесь не меняют исходный отчёт." if ru else "Project: %s · planned %d · operational equivalents %d/%d · regional unmet units %d. Edits affect a local copy.")%[site.name,planned,usage,operational_planned,unmet]
+		if project_report.region.get("quantity_unit")=="g":summary+=" | "+("в граммах" if ru else "in grams")
+		notice(summary)
 		break
 
 func _choose(mode: String):
