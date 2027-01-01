@@ -1,6 +1,8 @@
 extends Control
 const F = preload("res://core/forge.gd")
 const S = preload("res://core/scene_export.gd")
+const P = preload("res://core/project.gd")
+const R = preload("res://core/region.gd")
 const MapCanvas = preload("res://ui/plan_canvas.gd")
 var ru := true
 var plan := {}
@@ -29,6 +31,9 @@ var pending_next := false
 var scale_control: SpinBox
 var detach_button: Button
 var validation_links := []
+var project_report := {}
+var project_picker: OptionButton
+var project_save: Button
 
 func _ready():
 	var full := MarginContainer.new()
@@ -75,6 +80,9 @@ func _ready():
 	heading(side,"ДАННЫЕ","DATA")
 	button(side,"Открыть каталог…","Load kit catalog…",_choose.bind("catalog"))
 	button(side,"Открыть ТЗ…","Load functional brief…",_choose.bind("program"))
+	button(side,"Открыть проект…","Open regional project…",_choose.bind("project"))
+	project_save=button(side,"Сохранить отчёт…","Save project report…",_choose.bind("save_project"))
+	project_save.disabled=true
 	detach_button=button(side,"Свободный режим","Free layout",_detach_program)
 	button(side,"Открыть план…","Open plan…",_choose.bind("plan"))
 	button(side,"Сохранить план JSON…","Save plan JSON…",_choose.bind("save"))
@@ -111,6 +119,13 @@ func _ready():
 	words(mask_button,"Резерв: кисть","Reserve brush")
 	mask_button.toggled.connect(_brush)
 	button(toolbar,"Очистить резерв","Clear reserve",_clear_reserve)
+	project_picker=OptionButton.new()
+	project_picker.fit_to_longest_item=false
+	project_picker.clip_text=true
+	project_picker.custom_minimum_size.x=155
+	project_picker.visible=false
+	toolbar.add_child(project_picker)
+	project_picker.item_selected.connect(_select_project_site)
 	var gap:=Control.new()
 	gap.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	toolbar.add_child(gap)
@@ -368,12 +383,58 @@ func _undo():
 	use_plan(restore)
 	notice("Последняя правка отменена." if ru else "Last edit undone.")
 
+# Store the replay-verified report separately. Local map edits affect a copy.
+func _load_project(spec:Variant):
+	var result:=P.solve(spec)
+	if not result.ok:
+		notice(explain(result.error),true)
+		return
+	project_report=result.value
+	project_picker.clear()
+	for site in project_report.sites:
+		if site.layout_status=="planned":
+			project_picker.add_item(site.name)
+			project_picker.set_item_metadata(project_picker.item_count-1,site.id)
+	project_picker.visible=project_picker.item_count>0
+	project_save.disabled=false
+	if project_picker.item_count>0:
+		project_picker.select(0)
+		_select_project_site(0)
+	else:
+		notice("У проекта нет допустимых планов. Сохрани отчёт для проверки блокеров." if ru else "No valid local plans. Save report to inspect blockers.",true)
+
+func _select_project_site(index:int):
+	var id:String=str(project_picker.get_item_metadata(index))
+	var extracted:=P.extract(project_report,id)
+	if not extracted.ok:
+		notice(explain(extracted.error),true)
+		return
+	previous_plan=plan.duplicate(true)
+	use_plan(extracted.value)
+	var unmet:=0
+	for good in project_report.region.resource_order:
+		unmet+=int(project_report.region.totals[good].unmet)
+	for site in project_report.sites:
+		if site.id!=id:continue
+		var planned:=int(site.planned_building_total)
+		var usage:=0
+		var operational_planned:=0
+		for row in site.derivation:
+			if row.kind!="explicit_base_quota":
+				usage+=int(row.operational_equivalents)
+				operational_planned+=int(row.planned_buildings)
+		notice(("Проект: %s · план %d · рабочие эквиваленты %d/%d · неудовлетворённый спрос региона %d. Правки здесь не меняют исходный отчёт." if ru else "Project: %s · planned %d · operational equivalents %d/%d · regional unmet units %d. Edits affect a local copy.")%[site.name,planned,usage,operational_planned,unmet])
+		break
+
 func _choose(mode: String):
 	action=mode
-	var saving: bool=mode=="save" or mode=="scene"
+	var saving: bool=mode=="save" or mode=="scene" or mode=="save_project"
 	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE if saving else FileDialog.FILE_MODE_OPEN_FILE
 	dialog.filters=PackedStringArray(["*.tscn ; Godot scene"]) if mode=="scene" else PackedStringArray(["*.json ; JSON"])
-	if mode=="scene":
+	if mode=="save_project":
+		dialog.title="Сохранить региональный проект" if ru else "Save regional project report"
+		dialog.current_file="world-forge-project.json"
+	elif mode=="scene":
 		dialog.title="Экспорт 3D схемы" if ru else "Export 3D blockout"
 		dialog.current_file="world-forge-%d.tscn"%int(plan.seed)
 	else:
@@ -383,7 +444,10 @@ func _choose(mode: String):
 
 func _chosen(path:String):
 	var result: Dictionary
-	if action=="scene":
+	if action=="save_project":
+		result=R.write_result(path,project_report)
+		if result.ok:notice(("Отчёт сохранён: " if ru else "Project report saved: ")+path.get_file())
+	elif action=="scene":
 		result=S.write_scene(path,plan,scale_control.value)
 		if result.ok: notice(("3D схема сохранена: " if ru else "3D blockout saved: ")+path.get_file())
 	elif action=="save":
@@ -403,6 +467,9 @@ func _chosen(path:String):
 				result=proposal
 			else:
 				result=checked
+		elif result.ok and action=="project":
+			_load_project(result.value)
+			return
 		elif result.ok and action=="program":
 			var proposal:=F.generate_program(catalog,n("seed"),n("width"),n("height"),result.value,plan.get("reserved",[]))
 			if proposal.ok:

@@ -1,9 +1,66 @@
 extends SceneTree
 const F=preload("res://core/forge.gd")
 const S=preload("res://core/scene_export.gd")
+const R=preload("res://core/region.gd")
+const P=preload("res://core/project.gd")
 
 func _initialize():
 	var args:=OS.get_cmdline_user_args()
+	if args.size()==3 and args[0]=="project":
+		if FileAccess.file_exists(args[2]):fail("Output exists. Choose a new file.");return
+		var spec:=F.read_json(args[1])
+		if not spec.ok:fail(spec.error);return
+		var result:=P.solve(spec.value)
+		if not result.ok:fail(result.error);return
+		var saved:=R.write_result(args[2],result.value)
+		if not saved.ok:fail(saved.error);return
+		print(P.readable(result.value))
+		print(JSON.stringify({"ok":true,"regional_complete":result.value.regional_complete,"all_local_plans_generated":result.value.all_local_plans_generated,"realized_capacity_warnings":result.value.realized_capacity_warnings}))
+		quit(0)
+		return
+	if args.size()==3 and args[0]=="validate-project":
+		var spec:=F.read_json(args[1])
+		var report:=F.read_json(args[2])
+		if not spec.ok:fail(spec.error);return
+		if not report.ok:fail(report.error);return
+		var valid:=P.audit(spec.value,report.value)
+		if not valid.ok:fail(valid.error);return
+		print(JSON.stringify(valid))
+		quit(0)
+		return
+	if args.size()==4 and args[0]=="project-site":
+		if FileAccess.file_exists(args[3]):fail("Output exists. Choose a new file.");return
+		var report:=F.read_json(args[1])
+		if not report.ok:fail(report.error);return
+		var extracted:=P.extract(report.value,args[2])
+		if not extracted.ok:fail(extracted.error);return
+		var saved:=F.write_plan(args[3],extracted.value)
+		if not saved.ok:fail(saved.error);return
+		print(JSON.stringify(F.validate(extracted.value)))
+		quit(0)
+		return
+	if args.size()==3 and args[0]=="region":
+		if FileAccess.file_exists(args[2]):fail("Output exists. Choose a new file.");return
+		var input:=F.read_json(args[1])
+		if not input.ok:fail(input.error);return
+		var solved:=R.solve(input.value)
+		if not solved.ok:fail(solved.error);return
+		var saved:=R.write_result(args[2],solved.value)
+		if not saved.ok:fail(saved.error);return
+		print(R.readable(solved.value))
+		print(JSON.stringify({"ok":true,"complete":solved.value.complete,"conserved":solved.value.conserved,"route_capacity_ok":solved.value.route_capacity_ok}))
+		quit(0)
+		return
+	if args.size()==3 and args[0]=="validate-region":
+		var specification:=F.read_json(args[1])
+		var proof:=F.read_json(args[2])
+		if not specification.ok:fail(specification.error);return
+		if not proof.ok:fail(proof.error);return
+		var verified:=R.audit(specification.value,proof.value)
+		if not verified.ok:fail(verified.error);return
+		print(JSON.stringify(verified))
+		quit(0)
+		return
 	if (args.size()==7 or args.size()==8) and args[0]=="program":
 		if FileAccess.file_exists(args[6]):fail("Output exists. Choose a new file.");return
 		for i in range(2,5):
@@ -43,7 +100,7 @@ func _initialize():
 		quit(0)
 		return
 	if (args.size()!=7 and args.size()!=8) or args[0]!="generate":
-		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn")
+		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json")
 		return
 	for i in range(2,6):
 		if not args[i].is_valid_int(): fail("Invalid integer: "+args[i]); return

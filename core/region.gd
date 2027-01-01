@@ -1,0 +1,289 @@
+extends RefCounted
+## Design-time conserved regional logistics. No simulated people, prices or time.
+const F=preload("res://core/forge.gd")
+const MAX_Q := 1000000
+
+static func ascii_id(v:Variant)->bool:
+	return v is String and not v.is_empty() and v.length()<=32 and v.is_valid_ascii_identifier()
+
+static func quantities(v:Variant,resources:Array)->bool:
+	if not v is Dictionary:return false
+	for k in v:
+		if not k is String or not resources.has(k) or not F.valid_int(v[k],0,MAX_Q):return false
+	return true
+
+static func checked(data:Variant)->Dictionary:
+	if not data is Dictionary or data.size()!=4 or not data.get("schema") is String or data.schema!="wf.region.v1" or not data.get("resources") is Array or not data.get("settlements") is Array or not data.get("routes") is Array:
+		return F.issue("Expected wf.region.v1 with resources, settlements and routes.")
+	if data.resources.is_empty() or data.resources.size()>8 or data.settlements.size()<2 or data.settlements.size()>3 or data.routes.size()>3:
+		return F.issue("Region supports 1-8 ordered resources, 2-3 settlements, up to 3 routes.")
+	var resources:Array=data.resources
+	var seen:={}
+	for name in resources:
+		if not ascii_id(name) or seen.has(name):return F.issue("Invalid or duplicate resource.")
+		seen[name]=true
+	var sites:={}
+	for s in data.settlements:
+		if not s is Dictionary or s.size()!=5 or not ascii_id(s.get("id")) or sites.has(s.id) or not s.get("name") is String or s.name.is_empty() or s.name.length()>48:
+			return F.issue("Invalid or duplicate settlement.")
+		if not quantities(s.get("stock"),resources) or not quantities(s.get("demand"),resources) or not s.get("recipes") is Array or s.recipes.size()>4:
+			return F.issue("Invalid stock, demand or recipes in settlement "+str(s.id))
+		var ids:={}
+		for recipe in s.recipes:
+			if not recipe is Dictionary or recipe.size()!=6 or not ascii_id(recipe.get("id")) or ids.has(recipe.id) or not recipe.get("input") is String or not recipe.get("output") is String or not resources.has(recipe.input) or not resources.has(recipe.output):
+				return F.issue("Invalid or duplicate recipe in "+str(s.id))
+			if resources.find(recipe.input)>=resources.find(recipe.output):
+				return F.issue("Recipe input must precede output in resource order: "+str(recipe.id))
+			if not F.valid_int(recipe.get("input_units"),1,1000) or not F.valid_int(recipe.get("output_units"),1,1000) or not F.valid_int(recipe.get("max_batches"),0,10000):
+				return F.issue("Invalid recipe quantities: "+str(recipe.id))
+			ids[recipe.id]=true
+		sites[s.id]=s
+	var edges:={}
+	var pairs:={}
+	for edge in data.routes:
+		if not edge is Dictionary or edge.size()!=6 or not ascii_id(edge.get("id")) or edges.has(edge.id) or not edge.get("a") is String or not edge.get("b") is String or edge.a==edge.b or not sites.has(edge.a) or not sites.has(edge.b):
+			return F.issue("Invalid region route.")
+		if not F.valid_int(edge.get("length"),1,100000) or not F.valid_int(edge.get("capacity"),0,MAX_Q) or not edge.get("enabled") is bool:
+			return F.issue("Route needs positive length, integer capacity, boolean enabled.")
+		var endpoints:Array=[edge.a,edge.b]
+		endpoints.sort()
+		var pair_key:String="|".join(endpoints)
+		if pairs.has(pair_key):return F.issue("Parallel routes are not supported.")
+		pairs[pair_key]=true
+		edges[edge.id]=edge
+	return {"ok":true,"sites":sites,"edges":edges,"resources":resources}
+
+static func state(ck:Dictionary)->Dictionary:
+	var sites:={}
+	var ids:Array=ck.sites.keys()
+	ids.sort()
+	for sid in ids:
+		var raw:Dictionary=ck.sites[sid]
+		var ledger:={}
+		for good in ck.resources:
+			var opening:int=raw.stock.get(good,0)
+			var demand:int=raw.demand.get(good,0)
+			var target:=0
+			for recipe in raw.recipes:
+				if recipe.input==good:target+=int(recipe.input_units)*int(recipe.max_batches)
+			ledger[good]={"opening":opening,"produced":0,"imports":0,"exports":0,"final_demand":demand,"final_consumed":0,"recipe_input_target":target,"recipe_consumed":0,"unmet":demand,"remaining":opening}
+		sites[sid]={"id":sid,"name":raw.name,"ledger":ledger,"recipes":[]}
+	var edges:={}
+	var edge_ids:Array=ck.edges.keys()
+	edge_ids.sort()
+	for id in edge_ids:
+		var edge:Dictionary=ck.edges[id]
+		var active:int=int(edge.capacity) if edge.enabled else 0
+		edges[id]={"id":id,"a":edge.a,"b":edge.b,"length":int(edge.length),"configured_capacity":int(edge.capacity),"enabled":edge.enabled,"active_capacity":active,"used":0,"remaining":active}
+	return {"sites":sites,"ids":ids,"edges":edges,"edge_ids":edge_ids,"transfers":[]}
+
+static func surplus(line:Dictionary)->int:
+	return maxi(0,int(line.remaining)-int(line.final_demand)-int(line.recipe_input_target))
+
+static func deficit(line:Dictionary)->int:
+	return maxi(0,int(line.final_demand)+int(line.recipe_input_target)-int(line.remaining))
+
+static func edge_between(st:Dictionary,a:String,b:String)->String:
+	for id:String in st.edge_ids:
+		var edge:Dictionary=st.edges[id]
+		if int(edge.remaining)>0 and ((edge.a==a and edge.b==b) or (edge.a==b and edge.b==a)):return id
+	return ""
+
+static func path_capacity(st:Dictionary,path:Array)->Dictionary:
+	var distance:=0
+	var units:=MAX_Q
+	for id in path:
+		distance+=int(st.edges[id].length)
+		units=mini(units,int(st.edges[id].remaining))
+	return {"ids":path,"distance":distance,"units":units}
+
+# Exactly 2-3 sites; enumerate the direct path and the at-most-one intermediate.
+# Resource order, then shortest available path, then lexical site IDs determine priority.
+static func shortest(st:Dictionary,a:String,b:String)->Dictionary:
+	var direct:=edge_between(st,a,b)
+	var best:Dictionary={}
+	if not direct.is_empty():best=path_capacity(st,[direct])
+	for via:String in st.ids:
+		if via==a or via==b:continue
+		var first:=edge_between(st,a,via)
+		var last:=edge_between(st,via,b)
+		if first.is_empty() or last.is_empty():continue
+		var candidate:=path_capacity(st,[first,last])
+		if best.is_empty() or int(candidate.distance)<int(best.distance):best=candidate
+	return best
+
+static func choose_transfer(st:Dictionary,good:String)->Dictionary:
+	var best:={}
+	for a:String in st.ids:
+		var available:=surplus(st.sites[a].ledger[good])
+		if available<=0:continue
+		for b:String in st.ids:
+			if a==b:continue
+			var lacking:=deficit(st.sites[b].ledger[good])
+			if lacking<=0:continue
+			var path:=shortest(st,a,b)
+			if path.is_empty():continue
+			var amount:=mini(available,mini(lacking,int(path.units)))
+			if amount<=0:continue
+			if best.is_empty() or int(path.distance)<int(best.distance):
+				best={"resource":good,"from":a,"to":b,"amount":amount,"route":path.ids,"distance":path.distance}
+	return best
+
+static func apply_transfer(st:Dictionary,t:Dictionary):
+	var a:Dictionary=st.sites[t.from].ledger[t.resource]
+	var b:Dictionary=st.sites[t.to].ledger[t.resource]
+	var amount:=int(t.amount)
+	a.remaining=int(a.remaining)-amount
+	a.exports=int(a.exports)+amount
+	b.remaining=int(b.remaining)+amount
+	b.imports=int(b.imports)+amount
+	for id in t.route:
+		var edge:Dictionary=st.edges[id]
+		edge.used=int(edge.used)+amount
+		edge.remaining=int(edge.remaining)-amount
+	st.transfers.append(t.duplicate(true))
+
+# Satisfy final demand from actual stock, then execute declared recipes in local
+# list order. Recipe outputs are real additions to a later resource's stock.
+static func execute_local(st:Dictionary,ck:Dictionary,good:String):
+	for sid:String in st.ids:
+		var line:Dictionary=st.sites[sid].ledger[good]
+		var served:=mini(int(line.remaining),int(line.final_demand))
+		line.final_consumed=served
+		line.unmet=int(line.final_demand)-served
+		line.remaining=int(line.remaining)-served
+		for recipe in ck.sites[sid].recipes:
+			if recipe.input!=good:continue
+			var batches:=mini(int(recipe.max_batches),floori(float(line.remaining)/float(recipe.input_units)))
+			var used:=batches*int(recipe.input_units)
+			var made:=batches*int(recipe.output_units)
+			line.recipe_consumed=int(line.recipe_consumed)+used
+			line.remaining=int(line.remaining)-used
+			var output:Dictionary=st.sites[sid].ledger[recipe.output]
+			output.produced=int(output.produced)+made
+			output.remaining=int(output.remaining)+made
+			st.sites[sid].recipes.append({"id":recipe.id,"input":good,"output":recipe.output,"target_batches":int(recipe.max_batches),"actual_batches":batches,"missing_batches":int(recipe.max_batches)-batches,"input_consumed":used,"output_produced":made})
+
+static func snapshot(st:Dictionary,ck:Dictionary)->Dictionary:
+	var rows:=[]
+	var edge_rows:=[]
+	var totals:={}
+	var complete:=true
+	var conserved:=true
+	for id in st.ids:
+		rows.append(st.sites[id])
+		for recipe in st.sites[id].recipes:
+			if int(recipe.missing_batches)>0:complete=false
+	for id in st.edge_ids:edge_rows.append(st.edges[id])
+	for good in ck.resources:
+		var sum:={"opening":0,"produced":0,"imports":0,"exports":0,"final_demand":0,"final_consumed":0,"recipe_input_target":0,"recipe_consumed":0,"unmet":0,"remaining":0}
+		for id in st.ids:
+			var line:Dictionary=st.sites[id].ledger[good]
+			for key in sum:sum[key]=int(sum[key])+int(line[key])
+			if int(line.opening)+int(line.produced)+int(line.imports)!=int(line.exports)+int(line.final_consumed)+int(line.recipe_consumed)+int(line.remaining) or int(line.final_consumed)+int(line.unmet)!=int(line.final_demand) or int(line.remaining)<0:
+				conserved=false
+		if int(sum.opening)+int(sum.produced)!=int(sum.final_consumed)+int(sum.recipe_consumed)+int(sum.remaining) or int(sum.imports)!=int(sum.exports):conserved=false
+		if int(sum.unmet)>0:complete=false
+		totals[good]=sum
+	var routes_ok:=true
+	for edge in edge_rows:
+		if int(edge.used)<0 or int(edge.remaining)<0 or int(edge.used)+int(edge.remaining)!=int(edge.active_capacity):routes_ok=false
+	return {"schema":"wf.region.result.v1","algorithm":"regional-balance-1","resource_order":ck.resources.duplicate(),"sites":rows,"routes":edge_rows,"transfers":st.transfers,"totals":totals,"complete":complete,"conserved":conserved,"route_capacity_ok":routes_ok}
+
+static func solve(data:Variant)->Dictionary:
+	var ck:=checked(data)
+	if not ck.ok:return ck
+	var st:=state(ck)
+	for good:String in ck.resources:
+		var guard:=0
+		while true:
+			var t:=choose_transfer(st,good)
+			if t.is_empty():break
+			apply_transfer(st,t)
+			guard+=1
+			if guard>128:return F.issue("Region transfer search exceeded its bound.")
+		execute_local(st,ck,good)
+	var report:=snapshot(st,ck)
+	var verified:=audit(data,report)
+	if not verified.ok:return verified
+	return {"ok":true,"value":report}
+
+static func valid_transfer(st:Dictionary,t:Variant,good:String)->bool:
+	if not t is Dictionary or t.size()!=6 or not t.get("resource") is String or t.resource!=good or not t.get("from") is String or not t.get("to") is String or t.from==t.to or not st.sites.has(t.from) or not st.sites.has(t.to) or not F.valid_int(t.get("amount"),1,MAX_Q) or not F.valid_int(t.get("distance"),1,200000) or not t.get("route") is Array or t.route.is_empty() or t.route.size()>2:
+		return false
+	var amount:=int(t.amount)
+	if amount>surplus(st.sites[t.from].ledger[good]) or amount>deficit(st.sites[t.to].ledger[good]):return false
+	var cursor:String=t.from
+	var seen:Dictionary={cursor:true}
+	var length:=0
+	for id in t.route:
+		if not id is String or not st.edges.has(id):return false
+		var edge:Dictionary=st.edges[id]
+		if not edge.enabled or int(edge.remaining)<amount:return false
+		if edge.a==cursor:cursor=edge.b
+		elif edge.b==cursor:cursor=edge.a
+		else:return false
+		if seen.has(cursor):return false
+		seen[cursor]=true
+		length+=int(edge.length)
+	return cursor==t.to and length==int(t.distance)
+
+static func normalized(v:Variant)->Variant:
+	if v is float and is_finite(v) and v==int(v):return int(v)
+	if v is Array:
+		var a:=[]
+		for item in v:a.append(normalized(item))
+		return a
+	if v is Dictionary:
+		var d:={}
+		for key in v:d[key]=normalized(v[key])
+		return d
+	return v
+
+# Replay only the claimed shipments. Do not trust balances or recipe outcomes.
+# Reconstruct all production, exports/imports, needs, capacity use and residuals.
+static func audit(data:Variant,result:Variant)->Dictionary:
+	var ck:=checked(data)
+	if not ck.ok:return ck
+	if not result is Dictionary or not result.get("schema") is String or result.schema!="wf.region.result.v1" or not result.get("transfers") is Array or result.transfers.size()>1024:
+		return F.issue("Invalid region result format.")
+	var st:=state(ck)
+	var i:=0
+	for good:String in ck.resources:
+		while i<result.transfers.size():
+			var t:Variant=result.transfers[i]
+			if not t is Dictionary or not t.get("resource") is String or not ck.resources.has(t.resource):return F.issue("Invalid regional transfer record.")
+			if t.resource!=good:break
+			if not valid_transfer(st,t,good):return F.issue("Invalid or over-capacity transfer at record %d."%i)
+			apply_transfer(st,t)
+			i+=1
+		if not choose_transfer(st,good).is_empty():return F.issue("Feasible surplus-to-deficit transfer was omitted for "+good)
+		execute_local(st,ck,good)
+	if i!=result.transfers.size():return F.issue("Transfers are not in declared resource order.")
+	var rebuilt:=snapshot(st,ck)
+	if not rebuilt.conserved or not rebuilt.route_capacity_ok:return F.issue("Regional conservation check failed.")
+	if normalized(rebuilt)!=normalized(result):return F.issue("Result differs from replayed stocks, capacity, recipes or demand.")
+	return {"ok":true,"complete":rebuilt.complete,"transfers":i,"conserved":true,"route_capacity_ok":true}
+
+static func write_result(path:String,result:Dictionary)->Dictionary:
+	if path.get_extension().to_lower()!="json":return F.issue("Expected a .json output file.")
+	var file:=FileAccess.open(path,FileAccess.WRITE)
+	if file==null:return F.issue("Cannot write region output.")
+	file.store_string(JSON.stringify(result,"\t",true)+"\n")
+	file.flush()
+	return {"ok":true} if file.get_error()==OK else F.issue("Write failed.")
+
+static func readable(result:Dictionary)->String:
+	var lines:=PackedStringArray(["REGIONAL BALANCE | "+("complete" if result.complete else "unmet targets remain"),"Resource order: "+", ".join(result.resource_order)])
+	for site in result.sites:
+		lines.append(str(site.name))
+		for good in result.resource_order:
+			var l:Dictionary=site.ledger[good]
+			if int(l.opening)+int(l.produced)+int(l.imports)+int(l.final_demand)+int(l.recipe_input_target)==0:continue
+			lines.append("  %s: open %d, made %d, import %d, export %d, final %d/%d, recipe %d/%d, left %d, unmet %d"%[good,l.opening,l.produced,l.imports,l.exports,l.final_consumed,l.final_demand,l.recipe_consumed,l.recipe_input_target,l.remaining,l.unmet])
+		for recipe in site.recipes:
+			lines.append("  %s: %d/%d batches, %d %s → %d %s"%[recipe.id,recipe.actual_batches,recipe.target_batches,recipe.input_consumed,recipe.input,recipe.output_produced,recipe.output])
+	lines.append("Routes (shared across goods and directions):")
+	for e in result.routes:lines.append("  %s %s—%s: used %d/%d, remaining %d%s"%[e.id,e.a,e.b,e.used,e.active_capacity,e.remaining," (disabled)" if not e.enabled else ""])
+	lines.append("Conserved=%s | capacity=%s | %d transfers"%[str(result.conserved),str(result.route_capacity_ok),result.transfers.size()])
+	return "\n".join(lines)
