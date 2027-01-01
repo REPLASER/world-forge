@@ -345,7 +345,10 @@ static func validate(doc: Variant) -> Dictionary:
 		return issue("Expected a versioned plan.")
 	var v1: bool=doc.schema=="wf.plan.v1" and doc.algorithm=="street-weave-1"
 	var v2: bool=doc.schema=="wf.plan.v2" and doc.algorithm=="street-weave-2"
-	if not v1 and not v2: return issue("Unsupported plan version.")
+	var v3: bool=doc.schema=="wf.plan.v3" and doc.algorithm=="street-program-1"
+	if not v1 and not v2 and not v3: return issue("Unsupported plan version.")
+	if v3 and not valid_int(doc.get("attempt"),0,PROGRAM_TRIES-1):return issue("Invalid program attempt.")
+	if not v3 and doc.has("program"):return issue("Program requires plan v3.")
 	if v1 and doc.has("reserved"): return issue("Reserve mask requires plan v2.")
 	for spec in [["width",16,64],["height",12,48],["target",1,128],["seed",0,1000000000]]:
 		if not valid_int(doc.get(spec[0]),spec[1],spec[2]): return issue("Invalid " + str(spec[0]))
@@ -353,7 +356,7 @@ static func validate(doc: Variant) -> Dictionary:
 	if not ck.ok: return ck
 	var w := int(doc.width)
 	var h := int(doc.height)
-	var ck_mask:=checked_reserved(doc.get("reserved") if v2 else [],w,h)
+	var ck_mask:=checked_reserved(doc.get("reserved") if v2 or v3 else [],w,h)
 	if not ck_mask.ok: return ck_mask
 	var mask: Dictionary=ck_mask.cells
 	var roads := {}
@@ -381,5 +384,294 @@ static func validate(doc: Variant) -> Dictionary:
 			if not inside(p,w,h) or occupied.has(p): return issue("Footprint conflict: " + row.id)
 			occupied[p] = true
 		names[row.id] = true
-	return {"ok":true,"buildings":names.size(),"road_cells":roads.size(),"empty_cells":w*h-occupied.size(),"reserved_cells":mask.size()}
+	var result:={"ok":true,"buildings":names.size(),"road_cells":roads.size(),"empty_cells":w*h-occupied.size(),"reserved_cells":mask.size()}
+	if v3:
+		var proof:=verify_program(doc,ck.kits,roads)
+		if not proof.ok:return proof
+		result.program_links=proof.links
+		result.program_occupied_cells=proof.occupied_building_cells
+	return result
 
+
+# A functional brief is a finite design-time constraint, not an economy simulator.
+# Capacity counts consumers served, not units of physically produced material.
+const PROGRAM_TRIES := 6
+
+static func checked_program(data:Variant,kits:Dictionary)->Dictionary:
+	if not data is Dictionary or not data.get("schema") is String or data.schema!="wf.program.v1" or not data.get("quotas") is Dictionary or not data.get("links") is Array:
+		return issue("Program requires wf.program.v1, quotas and links.")
+	if data.size()!=4 or not valid_int(data.get("max_occupied_cells"),1,3072):
+		return issue("Program requires an integer footprint-cell budget.")
+	if data.quotas.is_empty() or data.quotas.size()>16 or data.links.size()>12:
+		return issue("Program supports 1-16 roles and 0-12 links.")
+	var total:=0
+	var area:=0
+	for role in data.quotas:
+		if not role is String or not kits.has(role) or not valid_int(data.quotas[role],1,64):
+			return issue("Invalid or unknown program role.")
+		total+=int(data.quotas[role])
+		area+=int(data.quotas[role])*kits[role].cells.size()
+	if total>64:return issue("Program supports up to 64 total buildings.")
+	if area>int(data.max_occupied_cells):
+		return issue("Program footprint budget exceeded: %d > %d cells."%[area,int(data.max_occupied_cells)])
+	var resources:={}
+	var incoming:={}
+	var outgoing:={}
+	for role in data.quotas:
+		incoming[role]=[]
+		outgoing[role]=[]
+	for edge in data.links:
+		if not edge is Dictionary or edge.size()!=5 or not edge.get("resource") is String or not edge.get("supplier") is String or not edge.get("consumer") is String:
+			return issue("Invalid program link.")
+		if edge.resource.length()>32 or not edge.resource.is_valid_ascii_identifier() or resources.has(edge.resource):
+			return issue("Program link resource IDs must be unique ASCII identifiers.")
+		if edge.supplier==edge.consumer or not data.quotas.has(edge.supplier) or not data.quotas.has(edge.consumer):
+			return issue("Program link needs two distinct roles with quotas.")
+		if not valid_int(edge.get("capacity"),1,64) or not valid_int(edge.get("max_steps"),0,512):
+			return issue("Program link needs capacity 1-64 and road steps 0-512.")
+		if int(data.quotas[edge.supplier])*int(edge.capacity)<int(data.quotas[edge.consumer]):
+			return issue("Program capacity shortage: %s (%d slots for %d consumers)."%[edge.resource,int(data.quotas[edge.supplier])*int(edge.capacity),int(data.quotas[edge.consumer])])
+		resources[edge.resource]=true
+		incoming[edge.consumer].append(edge)
+		outgoing[edge.supplier].append(edge)
+	# Acyclic supplier-first order. Prefer outbound roles, then large footprints.
+	var waiting: Array=data.quotas.keys()
+	waiting.sort()
+	var order:=[]
+	while not waiting.is_empty():
+		var best:=""
+		var rank:=-1
+		for role: String in waiting:
+			var ready:=true
+			for e in incoming[role]:
+				if not order.has(e.supplier):ready=false;break
+			if not ready:continue
+			var score: int=kits[role].cells.size()+(100 if not outgoing[role].is_empty() else 0)
+			if score>rank:
+				best=role
+				rank=score
+		if best.is_empty():return issue("Program supplier graph has a cycle; this planner needs a DAG.")
+		order.append(best)
+		waiting.erase(best)
+	return {"ok":true,"order":order,"incoming":incoming,"outgoing":outgoing,"total":total,"area":area}
+
+static func road_distances(roads:Dictionary,start:Vector2i)->Dictionary:
+	if not roads.has(start):return {}
+	var dist:Dictionary={start:0}
+	var queue:Array[Vector2i]=[start]
+	var i:=0
+	while i<queue.size():
+		var p:=queue[i]
+		i+=1
+		for d:Vector2i in CARD:
+			var n:=p+d
+			if roads.has(n) and not dist.has(n):
+				dist[n]=int(dist[p])+1
+				queue.append(n)
+	return dist
+
+static func road_path(roads:Dictionary,start:Vector2i,goal:Vector2i)->Array:
+	if not roads.has(start) or not roads.has(goal):return []
+	var prev:Dictionary={start:start}
+	var queue:Array[Vector2i]=[start]
+	var i:=0
+	while i<queue.size() and not prev.has(goal):
+		var p:=queue[i]
+		i+=1
+		for d:Vector2i in CARD:
+			var n:=p+d
+			if roads.has(n) and not prev.has(n):
+				prev[n]=p
+				queue.append(n)
+	if not prev.has(goal):return []
+	var path:Array=[goal]
+	var current:=goal
+	while current!=start:
+		current=prev[current]
+		path.append(current)
+	path.reverse()
+	return path
+
+static func street_of(row:Dictionary,kits:Dictionary)->Vector2i:
+	var kit:Dictionary=kits[row.kit]
+	return as_vec(row.door)+spin(CARD[CARD_NAMES.find(kit.port[2])],int(row.turns))
+
+# Bipartite matching to individual supplier capacity slots. Augmenting paths
+# prevent the validator from rejecting a valid assignment due to greedy ties.
+static func augment(client:int,options:Array,owner:Array,seen:Dictionary)->bool:
+	for slot: int in options[client]:
+		if seen.has(slot):continue
+		seen[slot]=true
+		var previous:int=owner[slot]
+		if previous<0 or augment(previous,options,owner,seen):
+			owner[slot]=client
+			return true
+	return false
+
+static func verify_program(doc:Dictionary,kits:Dictionary,roads:Dictionary)->Dictionary:
+	var ck:=checked_program(doc.get("program"),kits)
+	if not ck.ok:return ck
+	if int(doc.target)!=ck.total:return issue("Program target does not equal exact role quotas.")
+	var quotas:Dictionary=doc.program.quotas
+	var by_role:={}
+	var by_id:={}
+	for role in quotas:by_role[role]=[]
+	for row in doc.buildings:
+		if not quotas.has(row.kit):return issue("Program contains an unrequested role: "+str(row.kit))
+		by_role[row.kit].append(row.id)
+		by_id[row.id]=row
+	for role in quotas:
+		if by_role[role].size()!=int(quotas[role]):
+			return issue("Program quota mismatch: %s requires %d, found %d."%[role,int(quotas[role]),by_role[role].size()])
+		by_role[role].sort()
+	var links:=[]
+	for edge in doc.program.links:
+		var sources:Array=by_role[edge.supplier]
+		var clients:Array=by_role[edge.consumer]
+		var fields:={}
+		var slots:=[]
+		var slots_by_source:={}
+		for sid in sources:
+			fields[sid]=road_distances(roads,street_of(by_id[sid],kits))
+			slots_by_source[sid]=[]
+			for _i in mini(int(edge.capacity),clients.size()):
+				slots_by_source[sid].append(slots.size())
+				slots.append(sid)
+		var options:=[]
+		for cid in clients:
+			var target:=street_of(by_id[cid],kits)
+			var ranked:=[]
+			for sid in sources:
+				var steps:int=fields[sid].get(target,513)
+				if steps<=int(edge.max_steps):ranked.append([steps,sid])
+			ranked.sort_custom(func(a,b):return a[0]<b[0] or (a[0]==b[0] and a[1]<b[1]))
+			var choices:=[]
+			for pair_value in ranked:choices.append_array(slots_by_source[pair_value[1]])
+			if choices.is_empty():
+				return issue("Program route unreachable within limit: %s (%s, %d steps)." % [cid,edge.resource,int(edge.max_steps)])
+			options.append(choices)
+		var owners:=[]
+		owners.resize(slots.size())
+		owners.fill(-1)
+		for ci in clients.size():
+			if not augment(ci,options,owners,{}):
+				return issue("Program route/capacity matching failed: "+str(edge.resource))
+		var chosen:={}
+		for i in owners.size():
+			if int(owners[i])>=0:chosen[int(owners[i])]=slots[i]
+		for ci in clients.size():
+			var sid:String=chosen[ci]
+			var cid:String=clients[ci]
+			var steps:int=fields[sid][street_of(by_id[cid],kits)]
+			links.append({"resource":edge.resource,"supplier":sid,"consumer":cid,"steps":steps,"max_steps":int(edge.max_steps),"capacity":int(edge.capacity)})
+	return {"ok":true,"links":links,"occupied_building_cells":ck.area}
+
+static func generate_program(catalog:Variant,key:int,w:int,h:int,program:Variant,reserved:Variant=[])->Dictionary:
+	var ck:=checked_catalog(catalog)
+	if not ck.ok:return ck
+	if not valid_int(key,0,1000000000) or not valid_int(w,16,64) or not valid_int(h,12,48):
+		return issue("Bounds: seed 0-1e9, width 16-64, height 12-48.")
+	var brief:=checked_program(program,ck.kits)
+	if not brief.ok:return brief
+	var mr:=checked_reserved(reserved,w,h)
+	if not mr.ok:return mr
+	var mask:Dictionary=mr.cells
+	if int(brief.area)>w*h-mask.size():return issue("Program exceeds unreserved site area.")
+	var best_failure:="No usable street network."
+	var max_placed:=-1
+	for attempt in PROGRAM_TRIES:
+		var rng:=Stream.new(key+attempt*104729)
+		var roads:=reroute(road_network(w,h,rng),mask,w,h)
+		if roads.is_empty():continue
+		if int(brief.area)>w*h-mask.size()-roads.size():
+			if max_placed<0:best_failure="Program exceeds free area after streets."
+			continue
+		var placements:=program_attempt(ck.kits,key,w,h,roads,mask,rng,program,brief)
+		if not placements.ok:
+			if int(placements.placed)>max_placed:
+				max_placed=int(placements.placed)
+				best_failure=placements.error
+			continue
+		var plan:={"schema":"wf.plan.v3","algorithm":"street-program-1","seed":key,"width":w,"height":h,"target":int(brief.total),"catalog":catalog.duplicate(true),"roads":ordered_cells(roads,w,h),"reserved":ordered_cells(mask,w,h),"buildings":placements.value,"program":program.duplicate(true),"attempt":attempt}
+		var checked:=validate(plan)
+		if checked.ok:return {"ok":true,"value":plan}
+		best_failure=checked.error
+	return issue("Program found no complete plan in %d bounded attempts. %s"%[PROGRAM_TRIES,best_failure])
+
+static func program_attempt(kits:Dictionary,key:int,w:int,h:int,roads:Dictionary,mask:Dictionary,rng:Stream,program:Dictionary,brief:Dictionary)->Dictionary:
+	var occupied:=roads.duplicate()
+	for p in mask:occupied[p]=true
+	var slots:=[]
+	for a in ordered_cells(roads,w,h):
+		var street:=as_vec(a)
+		for d:Vector2i in CARD:
+			var pos:=street+d
+			if inside(pos,w,h) and not occupied.has(pos):slots.append([pos,-d])
+	rng.shuffle(slots)
+	var rows:=[]
+	var usage:={}
+	for role:String in brief.order:
+		var kit:Dictionary=kits[role]
+		var incoming:=[]
+		for edge in brief.incoming[role]:
+			var sources:=[]
+			for row in rows:
+				if row.kit==edge.supplier:
+					sources.append({"key":str(edge.resource)+"|"+str(row.id),"field":road_distances(roads,street_of(row,kits))})
+			incoming.append({"edge":edge,"sources":sources})
+		for number in int(program.quotas[role]):
+			var best_slot:=[]
+			var best_turn:=0
+			var best_cells:=[]
+			var best_reservations:=[]
+			var best_score:=10000000
+			for slot in slots:
+				var door:Vector2i=slot[0]
+				if occupied.has(door):continue
+				var turns:=posmod(CARD.find(slot[1])-CARD_NAMES.find(kit.port[2]),4)
+				var footprint:=world_cells(kit,door,turns)
+				var fits:=true
+				for p:Vector2i in footprint:
+					if not inside(p,w,h) or occupied.has(p):fits=false;break
+				if not fits:continue
+				var road:Vector2i=door+slot[1]
+				var score:=0
+				var source_keys:=[]
+				for entry in incoming:
+					var chosen:=""
+					var distance:=513
+					for source in entry.sources:
+						var steps:int=source.field.get(road,513)
+						if steps<=int(entry.edge.max_steps) and steps<distance and int(usage.get(source.key,0))<int(entry.edge.capacity):
+							chosen=source.key
+							distance=steps
+					if chosen.is_empty():fits=false;break
+					score+=distance*16
+					source_keys.append(chosen)
+				if not fits:continue
+				# Prefer a central location for service sources when distance ties.
+				if not brief.outgoing[role].is_empty():score+=absi(w-2*door.x)+absi(h-2*door.y)
+				if score<best_score:
+					best_score=score
+					best_slot=slot
+					best_turn=turns
+					best_cells=footprint
+					best_reservations=source_keys
+			if best_slot.is_empty():
+				return {"ok":false,"placed":rows.size(),"error":"Could not place %s %d/%d with footprint, route and capacity constraints."%[role,number+1,int(program.quotas[role])]}
+			for p in best_cells:occupied[p]=true
+			for k in best_reservations:usage[k]=int(usage.get(k,0))+1
+			var door:Vector2i=best_slot[0]
+			rows.append({"id":"B%03d"%(rows.size()+1),"kit":role,"door":pair(door),"turns":best_turn,"variant":variant_for(key,role,door,best_turn,int(kit.variants))})
+	return {"ok":true,"value":rows}
+
+static func detach_program(doc:Variant)->Dictionary:
+	var ed:=editable(doc)
+	if not ed.ok:return ed
+	var p:Dictionary=ed.value
+	if p.schema=="wf.plan.v3":
+		p.schema="wf.plan.v2"
+		p.algorithm="street-weave-2"
+		p.erase("program")
+		p.erase("attempt")
+	return {"ok":true,"value":p}
