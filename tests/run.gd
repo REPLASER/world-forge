@@ -7,6 +7,7 @@ const M=preload("res://core/metric.gd")
 const A=preload("res://core/atlas.gd")
 const G=preload("res://core/profile.gd")
 const B=preload("res://core/bundle.gd")
+const T=preload("res://core/terrain.gd")
 var checks:=0
 var failures:=0
 
@@ -116,6 +117,7 @@ func _initialize():
 	verify_scalable_region()
 	verify_game_profiles()
 	verify_world_bundle()
+	verify_terrain_generator()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -1294,3 +1296,65 @@ func verify_world_bundle():
 	changed=atlas_source(edited);changed_report=A.analyze_source(changed)
 	changed_bundle=B.build(changed,changed_report.value) if changed_report.ok else {"ok":false}
 	expect(changed_bundle.ok and bundle_site(changed_bundle.world.sites,"market").placement_status=="HOLD_NO_LOCAL_PLAN" and bundle_site(changed_bundle.world.sites,"market").local_plan_file==null and changed_bundle.manifest.planned_site_count==4 and not changed_bundle.files.has("site_market.json"),"blocked local site preserved explicitly, no invented blank scene")
+
+
+func verify_terrain_generator():
+	var c:=F.read_json("res://examples/terrain.continent.json")
+	var i:=F.read_json("res://examples/terrain.islands.json")
+	expect(c.ok and i.ok,"two seed/landform parameter fixtures")
+	if not c.ok or not i.ok:return
+	var a:=T.generate(c.value);var b:=T.generate(i.value)
+	expect(a.ok and b.ok,"terrain generator produces both actual heightfields")
+	if not a.ok or not b.ok:return
+	var ar:Dictionary=a.value;var br:Dictionary=b.value
+	expect(ar.summary.samples==6144 and ar.summary.land_samples==3184 and ar.summary.sea_samples==2960 and ar.summary.land_components_cardinal==1 and ar.summary.largest_land_component_samples==3184 and ar.summary.river_edge_count==153,"one contiguous seeded continent with accurate land/water/drainage sample counts")
+	expect(br.summary.samples==6144 and br.summary.land_samples==1677 and br.summary.sea_samples==4467 and br.summary.land_components_cardinal==4 and br.summary.river_edge_count==187 and br.landform_bias_centers.size()==5,"distinct seeded archipelago, centers are not a guaranteed island count")
+	expect(ar.summary.runoff_to_sea_cells==3174 and ar.summary.runoff_to_internal_sink_cells==10 and ar.summary.interior_sink_cells==1 and ar.summary.runoff_conserved and br.summary.runoff_to_sea_cells==1677 and br.summary.runoff_to_internal_sink_cells==0 and br.summary.runoff_conserved,"known downhill drainage counts conserve all contributing land samples including real internal sink")
+	expect(ar.summary.biome_counts.snow==63 and ar.summary.biome_counts.woodland==736 and br.summary.biome_counts.woodland==619 and ar.scope.schematic_climate and ar.scope.settlements_generated==0 and not ar.scope.physical_or_service_authority,"schematic climatic variety without invented settlements or physical claims")
+	expect(ar.frame.sample_spacing_m==250 and ar.frame.sample_extents_xz_m==[0,0,23750,15750] and ar.frame.height_axis=="y","explicit local metre grid sample extent")
+	expect(ar.height_m[32*96+48]==650 and ar.summary.locked_height_count==1,"authored height sampled exactly")
+	var exact:=T.generate(c.value)
+	expect(exact.ok and T.json_text(exact.value)==T.json_text(ar) and T.svg_text(exact.value)==T.svg_text(ar) and T.obj_text(exact.value)==T.obj_text(ar),"same seed, params, locks reproduce exact report/map/mesh bytes")
+	expect(ar.height_m!=br.height_m and T.svg_text(ar)!=T.svg_text(br),"different seed and landform generate visibly different underlying samples/map")
+	var paths_ok:=true
+	for r in [ar,br]:
+		var w:int=r.parameters.width
+		for j in r.flow_to_index.size():
+			var k:int=r.flow_to_index[j]
+			if k<0:continue
+			if k>=r.height_m.size() or int(r.height_m[k])>=int(r.height_m[j]) or absi(k%w-j%w)>1 or absi(T.div_floor(k,w)-T.div_floor(j,w))>1:paths_ok=false
+	expect(paths_ok,"every declared drainage edge strictly lowers terrain and reaches adjacent sample")
+	var changed:Dictionary=c.value.duplicate(true);changed.seed=9138
+	var alternate:=T.generate(changed)
+	expect(alternate.ok and alternate.value.height_m!=ar.height_m and alternate.value.height_m[32*96+48]==650,"seed changes actual heightfield but exact authored lock persists")
+	changed=c.value.duplicate(true);changed.sea_level_m=350
+	alternate=T.generate(changed)
+	expect(alternate.ok and alternate.value.height_m==ar.height_m and alternate.value.summary.sea_samples>ar.summary.sea_samples and alternate.value.summary.runoff_conserved,"sea threshold changes coastline/classification without rewriting heights")
+	changed=c.value.duplicate(true);changed.seed=11;changed.width=32;changed.height=32;changed.sea_level_m=2000;changed.height_locks=[]
+	alternate=T.generate(changed)
+	expect(alternate.ok and alternate.value.summary.sea_samples==1024 and alternate.value.summary.land_samples==0 and alternate.value.summary.runoff_to_sea_cells==0 and alternate.value.summary.runoff_to_internal_sink_cells==0 and alternate.value.river_edges.is_empty(),"all-sea parameter edge remains honest, no fabricated land or flow")
+	changed=c.value.duplicate(true);changed.width=129
+	expect(not T.generate(changed).ok,"unsupported larger resolution refused")
+	changed=c.value.duplicate(true);changed.height_locks.append(changed.height_locks[0].duplicate(true))
+	expect(not T.generate(changed).ok,"duplicate authored lock refused")
+	changed=c.value.duplicate(true);changed.height_locks[0].x=-1
+	expect(not T.generate(changed).ok,"out-of-grid lock refused")
+	changed=i.value.duplicate(true);changed.island_centers=1
+	expect(not T.generate(changed).ok,"explicit landform center range")
+	changed=i.value.duplicate(true);changed.seed=1.5
+	expect(not T.generate(changed).ok,"fractional seed refused rather than rounded")
+	changed=i.value.duplicate(true);changed.cell_m=0
+	expect(not T.generate(changed).ok,"missing/nonpositive spatial scale refused")
+	expect(T.audit(c.value,JSON.parse_string(T.json_text(ar))).ok and T.audit(i.value,JSON.parse_string(T.json_text(br))).ok,"strict deterministic file-shaped replay on both integer terrains")
+	var fake:Dictionary=ar.duplicate(true);fake.height_m[0]+=1
+	expect(not T.audit(c.value,fake).ok,"tampered height refused")
+	fake=ar.duplicate(true);fake.flow_to_index[0]=1
+	expect(not T.audit(c.value,fake).ok,"fabricated drainage edge refused")
+	fake=ar.duplicate(true);fake.summary.runoff_to_sea_cells+=1
+	expect(not T.audit(c.value,fake).ok,"changed mass-count summary refused")
+	var mesh:String=T.obj_text(ar)
+	var vertices:=0;var faces:=0
+	for line in mesh.split("\n",false):
+		if line.begins_with("v "):vertices+=1
+		if line.begins_with("f "):faces+=1
+	expect(vertices==6144 and faces==11970 and mesh.contains("v 12000 650 8000"),"portable actual integer vertex grid and both triangles per cell quad, authored lock geometry")

@@ -1,0 +1,23 @@
+{
+  "cell_m": 250,
+  "height": 64,
+  "height_locks": [
+    {
+      "height_m": 650,
+      "x": 48,
+      "z": 32
+    }
+  ],
+  "id": "northern_continent",
+  "island_centers": 1,
+  "land_bias_permille": 0,
+  "landform": "CONTINENT",
+  "relief_m": 1400,
+  "river_min_catchment": 16,
+  "schema": "wf.terrain_params.v1",
+  "sea_level_m": 0,
+  "seed": 9137,
+  "warmth_permille": 550,
+  "wetness_permille": 570,
+  "width": 96
+}
