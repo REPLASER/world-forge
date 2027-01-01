@@ -3,6 +3,7 @@ const F=preload("res://core/forge.gd")
 const S=preload("res://core/scene_export.gd")
 const R=preload("res://core/region.gd")
 const P=preload("res://core/project.gd")
+const M=preload("res://core/metric.gd")
 var checks:=0
 var failures:=0
 
@@ -103,6 +104,7 @@ func _initialize():
 	verify_region()
 	verify_integrated_project()
 	verify_mass_region_project()
+	verify_metric_site()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -519,3 +521,70 @@ func verify_mass_region_project():
 			var block:Node3D=scene.value
 			expect(block.get_node("Buildings").get_child_count()==15,"mass town actual blockout count")
 			block.free()
+
+func metric_code(report:Dictionary,code:String)->bool:
+	for d in report.diagnostics:
+		if d.code==code:return true
+	return false
+
+func verify_metric_site():
+	var good:=M.read_source("res://examples/metric.existing.json")
+	var bad:=M.read_source("res://examples/metric.conflicts.json")
+	expect(good.ok and bad.ok,"metric source byte hashes")
+	if not good.ok or not bad.ok:return
+	var original:String=JSON.stringify(good.data)
+	var a:=M.analyze(good.data,good.sha256)
+	var b:=M.analyze(bad.data,bad.sha256)
+	expect(a.ok and b.ok,"metric fixtures accepted as source shapes")
+	if not a.ok or not b.ok:return
+	expect(a.value.source_sha256==good.sha256 and a.value.source_modified==false and JSON.stringify(good.data)==original,"raw metric source unchanged")
+	expect(a.value.status=="HOLD" and a.value.errors==0 and a.value.holds==2 and a.value.physical_or_service_authority==false,"valid design geometry but planned home gap")
+	expect(a.value.roads.size()==3 and a.value.roads[0].length_m==16.0 and a.value.roads[1].length_m==20.0 and a.value.roads[2].length_m==17.0,"metric roads precisely remeasured")
+	expect(a.value.buildings.size()==3 and a.value.buildings[0].id=="store_01" and a.value.buildings[0].approach_length_m==2.0 and a.value.buildings[1].approach_length_m==3.0 and a.value.buildings[2].approach_length_m==2.0,"existing exact IDs and approach lengths")
+	expect(a.value.buildings[0].status=="CONNECTED" and a.value.buildings[1].status=="CONNECTED" and a.value.buildings[2].status=="CONNECTED","all three declared doors have entry-connected design access")
+	var homes:Array=a.value.roles.filter(func(x):return x.role=="home")
+	expect(homes[0].planned==2 and homes[0].existing_declared==1 and homes[0].connected_design==1 and homes[0].count_gap==1 and homes[0].access_gap==1,"planned vs existing and design connected count, no new building")
+	expect(b.value.status=="CONFLICT" and b.value.errors>0 and b.value.holds>0,"conflicted metric source reports diagnostics rather than generating replacement")
+	for code in ["BUILDING_OVERLAP","BUILDING_RESERVED","ROAD_RESERVED","DOOR_OFF_FOOTPRINT","ACCESS_START_MISMATCH","ROAD_DISCONNECTED","ACCESS_ROAD_UNAVAILABLE","DOOR_UNKNOWN","ACCESS_UNKNOWN","ROLE_TARGET_UNKNOWN","ROLE_ACCESS_GAP"]:
+		expect(metric_code(b.value,code),"actual expected metric conflict/hold "+code)
+	homes=b.value.roles.filter(func(x):return x.role=="home")
+	expect(homes[0].planned==2 and homes[0].existing_declared==2 and homes[0].connected_design==0 and homes[0].count_gap==0 and homes[0].access_gap==2,"added declared footprint meets count but no fake connected access")
+	var stores:Array=b.value.roles.filter(func(x):return x.role=="warehouse")
+	expect(stores[0].planned==1 and stores[0].existing_declared==2 and stores[0].connected_design==0 and stores[0].extra_declared==1,"overlap shows excess and unavailable service geometry")
+	expect(M.audit(good.data,good.sha256,a.value).ok and M.audit(bad.data,bad.sha256,b.value).ok,"metric report exact deterministic replay")
+	var fake:Dictionary=a.value.duplicate(true)
+	fake.roles[1].existing_declared=2
+	expect(not M.audit(good.data,good.sha256,fake).ok,"tampered metric role count rejected")
+	fake=a.value.duplicate(true);fake.buildings[0].door_xz=[9,7]
+	expect(not M.audit(good.data,good.sha256,fake).ok,"tampered door report rejected")
+	fake=a.value.duplicate(true);fake.source_sha256="0".repeat(64)
+	expect(not M.audit(good.data,good.sha256,fake).ok,"tampered source hash rejected")
+	var test:Dictionary=good.data.duplicate(true)
+	test.roads[0].points_xz[0]=[3,10]
+	var altered:=M.analyze(test,good.sha256)
+	expect(altered.ok and metric_code(altered.value,"ROAD_ENDPOINT_MISMATCH"),"road endpoint is verified rather than snapped")
+	test=good.data.duplicate(true);test.buildings[0].access.anchor_xz=[9,11];test.buildings[0].access.path_xz[-1]=[9,11]
+	altered=M.analyze(test,good.sha256)
+	expect(altered.ok and metric_code(altered.value,"ANCHOR_OFF_ROAD"),"approach anchor checked against named road")
+	test=good.data.duplicate(true);test.buildings[0].access.path_xz=[[9,8],[14,14],[9,10]]
+	altered=M.analyze(test,good.sha256)
+	expect(altered.ok and metric_code(altered.value,"ACCESS_CROSSES_FOOTPRINT"),"path crossing another footprint rejected")
+	test=good.data.duplicate(true);test.roads[0].width_m=6
+	altered=M.analyze(test,good.sha256)
+	expect(altered.ok and metric_code(altered.value,"ROAD_BUILDING_OVERLAP"),"road width corridor, not only centerline, checked")
+	test=good.data.duplicate(true);test.entry_nodes=[]
+	altered=M.analyze(test,good.sha256)
+	expect(altered.ok and metric_code(altered.value,"ENTRY_UNKNOWN") and altered.value.buildings[0].status=="HOLD","missing source entry is not fabricated reachability")
+	test=good.data.duplicate(true);test.buildings[0].footprint_xz=[[6,3],[12,8],[6,8],[12,3]]
+	expect(not M.analyze(test,good.sha256).ok,"self-intersecting footprint rejected")
+	test=good.data.duplicate(true);test.buildings[0].id=test.buildings[1].id
+	expect(not M.analyze(test,good.sha256).ok,"duplicate stable ID rejected")
+	test=good.data.duplicate(true);test.coordinate_unit="cm"
+	expect(not M.analyze(test,good.sha256).ok,"wrong coordinate unit rejected")
+	test=good.data.duplicate(true);test.buildings[0].access.road="invented"
+	expect(not M.analyze(test,good.sha256).ok,"unknown access road rejected")
+	test=good.data.duplicate(true);test.planned_roles.home=true
+	expect(not M.analyze(test,good.sha256).ok,"boolean role count rejected")
+	test=good.data.duplicate(true);test.buildings[0].id="source:warehouse/1"
+	altered=M.analyze(test,good.sha256)
+	expect(altered.ok and altered.value.buildings[0].id=="source:warehouse/1","qualified original IDs preserved")
