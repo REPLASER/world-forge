@@ -1,5 +1,5 @@
 # World Forge · settlement workbench
-**Version 0.11 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
+**Version 0.12 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
 
 Generate small, replayable, editable-by-data settlement plans in Godot. This is a layout tool with neutral 3D blockout export: it does not build a continent, simulate residents, generate finished art or claim that a grid plan is a physically playable scene. The demo uses five synthetic kits, colored cells and no downloaded assets.
 
@@ -146,3 +146,13 @@ The neutral example contains one reserve with two holes and two additional separ
 The Workbench header's **Metric audit** button opens a read-only inspector. The built-in safe reserves demo loads automatically; choose Open JSON for your own local metric v1, v2 or v3 source. View design geometry, status, errors/HOLD, planned versus existing role counts and distinct threshold/door/approach/physical-evidence status. The map preview shows geometry; text labels/diagnostics are available in the details and saved SVG. Back returns to the unchanged existing grid plan.
 Choose Save report or Save SVG and a local filename. Reports use the same strict CLI replay; if the original input changed since opening, reopen it before export. Existing files are never overwritten by this screen. v3 JSON save requires an explicit privacy confirmation because it contains all original source bytes. There is no upload; output is local. Neither this screen nor the report establishes physical access or service.
 Reproducible synthetic GUI smoke (no private input): `godot --path . --script res://tests/metric_ui.gd`. Use a normal window for native rendering; the test creates and removes only its own temporary synthetic files by default.
+
+## Author-provided road network lineage (0.12)
+Optional wf.metric_site.v4 preserves exact opaque source road/path IDs, original centerlines, explicit source vertex-to-vertex junction declarations, elevation labels and disabled routes. A local stable road ID is an explicit mapping, not a sanitized replacement. Coincident vertices or line intersections are never merged automatically: only authored joins contribute to the design graph; candidates, known different layers and unavailable roads remain unresolved. Segment lineage references original vertex ranges without moving points or creating new geometry. Standalone source paths, including disabled routes, never become graph edges.
+Choose **Demo: roads** in Metric Audit to examine a neutral example: one explicitly declared endpoint-to-interior junction, two ambiguous candidates sharing an original vertex, a known different-layer join, a disabled road and disabled standalone path, and an unrelated crossing. Inspect the actual source names and design-only states. CLI:
+```
+godot --headless --path . --script res://cli.gd -- metric res://examples/metric.road_network.json road-report.json
+godot --headless --path . --script res://cli.gd -- validate-metric res://examples/metric.road_network.json road-report.json
+godot --headless --path . --script res://cli.gd -- metric-preview res://examples/metric.road_network.json road-overlay.svg
+```
+v4 reports preserve the complete original source bytes separately from decoded geometry; do not share reports of private inputs. The inspector requires the same raw-source save confirmation. No physical connectivity, automatic repairs, elevation inference, regional access or actual operation. Older v1-v3 inputs/outputs unchanged; see FORMAT.md.
