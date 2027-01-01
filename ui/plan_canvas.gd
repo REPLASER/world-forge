@@ -21,6 +21,9 @@ var stroke_active := false
 var stroke_value := true
 var last_cell := Vector2i(-1,-1)
 var reserved := {}
+var by_id := {}
+var road_set := {}
+var program_links := []
 
 func _ready():
 	clip_contents = true
@@ -32,9 +35,14 @@ func set_plan(value: Dictionary):
 	selected = ""
 	index.clear()
 	reserved.clear()
+	by_id.clear()
+	road_set.clear()
+	for p in value.roads:road_set[F.as_vec(p)]=true
+	program_links=F.validate(value).get("program_links",[])
 	for p in value.get("reserved",[]): reserved[F.as_vec(p)]=true
 	kits = F.checked_catalog(value.catalog).kits
 	for b in value.buildings:
+		by_id[b.id]=b
 		for p: Vector2i in F.world_cells(kits[b.kit],F.as_vec(b.door),int(b.turns)):
 			index[p] = b
 	queue_redraw()
@@ -105,6 +113,17 @@ func _draw():
 			draw_line(mid-tangent,mid+tangent,RESERVE_MARK,1.0)
 	for p in plan.roads:
 		draw_rect(Rect2(origin+Vector2(F.as_vec(p))*scale_px,Vector2.ONE*scale_px),ROAD)
+	# Show only the selected building's verified links, along the actual roads.
+	if not selected.is_empty():
+		for edge in program_links:
+			if edge.consumer!=selected and edge.supplier!=selected:continue
+			var route:=F.road_path(road_set,F.street_of(by_id[edge.supplier],kits),F.street_of(by_id[edge.consumer],kits))
+			for i in range(1,route.size()):
+				var a:=origin+(Vector2(route[i-1])+Vector2(.5,.5))*scale_px
+				var b:=origin+(Vector2(route[i])+Vector2(.5,.5))*scale_px
+				draw_line(a,b,Color("#225b78"),maxf(2.0,scale_px*.18),true)
+			for p:Vector2i in route:
+				draw_circle(origin+(Vector2(p)+Vector2(.5,.5))*scale_px,maxf(1.5,scale_px*.10),Color("#58d3e6"))
 	for b in plan.buildings:
 		var kit: Dictionary = kits[b.kit]
 		var door := F.as_vec(b.door)

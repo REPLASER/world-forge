@@ -1,0 +1,122 @@
+[
+  {
+    "capacity": 1,
+    "consumer": "B002",
+    "max_steps": 8,
+    "resource": "grain",
+    "steps": 1,
+    "supplier": "B001"
+  },
+  {
+    "capacity": 2,
+    "consumer": "B003",
+    "max_steps": 10,
+    "resource": "flour",
+    "steps": 3,
+    "supplier": "B002"
+  },
+  {
+    "capacity": 2,
+    "consumer": "B004",
+    "max_steps": 10,
+    "resource": "flour",
+    "steps": 4,
+    "supplier": "B002"
+  },
+  {
+    "capacity": 1,
+    "consumer": "B005",
+    "max_steps": 12,
+    "resource": "bread",
+    "steps": 3,
+    "supplier": "B003"
+  },
+  {
+    "capacity": 1,
+    "consumer": "B006",
+    "max_steps": 12,
+    "resource": "bread",
+    "steps": 4,
+    "supplier": "B004"
+  },
+  {
+    "capacity": 5,
+    "consumer": "B007",
+    "max_steps": 16,
+    "resource": "provisions",
+    "steps": 2,
+    "supplier": "B006"
+  },
+  {
+    "capacity": 5,
+    "consumer": "B008",
+    "max_steps": 16,
+    "resource": "provisions",
+    "steps": 2,
+    "supplier": "B006"
+  },
+  {
+    "capacity": 5,
+    "consumer": "B009",
+    "max_steps": 16,
+    "resource": "provisions",
+    "steps": 2,
+    "supplier": "B005"
+  },
+  {
+    "capacity": 5,
+    "consumer": "B010",
+    "max_steps": 16,
+    "resource": "provisions",
+    "steps": 4,
+    "supplier": "B006"
+  },
+  {
+    "capacity": 5,
+    "consumer": "B011",
+    "max_steps": 16,
+    "resource": "provisions",
+    "steps": 5,
+    "supplier": "B006"
+  },
+  {
+    "capacity": 5,
+    "consumer": "B012",
+    "max_steps": 16,
+    "resource": "provisions",
+    "steps": 5,
+    "supplier": "B005"
+  },
+  {
+    "capacity": 5,
+    "consumer": "B013",
+    "max_steps": 16,
+    "resource": "provisions",
+    "steps": 6,
+    "supplier": "B006"
+  },
+  {
+    "capacity": 5,
+    "consumer": "B014",
+    "max_steps": 16,
+    "resource": "provisions",
+    "steps": 7,
+    "supplier": "B005"
+  },
+  {
+    "capacity": 5,
+    "consumer": "B015",
+    "max_steps": 16,
+    "resource": "provisions",
+    "steps": 7,
+    "supplier": "B005"
+  },
+  {
+    "capacity": 5,
+    "consumer": "B016",
+    "max_steps": 16,
+    "resource": "provisions",
+    "steps": 7,
+    "supplier": "B005"
+  }
+]

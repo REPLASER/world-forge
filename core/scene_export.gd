@@ -47,6 +47,9 @@ static func assemble(plan:Variant, size_m:float)->Dictionary:
 	root.set_meta("grid_width",int(plan.width))
 	root.set_meta("grid_height",int(plan.height))
 	root.set_meta("cell_size_m",size_m)
+	if plan.has("program"):
+		root.set_meta("functional_brief",plan.program.duplicate(true))
+		root.set_meta("verified_program_links",v.program_links.duplicate(true))
 	var extent:=Vector2(int(plan.width)*size_m,int(plan.height)*size_m)
 	mesh(root,root,"Ground",prism(Vector3(extent.x,0.12,extent.y),Color("#adb78e")),Vector3(extent.x*0.5,-0.14,extent.y*0.5))
 	var roads:=group(root,root,"Roads")
@@ -84,6 +87,11 @@ static func assemble(plan:Variant, size_m:float)->Dictionary:
 		building.set_meta("variant",int(row.variant))
 		building.set_meta("door_cell",anchor)
 		building.set_meta("street_cell",anchor+world_face)
+		if plan.has("program"):
+			var relationships:=[]
+			for edge in v.program_links:
+				if edge.consumer==row.id or edge.supplier==row.id:relationships.append(edge.duplicate(true))
+			building.set_meta("verified_program_links",relationships)
 		var style_key: String="%s/%d"%[row.kit,int(row.variant)]
 		if not models.has(style_key):
 			var color:=Color(str(kit.color)).lightened(minf(.25,.022*int(row.variant)))
