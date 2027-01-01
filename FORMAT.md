@@ -1,0 +1,25 @@
+# v1/v2 interchange · grid planner
+All coordinates are integer cells. X increases east, Y south. The origin is the top left. Dimensions: 16–64 × 12–48. Target 1–128. Seed 0–1,000,000,000. Input files max 2 MiB. Catalogs are data only, no code paths/texture URIs. Do not put private metadata in a catalog: the whole catalog is embedded in exports.
+
+**Catalog `wf.catalog.v1`.** A `kits` array of 1–48 unique modules. `id`: ASCII identifier (max 32 chars); `name`: display name (1–48 chars); `color`: #RRGGBB; `variants`: 1–64. `cells`: 1–64 distinct, edge-connected [x,y] pairs with each coordinate −12..12. `port`: [x,y,direction] with direction N/E/S/W. Its cell must exist, its adjacent outward cell must not. v1 supports one street-facing door; additional windows or access rights are not modeled. Built-in validation is structural, not a security sandbox.
+
+**Plan `wf.plan.v1`.** Required: `algorithm:"street-weave-1"`, `seed,width,height,target,catalog,roads,buildings`. `roads` contains distinct [x,y] in one connected component. Each building specifies a unique `id`, a catalog `kit`, a world `door` [x,y], `turns` clockwise in 90° steps (0..3), and a zero-based display `variant`. Compute each occupied cell by subtracting the catalog port cell, rotating that offset in the grid coordinate system, then adding the building's world door. The adjacent road is exactly one cell beyond the world door along its rotated outward direction. No building may occupy a road, another building or an off-map cell.
+
+**Example.** For a kit with port [0,1,S], local cell [1,1] has offset [1,0]. At one clockwise turn its offset becomes [0,1], the door points west, and door [8,5] requires a road at [7,5]. That local cell occupies [8,6].
+
+**Limits.** Do not infer walls, roofs, property boundaries, zoning, economy or physical pedestrian accessibility. A manually edited plan can be valid without matching the generator's output exactly. Validation does not authenticate files or guarantee randomness suitable for secrets.
+
+
+## Version 2
+`wf.plan.v2` / `street-weave-2` adds mandatory `reserved`, an array of distinct [x,y] cells inside the site. No road or building can occupy a reserved cell. Reservation has no economic or physical land-use meaning. Generator input accepts a mask array; exports embed the canonical row-major mask. `examples/*.mask.json` are standalone mask arrays usable by the optional final CLI argument.
+
+With no reserved cells the geometry matches the v1 algorithm. With reservations the generator keeps the reachable group containing the most intended street cells and uses cardinal shortest-path bridges over unreserved ground; any unattached island is discarded. Ties use row-major candidate and N/E/S/W exploration order. It may report a lower building count than requested. All roads still have to be connected.
+
+The editing API accepts a full validated plan. `change_reserve(plan, points, bool)` returns a new plan with the specified mask cells added or removed; it never deletes a road or building. `edit_building(plan, id, "replace", kit_id)` preserves its entrance position/direction, `"rotate"` turns it clockwise once, `"delete"` removes only that ID. All edits validate the result before returning `{"ok":true,"value":...}`; on failure they return the reason and leave the original object unchanged. Valid v1 plans can be edited and then become v2. Do not include `reserved` in v1.
+
+## Godot blockout `wf.blockout.v1`
+`core/scene_export.gd` writes a standard scene from any validated plan. Cell size m is a real-world scalar in 0.5..8 metres. Grid X maps to world X, grid Y to world +Z. Ground origin (0,0,0) is the northwest site corner; cell center is ((x+0.5)*m, 0, (y+0.5)*m). Turns are clockwise in plan space, so Godot yaw is -turns*pi/2. The building anchor is the middle of its door cell; child Module meshes use local kit geometry relative to the port. The Door Marker3D is exactly half a cell toward the adjacent road, at Y=0; its gold DoorTick is a visual annotation above the road surface. The marker is not an actual door opening.
+
+Root metadata: format, source_plan_schema, source_seed, grid_width, grid_height, cell_size_m. Root children: Ground, Roads, Reserve, Buildings. Road/reserve mesh metadata: grid_cell. Buildings: unique ID node name, kit_id, kit_name, turns, variant, door_cell, street_cell. Module meshes carry local_cell metadata. Each Door carries street_cell and facing_grid. Ground and road/reserve boxes are display geometry only. A consumer can replace any numbered building's Module meshes while retaining its Node3D transform and metadata. A scene has embedded meshes/materials, no external references or script and does not depend on the planner at load time. It is not a playable physics/navmesh scene.
+
+The included `examples/woodlot.blockout.tscn` is the audited synthetic CLI product from `woodlot.plan.json` at 2.0 metres per cell. It can be imported alone; the editor can show its geometry immediately, and runtime viewing requires a camera/light supplied by the consumer.

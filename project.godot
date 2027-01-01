@@ -1,0 +1,17 @@
+; World Forge - development preview / MIT
+config_version=5
+[application]
+config/name="World Forge | Settlement Workbench"
+run/main_scene="res://ui/main.tscn"
+config/version="0.3.0-dev"
+[display]
+window/size/viewport_width=1140
+window/size/viewport_height=760
+window/size/window_width_override=1140
+window/size/window_height_override=760
+window/stretch/mode="canvas_items"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.105,0.135,0.125,1)
+
