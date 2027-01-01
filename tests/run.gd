@@ -3,6 +3,7 @@ const F=preload("res://core/forge.gd")
 const S=preload("res://core/scene_export.gd")
 const R=preload("res://core/region.gd")
 const P=preload("res://core/project.gd")
+const M=preload("res://core/metric.gd")
 var checks:=0
 var failures:=0
 
@@ -102,6 +103,8 @@ func _initialize():
 	verify_functional_brief()
 	verify_region()
 	verify_integrated_project()
+	verify_mass_region_project()
+	verify_metric_site()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -413,3 +416,175 @@ func verify_integrated_project():
 			var root_node:Node3D=scene.value
 			expect(root_node.has_meta("functional_brief") and root_node.get_node("Buildings").get_child_count()==14,"extracted scene exact planned count")
 			root_node.free()
+
+func verify_mass_region_project():
+	var open:=F.read_json("res://examples/region.mass.open.json")
+	var closed:=F.read_json("res://examples/region.mass.closed.json")
+	var expected:=F.read_json("res://examples/region.mass.open.result.json")
+	var expected_closed:=F.read_json("res://examples/region.mass.closed.result.json")
+	expect(open.ok and closed.ok and expected.ok and expected_closed.ok,"mass regional fixtures")
+	if not open.ok or not closed.ok or not expected.ok or not expected_closed.ok:return
+	var a:=R.solve(open.value)
+	var b:=R.solve(closed.value)
+	expect(a.ok and b.ok,"mass regional solve")
+	if not a.ok or not b.ok:return
+	expect(normalized(a.value)==normalized(expected.value) and normalized(b.value)==normalized(expected_closed.value),"mass regional reports match closed-form independent fixture proof")
+	expect(a.value.mass_conserved and b.value.mass_conserved and a.value.conserved and b.value.conserved and a.value.route_capacity_ok and b.value.route_capacity_ok,"mass and capacity conserved")
+	expect(a.value.mass_balance_g.opening_g==78 and a.value.mass_balance_g.remaining_g==38 and a.value.mass_balance_g.final_consumed_g==40 and a.value.mass_balance_g.recipe_consumed_g==108 and a.value.mass_balance_g.recipe_produced_g==108,"open explicit global gram balance")
+	expect(b.value.mass_balance_g.remaining_g==78 and b.value.mass_balance_g.final_consumed_g==0 and int(b.value.mass_balance_g.recipe_produced_g)==60,"closed remaining grams retained")
+	var bake:Dictionary=a.value.sites[2].recipes[0]
+	expect(bake.target_batches==3 and bake.actual_batches==2 and bake.missing_batches==1 and bake.limiting_inputs==["water","fuel"],"simultaneous fuel and water shortage limits whole batches")
+	expect(bake.input_deficit_g.water==6 and bake.input_deficit_g.fuel==3 and bake.input_deficit_g.meal==0,"limiting amounts are per input")
+	expect(a.value.totals.bread.final_consumed==40 and a.value.totals.bread.unmet==20 and a.value.totals.meal.remaining==15,"actual bread deficit and retained meal")
+	expect(a.value.totals.bran.remaining==12 and a.value.totals.trim.remaining==3 and a.value.totals.vapor.remaining==2 and a.value.totals.spent_fuel.remaining==6,"all coproducts and residues present")
+	expect(a.value.routes[0].used==60 and a.value.routes[1].used==45 and b.value.routes[1].used==0,"shared route gram limits")
+	expect(b.value.totals.meal.remaining==45 and b.value.totals.bread.unmet==60 and b.value.sites[2].recipes[0].actual_batches==0 and b.value.sites[2].recipes[0].limiting_inputs==["meal"],"closed road cannot create a batch")
+	expect(R.audit(open.value,a.value).ok and R.audit(closed.value,b.value).ok,"mass replay accepts exact reports")
+	var altered:Dictionary=a.value.duplicate(true)
+	altered.sites[2].recipes[0].output_produced_g.vapor=0
+	expect(not R.audit(open.value,altered).ok,"tampered waste rejected")
+	altered=a.value.duplicate(true);altered.sites[2].recipes[0].input_consumed_g.fuel=5
+	expect(not R.audit(open.value,altered).ok,"tampered input rejected")
+	altered=a.value.duplicate(true);altered.mass_balance_g.remaining_g=37
+	expect(not R.audit(open.value,altered).ok,"tampered total mass rejected")
+	altered=a.value.duplicate(true);altered.sites[2].recipes[0].input_deficit_g.water=0
+	expect(not R.audit(open.value,altered).ok,"tampered shortage rejected")
+	altered=a.value.duplicate(true);altered.transfers[1].amount=46
+	expect(not R.audit(open.value,altered).ok,"tampered shared route capacity rejected")
+	altered=a.value.duplicate(true);altered.transfers.remove_at(1)
+	expect(not R.audit(open.value,altered).ok,"omitted feasible delivery rejected")
+	var test:Dictionary=open.value.duplicate(true)
+	test.settlements[2].stock.water=18;test.settlements[2].stock.fuel=9
+	var enough:=R.solve(test)
+	expect(enough.ok and enough.value.complete and enough.value.mass_conserved and enough.value.totals.bread.unmet==0 and enough.value.sites[2].recipes[0].actual_batches==3,"adequate supplies deliver all three whole batches")
+	test=open.value.duplicate(true);test.settlements[2].stock.water=0
+	var none:=R.solve(test)
+	expect(none.ok and none.value.mass_conserved and none.value.sites[2].recipes[0].actual_batches==0 and none.value.totals.meal.remaining==45 and none.value.totals.fuel.remaining==6,"no partial debit when any required input is absent")
+	test=open.value.duplicate(true);test.routes[1].capacity=44
+	var narrow:=R.solve(test)
+	expect(narrow.ok and narrow.value.mass_conserved and narrow.value.sites[1].ledger.meal.remaining==1 and narrow.value.sites[2].ledger.meal.remaining==14 and narrow.value.sites[2].recipes[0].actual_batches==2,"non-divisible delivery retains both residues")
+	test=open.value.duplicate(true);test.settlements[2].recipes[0].inputs_g.water=5.5
+	expect(not R.solve(test).ok,"fractional gram rejected")
+	test=open.value.duplicate(true);test.settlements[2].recipes[0].inputs_g.water=0
+	expect(not R.solve(test).ok,"zero recipe input rejected")
+	test=open.value.duplicate(true);test.settlements[2].recipes[0].outputs_g.vapor=-1
+	expect(not R.solve(test).ok,"negative output rejected")
+	test=open.value.duplicate(true);test.settlements[2].recipes[0].outputs_g.bread=21
+	expect(not R.solve(test).ok,"nonconserved mass recipe rejected")
+	test=open.value.duplicate(true);test.settlements[2].recipes[0].inputs_g["unknown"]=1
+	expect(not R.solve(test).ok,"unknown resource rejected")
+	test=open.value.duplicate(true);test.settlements[2].recipes[0].outputs_g.erase("bread");test.settlements[2].recipes[0].outputs_g["grain"]=20
+	expect(not R.solve(test).ok,"backward or cyclic recipe rejected")
+	test=open.value.duplicate(true);test.settlements[2].recipes[0].outputs_g.erase("bread");test.settlements[2].recipes[0].outputs_g["meal"]=20
+	expect(not R.solve(test).ok,"self-output cycle rejected")
+	test=open.value.duplicate(true);test.settlements[2].recipes.append(test.settlements[2].recipes[0].duplicate(true))
+	expect(not R.solve(test).ok,"duplicate recipe id rejected")
+	test=open.value.duplicate(true);test.settlements[2].recipes[0].max_batches=true
+	expect(not R.solve(test).ok,"boolean batch count rejected")
+	test=open.value.duplicate(true);test.settlements[2].recipes[0].inputs_g={"meal":1000000,"fuel":1};test.settlements[2].recipes[0].outputs_g={"bread":1000000,"vapor":1}
+	expect(not R.solve(test).ok,"whole batch gram bound rejected")
+	test=open.value.duplicate(true);test.quantity_unit="kg"
+	expect(not R.solve(test).ok,"mixed or unknown unit rejected")
+	test=open.value.duplicate(true);test.period=""
+	expect(not R.solve(test).ok,"planning interval required")
+	test=open.value.duplicate(true);test.settlements[2].recipes[0].inputs_g.water=true
+	expect(not R.solve(test).ok,"boolean gram amount rejected")
+	var reverse:Dictionary={"schema":"wf.region.v2","quantity_unit":"g","period":"test","resources":["grain","bread"],"settlements":[{"id":"a","name":"A","stock":{"grain":5},"demand":{"bread":5},"recipes":[]},{"id":"b","name":"B","stock":{"bread":5},"demand":{"grain":5},"recipes":[]}],"routes":[{"id":"road","a":"a","b":"b","length":2,"capacity":5,"enabled":true}]}
+	var shared:=R.solve(reverse)
+	expect(shared.ok and shared.value.mass_conserved and shared.value.totals.grain.unmet==0 and shared.value.totals.bread.unmet==5 and shared.value.routes[0].used==5,"opposite-direction goods share gram carrying capacity")
+	var ps:=F.read_json("res://examples/project.mass.open.json")
+	var pc:=F.read_json("res://examples/project.mass.closed.json")
+	var pe:=F.read_json("res://examples/project.mass.open.result.json")
+	var pce:=F.read_json("res://examples/project.mass.closed.result.json")
+	expect(ps.ok and pc.ok and pe.ok and pce.ok,"mass project fixtures")
+	if not ps.ok or not pc.ok or not pe.ok or not pce.ok:return
+	var pa:=P.solve(ps.value)
+	var pb:=P.solve(pc.value)
+	expect(pa.ok and pb.ok,"mass project solves")
+	if not pa.ok or not pb.ok:return
+	expect(normalized(pa.value)==normalized(pe.value) and normalized(pb.value)==normalized(pce.value),"integrated mass projects match independent proof and layouts")
+	expect(P.audit(ps.value,pa.value).ok and P.audit(pc.value,pb.value).ok,"mass project replay")
+	expect(pa.value.all_local_plans_generated and pb.value.all_local_plans_generated,"mass recipes derive valid planned layouts")
+	for i in range(3):
+		expect(normalized(pa.value.sites[i].plan)==normalized(pb.value.sites[i].plan) and normalized(pa.value.sites[i].brief)==normalized(pb.value.sites[i].brief),"closures preserve planned mass project layouts")
+	var town_open:Dictionary=pa.value.sites[2]
+	var town_closed:Dictionary=pb.value.sites[2]
+	var open_bakery:Array=town_open.derivation.filter(func(row):return row.kit=="bakery")
+	var closed_bakery:Array=town_closed.derivation.filter(func(row):return row.kit=="bakery")
+	expect(open_bakery[0].planned_buildings==3 and open_bakery[0].operational_equivalents==2 and closed_bakery[0].planned_buildings==3 and closed_bakery[0].operational_equivalents==0,"planned bakeries persist while actual equivalents decrease")
+	var plan:=P.extract(pa.value,"town")
+	expect(plan.ok and F.validate(plan.value).ok,"mass project validated local extraction")
+	if plan.ok:
+		var scene:=S.assemble(plan.value,2.0)
+		expect(scene.ok,"mass project portable scene assembly")
+		if scene.ok:
+			var block:Node3D=scene.value
+			expect(block.get_node("Buildings").get_child_count()==15,"mass town actual blockout count")
+			block.free()
+
+func metric_code(report:Dictionary,code:String)->bool:
+	for d in report.diagnostics:
+		if d.code==code:return true
+	return false
+
+func verify_metric_site():
+	var good:=M.read_source("res://examples/metric.existing.json")
+	var bad:=M.read_source("res://examples/metric.conflicts.json")
+	expect(good.ok and bad.ok,"metric source byte hashes")
+	if not good.ok or not bad.ok:return
+	var original:String=JSON.stringify(good.data)
+	var a:=M.analyze(good.data,good.sha256)
+	var b:=M.analyze(bad.data,bad.sha256)
+	expect(a.ok and b.ok,"metric fixtures accepted as source shapes")
+	if not a.ok or not b.ok:return
+	expect(a.value.source_sha256==good.sha256 and a.value.source_modified==false and JSON.stringify(good.data)==original,"raw metric source unchanged")
+	expect(a.value.status=="HOLD" and a.value.errors==0 and a.value.holds==2 and a.value.physical_or_service_authority==false,"valid design geometry but planned home gap")
+	expect(a.value.roads.size()==3 and a.value.roads[0].length_m==16.0 and a.value.roads[1].length_m==20.0 and a.value.roads[2].length_m==17.0,"metric roads precisely remeasured")
+	expect(a.value.buildings.size()==3 and a.value.buildings[0].id=="store_01" and a.value.buildings[0].approach_length_m==2.0 and a.value.buildings[1].approach_length_m==3.0 and a.value.buildings[2].approach_length_m==2.0,"existing exact IDs and approach lengths")
+	expect(a.value.buildings[0].status=="CONNECTED" and a.value.buildings[1].status=="CONNECTED" and a.value.buildings[2].status=="CONNECTED","all three declared doors have entry-connected design access")
+	var homes:Array=a.value.roles.filter(func(x):return x.role=="home")
+	expect(homes[0].planned==2 and homes[0].existing_declared==1 and homes[0].connected_design==1 and homes[0].count_gap==1 and homes[0].access_gap==1,"planned vs existing and design connected count, no new building")
+	expect(b.value.status=="CONFLICT" and b.value.errors>0 and b.value.holds>0,"conflicted metric source reports diagnostics rather than generating replacement")
+	for code in ["BUILDING_OVERLAP","BUILDING_RESERVED","ROAD_RESERVED","DOOR_OFF_FOOTPRINT","ACCESS_START_MISMATCH","ROAD_DISCONNECTED","ACCESS_ROAD_UNAVAILABLE","DOOR_UNKNOWN","ACCESS_UNKNOWN","ROLE_TARGET_UNKNOWN","ROLE_ACCESS_GAP"]:
+		expect(metric_code(b.value,code),"actual expected metric conflict/hold "+code)
+	homes=b.value.roles.filter(func(x):return x.role=="home")
+	expect(homes[0].planned==2 and homes[0].existing_declared==2 and homes[0].connected_design==0 and homes[0].count_gap==0 and homes[0].access_gap==2,"added declared footprint meets count but no fake connected access")
+	var stores:Array=b.value.roles.filter(func(x):return x.role=="warehouse")
+	expect(stores[0].planned==1 and stores[0].existing_declared==2 and stores[0].connected_design==0 and stores[0].extra_declared==1,"overlap shows excess and unavailable service geometry")
+	expect(M.audit(good.data,good.sha256,a.value).ok and M.audit(bad.data,bad.sha256,b.value).ok,"metric report exact deterministic replay")
+	var fake:Dictionary=a.value.duplicate(true)
+	fake.roles[1].existing_declared=2
+	expect(not M.audit(good.data,good.sha256,fake).ok,"tampered metric role count rejected")
+	fake=a.value.duplicate(true);fake.buildings[0].door_xz=[9,7]
+	expect(not M.audit(good.data,good.sha256,fake).ok,"tampered door report rejected")
+	fake=a.value.duplicate(true);fake.source_sha256="0".repeat(64)
+	expect(not M.audit(good.data,good.sha256,fake).ok,"tampered source hash rejected")
+	var test:Dictionary=good.data.duplicate(true)
+	test.roads[0].points_xz[0]=[3,10]
+	var altered:=M.analyze(test,good.sha256)
+	expect(altered.ok and metric_code(altered.value,"ROAD_ENDPOINT_MISMATCH"),"road endpoint is verified rather than snapped")
+	test=good.data.duplicate(true);test.buildings[0].access.anchor_xz=[9,11];test.buildings[0].access.path_xz[-1]=[9,11]
+	altered=M.analyze(test,good.sha256)
+	expect(altered.ok and metric_code(altered.value,"ANCHOR_OFF_ROAD"),"approach anchor checked against named road")
+	test=good.data.duplicate(true);test.buildings[0].access.path_xz=[[9,8],[14,14],[9,10]]
+	altered=M.analyze(test,good.sha256)
+	expect(altered.ok and metric_code(altered.value,"ACCESS_CROSSES_FOOTPRINT"),"path crossing another footprint rejected")
+	test=good.data.duplicate(true);test.roads[0].width_m=6
+	altered=M.analyze(test,good.sha256)
+	expect(altered.ok and metric_code(altered.value,"ROAD_BUILDING_OVERLAP"),"road width corridor, not only centerline, checked")
+	test=good.data.duplicate(true);test.entry_nodes=[]
+	altered=M.analyze(test,good.sha256)
+	expect(altered.ok and metric_code(altered.value,"ENTRY_UNKNOWN") and altered.value.buildings[0].status=="HOLD","missing source entry is not fabricated reachability")
+	test=good.data.duplicate(true);test.buildings[0].footprint_xz=[[6,3],[12,8],[6,8],[12,3]]
+	expect(not M.analyze(test,good.sha256).ok,"self-intersecting footprint rejected")
+	test=good.data.duplicate(true);test.buildings[0].id=test.buildings[1].id
+	expect(not M.analyze(test,good.sha256).ok,"duplicate stable ID rejected")
+	test=good.data.duplicate(true);test.coordinate_unit="cm"
+	expect(not M.analyze(test,good.sha256).ok,"wrong coordinate unit rejected")
+	test=good.data.duplicate(true);test.buildings[0].access.road="invented"
+	expect(not M.analyze(test,good.sha256).ok,"unknown access road rejected")
+	test=good.data.duplicate(true);test.planned_roles.home=true
+	expect(not M.analyze(test,good.sha256).ok,"boolean role count rejected")
+	test=good.data.duplicate(true);test.buildings[0].id="source:warehouse/1"
+	altered=M.analyze(test,good.sha256)
+	expect(altered.ok and altered.value.buildings[0].id=="source:warehouse/1","qualified original IDs preserved")

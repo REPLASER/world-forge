@@ -1,0 +1,92 @@
+{
+  "period": "illustrative interval",
+  "quantity_unit": "g",
+  "resources": [
+    "grain",
+    "water",
+    "fuel",
+    "meal",
+    "bran",
+    "trim",
+    "bread",
+    "vapor",
+    "spent_fuel"
+  ],
+  "routes": [
+    {
+      "a": "fields",
+      "b": "mill",
+      "capacity": 60,
+      "enabled": true,
+      "id": "ridge",
+      "length": 6
+    },
+    {
+      "a": "mill",
+      "b": "town",
+      "capacity": 45,
+      "enabled": true,
+      "id": "valley",
+      "length": 4
+    }
+  ],
+  "schema": "wf.region.v2",
+  "settlements": [
+    {
+      "demand": {},
+      "id": "fields",
+      "name": "Field village",
+      "recipes": [],
+      "stock": {
+        "grain": 60
+      }
+    },
+    {
+      "demand": {},
+      "id": "mill",
+      "name": "Milling hamlet",
+      "recipes": [
+        {
+          "id": "grind",
+          "inputs_g": {
+            "grain": 20
+          },
+          "max_batches": 3,
+          "outputs_g": {
+            "bran": 4,
+            "meal": 15,
+            "trim": 1
+          }
+        }
+      ],
+      "stock": {}
+    },
+    {
+      "demand": {
+        "bread": 60
+      },
+      "id": "town",
+      "name": "Baking town",
+      "recipes": [
+        {
+          "id": "bake",
+          "inputs_g": {
+            "fuel": 3,
+            "meal": 15,
+            "water": 6
+          },
+          "max_batches": 3,
+          "outputs_g": {
+            "bread": 20,
+            "spent_fuel": 3,
+            "vapor": 1
+          }
+        }
+      ],
+      "stock": {
+        "fuel": 6,
+        "water": 12
+      }
+    }
+  ]
+}

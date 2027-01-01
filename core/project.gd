@@ -165,6 +165,8 @@ static func extract(report:Variant,id:String)->Dictionary:
 
 static func readable(report:Dictionary)->String:
 	var lines:=PackedStringArray(["REGIONAL PROJECT | regional complete="+str(report.regional_complete)+" | local layouts="+str(report.all_local_plans_generated),"Planning and actual throughput are separate. Building equivalents are not individual runtime occupancy."])
+	if report.region.get("quantity_unit")=="g":
+		lines.append("Resource amounts, provisioning and final service capacities are grams per "+str(report.region.period)+"; recipe throughput is batches.")
 	for resource in report.region.resource_order:
 		var total:Dictionary=report.region.totals[resource]
 		if int(total.final_demand)>0:lines.append("%s: final %d/%d; unmet %d; residual %d"%[resource,total.final_consumed,total.final_demand,total.unmet,total.remaining])
