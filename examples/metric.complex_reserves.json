@@ -1,0 +1,321 @@
+{
+  "bounds": [
+    0,
+    0,
+    60,
+    40
+  ],
+  "buildings": [
+    {
+      "access": {
+        "anchor_xz": [
+          12,
+          15
+        ],
+        "binding": "NAMED_SOURCE",
+        "path_xz": [
+          [
+            12,
+            12
+          ],
+          [
+            12,
+            15
+          ]
+        ],
+        "road": "road_inner",
+        "source_ref": "studio:approach"
+      },
+      "boundary_door_ref": "studio:door",
+      "boundary_door_xz": [
+        12,
+        12
+      ],
+      "footprint_xz": [
+        [
+          10,
+          8
+        ],
+        [
+          14,
+          8
+        ],
+        [
+          14,
+          12
+        ],
+        [
+          10,
+          12
+        ]
+      ],
+      "id": "studio",
+      "physical_access_evidence": null,
+      "role": "workshop",
+      "threshold_ref": "studio:threshold",
+      "threshold_xz": [
+        12,
+        12
+      ]
+    },
+    {
+      "access": {
+        "anchor_xz": [
+          44,
+          16
+        ],
+        "binding": "NAMED_SOURCE",
+        "path_xz": [
+          [
+            44,
+            8
+          ],
+          [
+            44,
+            16
+          ]
+        ],
+        "road": "road_gap",
+        "source_ref": "house:approach"
+      },
+      "boundary_door_ref": "house:door",
+      "boundary_door_xz": [
+        44,
+        8
+      ],
+      "footprint_xz": [
+        [
+          42,
+          4
+        ],
+        [
+          46,
+          4
+        ],
+        [
+          46,
+          8
+        ],
+        [
+          42,
+          8
+        ]
+      ],
+      "id": "house",
+      "physical_access_evidence": null,
+      "role": "home",
+      "threshold_ref": "house:threshold",
+      "threshold_xz": [
+        44,
+        8
+      ]
+    }
+  ],
+  "coordinate_unit": "m",
+  "entry_nodes": [
+    "west",
+    "west2"
+  ],
+  "id": "reserve_demo",
+  "nodes": [
+    {
+      "id": "west",
+      "xz": [
+        8,
+        15
+      ]
+    },
+    {
+      "id": "east",
+      "xz": [
+        24,
+        15
+      ]
+    },
+    {
+      "id": "west2",
+      "xz": [
+        34,
+        16
+      ]
+    },
+    {
+      "id": "east2",
+      "xz": [
+        56,
+        16
+      ]
+    }
+  ],
+  "planned_roles": {
+    "home": 1,
+    "workshop": 1
+  },
+  "reserved": [
+    {
+      "geometry_xz": {
+        "coordinates": [
+          [
+            [
+              2,
+              2
+            ],
+            [
+              30,
+              2
+            ],
+            [
+              30,
+              35.263599816199398
+            ],
+            [
+              2,
+              35.263599816199398
+            ],
+            [
+              2,
+              2
+            ]
+          ],
+          [
+            [
+              5,
+              5
+            ],
+            [
+              27.635074545576698,
+              5
+            ],
+            [
+              27.635074545576698,
+              23
+            ],
+            [
+              5,
+              23
+            ],
+            [
+              5,
+              5
+            ]
+          ],
+          [
+            [
+              6,
+              26
+            ],
+            [
+              12,
+              26
+            ],
+            [
+              12,
+              32
+            ],
+            [
+              6,
+              32
+            ],
+            [
+              6,
+              26
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "rough_ground"
+    },
+    {
+      "geometry_xz": {
+        "coordinates": [
+          [
+            [
+              [
+                35,
+                4
+              ],
+              [
+                40,
+                4
+              ],
+              [
+                40,
+                12
+              ],
+              [
+                35,
+                12
+              ],
+              [
+                35,
+                4
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                48,
+                4
+              ],
+              [
+                55,
+                4
+              ],
+              [
+                55,
+                12
+              ],
+              [
+                48,
+                12
+              ],
+              [
+                48,
+                4
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "separate_gardens"
+    }
+  ],
+  "roads": [
+    {
+      "a": "west",
+      "b": "east",
+      "id": "road_inner",
+      "points_xz": [
+        [
+          8,
+          15
+        ],
+        [
+          24,
+          15
+        ]
+      ],
+      "width_m": 2
+    },
+    {
+      "a": "west2",
+      "b": "east2",
+      "id": "road_gap",
+      "points_xz": [
+        [
+          34,
+          16
+        ],
+        [
+          56,
+          16
+        ]
+      ],
+      "width_m": 2
+    }
+  ],
+  "schema": "wf.metric_site.v3"
+}

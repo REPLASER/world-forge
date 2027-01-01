@@ -5,6 +5,9 @@ const R=preload("res://core/region.gd")
 const EPS:=0.005
 const AREA_EPS:=0.000025
 const MAX_COORD:=10000.0
+const MAX_SOURCE_BYTES:=2097152
+const MAX_V3_REPORT_BYTES:=8388608
+const MAX_SOURCE_BASE64_CHARS:=2796204
 
 static func identifier(v:Variant)->bool:
 	if not v is String or v.is_empty() or v.length()>96:return false
@@ -67,9 +70,10 @@ static func records(v:Variant,limit:int)->bool:
 
 # Strict known source fields; absent source access is explicit null, never inferred.
 static func checked(d:Variant)->Dictionary:
-	if not d is Dictionary or d.size()!=10 or not (d.get("schema") in ["wf.metric_site.v1","wf.metric_site.v2"]) or d.get("coordinate_unit")!="m" or not identifier(d.get("id")):
-		return F.issue("Expected wf.metric_site.v1 or wf.metric_site.v2, coordinate_unit=m and a site ID.")
-	var v2:bool=d.schema=="wf.metric_site.v2"
+	if not d is Dictionary or d.size()!=10 or not (d.get("schema") in ["wf.metric_site.v1","wf.metric_site.v2","wf.metric_site.v3"]) or d.get("coordinate_unit")!="m" or not identifier(d.get("id")):
+		return F.issue("Expected wf.metric_site.v1, wf.metric_site.v2 or wf.metric_site.v3, coordinate_unit=m and a site ID.")
+	var v3:bool=d.schema=="wf.metric_site.v3"
+	var v2:bool=d.schema=="wf.metric_site.v2" or v3
 	var bounds:Variant=d.get("bounds")
 	if not bounds is Array or bounds.size()!=4:return F.issue("Metric bounds must be [min_x,min_z,max_x,max_z].")
 	for v in bounds:
@@ -96,10 +100,19 @@ static func checked(d:Variant)->Dictionary:
 			return F.issue("Invalid metric road: unique ID, distinct declared endpoints, simple centerline and 0.2-20 m width required.")
 		roads[row.id]=packed(row.points_xz)
 		ids[row.id]=true
+	var reserve_vertices:=0
 	for row in d.reserved:
-		if not row is Dictionary or row.size()!=2 or not identifier(row.get("id")) or ids.has(row.id) or not line_ok(row.get("polygon_xz"),bounds,true):
+		if not row is Dictionary or row.size()!=2 or not identifier(row.get("id")) or ids.has(row.id):
 			return F.issue("Invalid or duplicate metric reserve polygon.")
-		reserves[row.id]=packed(row.polygon_xz)
+		if v3:
+			var checked_reserve:=complex_reserve(row.get("geometry_xz"),bounds)
+			if not checked_reserve.ok:return F.issue("Reserve "+str(row.id)+": "+str(checked_reserve.error))
+			reserve_vertices+=int(checked_reserve.vertices)
+			if reserve_vertices>1024:return F.issue("Complex reserve aggregate exceeds 1024 unique ring vertices.")
+			reserves[row.id]=checked_reserve.parts
+		else:
+			if not line_ok(row.get("polygon_xz"),bounds,true):return F.issue("Invalid or duplicate metric reserve polygon.")
+			reserves[row.id]=packed(row.polygon_xz)
 		ids[row.id]=true
 	for row in d.buildings:
 		if not row is Dictionary or not identifier(row.get("id")) or ids.has(row.id) or not identifier(row.get("role")) or not line_ok(row.get("footprint_xz"),bounds,true):
@@ -117,7 +130,7 @@ static func checked(d:Variant)->Dictionary:
 		ids[row.id]=true
 	for role in d.planned_roles:
 		if not identifier(role) or not F.valid_int(d.planned_roles[role],0,128):return F.issue("Planned role count must be 0-128.")
-	return {"ok":true,"nodes":nodes,"roads":roads,"reserves":reserves,"buildings":buildings,"entries":entries,"v2":v2}
+	return {"ok":true,"nodes":nodes,"roads":roads,"reserves":reserves,"buildings":buildings,"entries":entries,"v2":v2,"v3":v3}
 
 # Opt-in provenance schema. A reference is an opaque source identifier, not a
 # URL/file lookup or permission. A supplied evidence hash is syntax checked only.
@@ -152,6 +165,97 @@ static func crosses_interior(path:PackedVector2Array,poly:PackedVector2Array)->b
 			if part[i-1].distance_to(part[i])>EPS and not near_line(mid,poly,true):return true
 	return false
 
+# v3 only: preserve closed source rings and independent components. Internal
+# predicates work on temporary unclosed vectors. Conservative boundary contact
+# (<= EPS) is a protected-reserve conflict; no polygon union/subtraction.
+static func box(poly:PackedVector2Array)->Rect2:
+	var b:=Rect2(poly[0],Vector2.ZERO)
+	for v in poly:b=b.expand(v)
+	return b
+
+static func rings_touch(a:PackedVector2Array,b:PackedVector2Array,a_closed:bool,b_closed:bool)->bool:
+	if not box(a).grow(EPS).intersects(box(b),true):return false
+	var na:int=a.size() if a_closed else a.size()-1
+	var nb:int=b.size() if b_closed else b.size()-1
+	for i in na:
+		for j in nb:
+			var nearest:=Geometry2D.get_closest_points_between_segments(a[i],a[(i+1)%a.size()],b[j],b[(j+1)%b.size()])
+			if nearest.size()!=2 or nearest[0].distance_to(nearest[1])<=EPS:return true
+	return false
+
+static func in_component(p:Vector2,rings:Array)->bool:
+	if not Geometry2D.is_point_in_polygon(p,rings[0]):return false
+	for i in range(1,rings.size()):
+		if Geometry2D.is_point_in_polygon(p,rings[i]):return false
+	return true
+
+static func strict_ring(raw:Variant,bounds:Array)->PackedVector2Array:
+	if not raw is Array or raw.size()<4 or raw.size()>129:return PackedVector2Array()
+	if not point_ok(raw[0],bounds) or not point_ok(raw[-1],bounds):return PackedVector2Array()
+	if float(raw[0][0])!=float(raw[-1][0]) or float(raw[0][1])!=float(raw[-1][1]):return PackedVector2Array()
+	var open:Array=raw.slice(0,raw.size()-1)
+	if not line_ok(open,bounds,true):return PackedVector2Array()
+	var ring:=packed(open)
+	# Adjacent backtracking/overlap is illegal even though adjacent ordinary
+	# endpoint contacts are expected. Very narrow returns are unsupported.
+	for i in ring.size():
+		var u:Vector2=ring[(i-1+ring.size())%ring.size()]-ring[i]
+		var v:Vector2=ring[(i+1)%ring.size()]-ring[i]
+		if u.dot(v)>0.0 and absf(u.cross(v))<=EPS*maxf(u.length(),v.length()):return PackedVector2Array()
+	return ring
+
+static func components_conflict(a:Array,b:Array)->bool:
+	for ar in a:
+		for br in b:
+			if rings_touch(ar,br,true,true):return true
+	# Without edge contacts, an exterior vertex inside the other's solid
+	# proves nested occupied area. Nesting entirely inside a hole is allowed.
+	return in_component(a[0][0],b) or in_component(b[0][0],a)
+
+static func complex_reserve(g:Variant,bounds:Array)->Dictionary:
+	if not g is Dictionary or g.size()!=2 or not (g.get("type") in ["Polygon","MultiPolygon"]) or not g.get("coordinates") is Array:return F.issue("Expected closed Polygon or MultiPolygon geometry_xz.")
+	var polys:Array=[g.coordinates] if g.type=="Polygon" else g.coordinates
+	if polys.is_empty() or polys.size()>32:return F.issue("Expected 1-32 explicit reserve components.")
+	var parts:Array=[]
+	var vertices:=0
+	for poly in polys:
+		if not poly is Array or poly.is_empty() or poly.size()>9:return F.issue("Component requires exterior and 0-8 hole rings.")
+		var rings:Array=[]
+		for raw in poly:
+			var ring:=strict_ring(raw,bounds)
+			if ring.is_empty():return F.issue("Malformed, degenerate, touching or unclosed reserve ring.")
+			vertices+=ring.size()
+			if vertices>1024:return F.issue("Reserve exceeds 1024 unique ring vertices.")
+			if not rings.is_empty():
+				var outer:PackedVector2Array=rings[0]
+				if rings_touch(ring,outer,true,true) or not Geometry2D.is_point_in_polygon(ring[0],outer):return F.issue("Hole must be strictly inside its exterior, separated by more than 5 mm.")
+				for i in range(1,rings.size()):
+					var other:PackedVector2Array=rings[i]
+					if rings_touch(ring,other,true,true) or Geometry2D.is_point_in_polygon(ring[0],other) or Geometry2D.is_point_in_polygon(other[0],ring):return F.issue("Holes must be mutually disjoint and separated by more than 5 mm.")
+			rings.append(ring)
+		for other in parts:
+			if components_conflict(rings,other):return F.issue("MultiPolygon components overlap or contact within 5 mm; no union is inferred.")
+		parts.append(rings)
+	return {"ok":true,"parts":parts,"vertices":vertices}
+
+static func complex_conflict(shape:PackedVector2Array,parts:Array,is_polygon:bool)->bool:
+	for rings in parts:
+		if not box(shape).grow(EPS).intersects(box(rings[0]),true):continue
+		for ring in rings:
+			if rings_touch(shape,ring,is_polygon,true):return true
+		# No crossings: any shape vertex in solid reserve is conflict.
+		# A polygon may also wholly enclose occupied reserve, so test its
+		# exterior point against the shape. A path cannot enclose an area.
+		if in_component(shape[0],rings):return true
+		if is_polygon and Geometry2D.is_point_in_polygon(rings[0][0],shape):return true
+	return false
+
+static func reserve_area_conflict(shape:PackedVector2Array,geometry:Variant,v3:bool)->bool:
+	return complex_conflict(shape,geometry,true) if v3 else overlap(shape,geometry)
+
+static func reserve_path_conflict(path:PackedVector2Array,geometry:Variant,v3:bool)->bool:
+	return complex_conflict(path,geometry,false) if v3 else crosses_interior(path,geometry)
+
 static func diagnostic(out:Array,level:String,code:String,ids:Array,detail:String):
 	out.append({"level":level,"code":code,"ids":ids,"detail":detail})
 
@@ -160,14 +264,68 @@ static func digest(raw:PackedByteArray)->String:
 	if hash.start(HashingContext.HASH_SHA256)!=OK or hash.update(raw)!=OK:return ""
 	return hash.finish().hex_encode()
 
+static func source_length_allowed(n:int)->bool:
+	return n>0 and n<=MAX_SOURCE_BYTES
+
+static func v3_report_length_allowed(n:int)->bool:
+	return n>0 and n<=MAX_V3_REPORT_BYTES
+
 static func read_source(path:String)->Dictionary:
 	var f:=FileAccess.open(path,FileAccess.READ)
-	if f==null or f.get_length()<=0 or f.get_length()>2097152:return F.issue("Metric JSON source must exist and be 1-2097152 bytes.")
+	if f==null or not source_length_allowed(f.get_length()):return F.issue("Metric JSON source must exist and be 1-2097152 bytes.")
 	var raw:=f.get_buffer(f.get_length())
 	var source_sha:=digest(raw)
 	var parser:=JSON.new()
 	if not source_sha.is_valid_hex_number() or parser.parse(raw.get_string_from_utf8())!=OK:return F.issue("Invalid metric JSON source.")
-	return {"ok":true,"data":parser.data,"sha256":source_sha}
+	var source:Dictionary={"ok":true,"data":parser.data,"sha256":source_sha}
+	if parser.data is Dictionary and parser.data.get("schema")=="wf.metric_site.v3":source["raw_bytes"]=raw
+	return source
+
+# v3 only: source evidence is original bytes, not the JSON-decoded coordinates.
+# Report read has a separate bounded cap because base64 contains a whole source
+# document. Old metric v1/v2 report reading and all other readers are unchanged.
+static func read_metric_report(path:String,source:Dictionary)->Dictionary:
+	if not source.data is Dictionary or source.data.get("schema")!="wf.metric_site.v3":return F.read_json(path)
+	var f:=FileAccess.open(path,FileAccess.READ)
+	if f==null or not v3_report_length_allowed(f.get_length()):return F.issue("Metric v3 report must exist and be 1-8388608 bytes.")
+	var parser:=JSON.new()
+	if parser.parse(f.get_as_text())!=OK:return F.issue("Invalid metric v3 report JSON.")
+	return {"ok":true,"value":parser.data}
+
+static func analyze_source(source:Dictionary)->Dictionary:
+	if not source.data is Dictionary or source.data.get("schema")!="wf.metric_site.v3":
+		return analyze(source.data,source.sha256)
+	var original:Variant=source.get("raw_bytes")
+	if not original is PackedByteArray or not source_length_allowed(original.size()) or digest(original)!=source.sha256:
+		return F.issue("Metric v3 exact original source bytes with matching SHA-256 required.")
+	var parser:=JSON.new()
+	if parser.parse(original.get_string_from_utf8())!=OK or R.normalized(parser.data)!=R.normalized(source.data):
+		return F.issue("Metric v3 byte evidence and parsed source disagree.")
+	var result:=analyze(source.data,source.sha256)
+	if not result.ok:return result
+	result.value["source_fidelity"]="ORIGINAL_SOURCE_BYTES_EMBEDDED_BASE64"
+	result.value["source_document_bytes"]=original.size()
+	result.value["source_document_base64"]=Marshalls.raw_to_base64(original)
+	return result
+
+static func audit_source(source:Dictionary,report:Variant)->Dictionary:
+	if not source.data is Dictionary or source.data.get("schema")!="wf.metric_site.v3":
+		return audit(source.data,source.sha256,report)
+	var rebuilt:=analyze_source(source)
+	if not rebuilt.ok:return rebuilt
+	if not report is Dictionary or not report.get("source_document_base64") is String:
+		return F.issue("Metric v3 requires exact original-byte evidence.")
+	var encoded:String=report.source_document_base64
+	# Fail closed *before* decode: canonical expected base64 is recomputed
+	# from approved original bytes; untrusted oversized/invalid input is not decoded.
+	if encoded.length()>MAX_SOURCE_BASE64_CHARS or encoded!=rebuilt.value.source_document_base64:
+		return F.issue("Metric v3 original-byte evidence differs from source.")
+	var restored:=Marshalls.base64_to_raw(encoded)
+	if restored!=source.raw_bytes or digest(restored)!=source.sha256:
+		return F.issue("Metric v3 original-byte evidence fails exact decoding or hash.")
+	if R.normalized(rebuilt.value)!=R.normalized(report):
+		return F.issue("Metric report differs from exact source hash or recomputed geometry/roles.")
+	return {"ok":true,"status":rebuilt.value.status,"errors":rebuilt.value.errors,"holds":rebuilt.value.holds,"source_sha256":source.sha256}
 
 static func analyze(d:Variant,source_sha:String)->Dictionary:
 	var ck:=checked(d)
@@ -185,8 +343,8 @@ static func analyze(d:Variant,source_sha:String)->Dictionary:
 				diagnostic(issues,"ERROR","BUILDING_OVERLAP",[a.id,b.id],"Footprints have positive interior overlap.")
 				blocked_buildings[a.id]=true;blocked_buildings[b.id]=true
 		for reserve in d.reserved:
-			if overlap(ck.buildings[a.id],ck.reserves[reserve.id]):
-				diagnostic(issues,"ERROR","BUILDING_RESERVED",[a.id,reserve.id],"Footprint intersects protected reserve.")
+			if reserve_area_conflict(ck.buildings[a.id],ck.reserves[reserve.id],ck.v3):
+				diagnostic(issues,"ERROR","BUILDING_RESERVED",[a.id,reserve.id],"Footprint intersects protected reserve or contacts its boundary within 5 mm." if ck.v3 else "Footprint intersects protected reserve.")
 				blocked_buildings[a.id]=true
 	for row in d.roads:
 		var path:PackedVector2Array=ck.roads[row.id]
@@ -205,8 +363,8 @@ static func analyze(d:Variant,source_sha:String)->Dictionary:
 					break
 		for reserve in d.reserved:
 			for part in corridors:
-				if overlap(part,ck.reserves[reserve.id]):
-					diagnostic(issues,"ERROR","ROAD_RESERVED",[row.id,reserve.id],"Declared road width intersects protected reserve.")
+				if reserve_area_conflict(part,ck.reserves[reserve.id],ck.v3):
+					diagnostic(issues,"ERROR","ROAD_RESERVED",[row.id,reserve.id],"Declared road width intersects protected reserve or contacts its boundary within 5 mm." if ck.v3 else "Declared road width intersects protected reserve.")
 					blocked_roads[row.id]=true
 					break
 	# Only graph edges with valid declared geometry contribute to design reachability.
@@ -361,8 +519,8 @@ static func building_v2(row:Dictionary,d:Dictionary,ck:Dictionary,issues:Array,b
 				diagnostic(issues,"ERROR","ACCESS_CROSSES_FOOTPRINT",[id,other.id],"Approach crosses footprint interior.")
 				err=true
 		for reserve in d.reserved:
-			if crosses_interior(path,ck.reserves[reserve.id]):
-				diagnostic(issues,"ERROR","ACCESS_CROSSES_RESERVE",[id,reserve.id],"Approach crosses protected reserve interior.")
+			if reserve_path_conflict(path,ck.reserves[reserve.id],ck.v3):
+				diagnostic(issues,"ERROR","ACCESS_CROSSES_RESERVE",[id,reserve.id],"Approach crosses protected reserve or contacts its boundary within 5 mm." if ck.v3 else "Approach crosses protected reserve interior.")
 				err=true
 		if road_connected[a.road]!="CONNECTED":
 			var level:String="HOLD" if road_connected[a.road]=="HOLD" else "ERROR"
@@ -427,7 +585,11 @@ static func analyze_entry_v2(d:Dictionary,source_sha:String,ck:Dictionary,issues
 	var status:String="CONFLICT" if errors>0 else ("HOLD" if holds>0 else "PASS_DESIGN_ONLY")
 	var reserved_ids:Array=[]
 	for row in d.reserved:reserved_ids.append(row.id)
-	return {"ok":true,"value":{"schema":"wf.metric_site.result.v2","algorithm":"fixed-metric-provenance-2","site_id":d.id,"source_sha256":source_sha,"coordinate_unit":"m","bounds":d.bounds.duplicate(true),"position_tolerance_m":EPS,"area_tolerance_m2":AREA_EPS,"status":status,"errors":errors,"holds":holds,"roads":roads_out,"buildings":buildings_out,"roles":role_rows,"reserve_ids":reserved_ids,"diagnostics":issues,"physical_or_service_authority":false,"source_modified":false}}
+	var report_value:Dictionary={"schema":"wf.metric_site.result.v3" if ck.v3 else "wf.metric_site.result.v2","algorithm":"fixed-metric-complex-reserves-3" if ck.v3 else "fixed-metric-provenance-2","site_id":d.id,"source_sha256":source_sha,"coordinate_unit":"m","bounds":d.bounds.duplicate(true),"position_tolerance_m":EPS,"area_tolerance_m2":AREA_EPS,"status":status,"errors":errors,"holds":holds,"roads":roads_out,"buildings":buildings_out,"roles":role_rows,"reserve_ids":reserved_ids,"diagnostics":issues,"physical_or_service_authority":false,"source_modified":false}
+	if ck.v3:
+		report_value["reserve_geometry_parsed"]=d.reserved.duplicate(true)
+		report_value["source_fidelity"]="PARSED_ONLY_NO_ORIGINAL_BYTES"
+	return {"ok":true,"value":report_value}
 
 static func audit(d:Variant,source_sha:String,report:Variant)->Dictionary:
 	var rebuilt:=analyze(d,source_sha)
@@ -443,19 +605,25 @@ static func report_text(report:Dictionary)->String:
 
 static func write_report(path:String,report:Dictionary)->Dictionary:
 	if path.get_extension().to_lower()!="json":return F.issue("Metric report requires .json output.")
+	var serialized:=report_text(report)
+	if report.schema=="wf.metric_site.result.v3" and not v3_report_length_allowed(serialized.to_utf8_buffer().size()):
+		return F.issue("Metric v3 report exceeds 8 MiB.")
 	var f:=FileAccess.open(path,FileAccess.WRITE)
 	if f==null:return F.issue("Cannot write metric report.")
-	f.store_string(report_text(report))
+	f.store_string(serialized)
 	f.flush()
 	return {"ok":true} if f.get_error()==OK else F.issue("Metric report write failed.")
 
 static func readable(report:Dictionary)->String:
 	var lines:=PackedStringArray(["FIXED METRIC SITE | "+str(report.site_id)+" | "+str(report.status),"Read-only source SHA-256: "+str(report.source_sha256),"Declared existing geometry, not actual operational buildings. No automatic replacement."])
 	for row in report.roles:
-		if report.schema=="wf.metric_site.result.v2":
+		if report.schema in ["wf.metric_site.result.v2","wf.metric_site.result.v3"]:
 			lines.append("%s: planned=%s existing=%d geometric approaches=%d named=%d design doors=%d evidence refs=%d physically verified=0"%[row.role,str(row.planned),row.existing_declared,row.geometric_approaches_connected,row.named_approaches_connected,row.aligned_design_boundary_doors,row.physical_evidence_supplied])
 		else:
 			lines.append("%s: planned=%s existing=%d connected=%d count gap=%s access gap=%s extra=%s"%[row.role,str(row.planned),row.existing_declared,row.connected_design,str(row.count_gap),str(row.access_gap),str(row.extra_declared)])
+	if report.schema=="wf.metric_site.result.v3":
+		lines.append("Numeric geometry is parsed by Godot; source fidelity: "+str(report.source_fidelity))
+		if report.has("source_document_base64"):lines.append("This report includes the complete original source bytes. Do not share reports of private inputs.")
 	for row in report.diagnostics:
 		lines.append("%s %s %s | %s"%[row.level,row.code,JSON.stringify(row.ids),row.detail])
 	return "\n".join(lines)
@@ -476,13 +644,28 @@ static func svg_label(pos:Vector2,text:String,color:String="#e9ece2",size:int=13
 
 static func write_svg(path:String,d:Dictionary,report:Dictionary)->Dictionary:
 	if path.get_extension().to_lower()!="svg":return F.issue("Metric preview requires .svg output.")
-	var v2:bool=d.schema=="wf.metric_site.v2"
+	var v3:bool=d.schema=="wf.metric_site.v3"
+	var v2:bool=d.schema=="wf.metric_site.v2" or v3
 	var scale:=minf(690.0/(float(d.bounds[2])-float(d.bounds[0])),490.0/(float(d.bounds[3])-float(d.bounds[1])))
 	var height:int=maxi(660,280+report.roles.size()*28)
 	var lines:=PackedStringArray(['<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="%d" viewBox="0 0 1120 %d" font-family="sans-serif">'%[height,height],'<rect width="1120" height="%d" fill="#18231f"/>'%height,svg_label(Vector2(36,34),"FIXED METRIC SITE | "+str(d.id),"#f3d39e",22),svg_label(Vector2(36,58),"Source geometry unchanged | design-only diagnostic | "+str(report.status)), '<rect x="36" y="90" width="%.4f" height="%.4f" fill="#dfdfc7"/>'%[(float(d.bounds[2])-float(d.bounds[0]))*scale,(float(d.bounds[3])-float(d.bounds[1]))*scale]])
 	for row in d.reserved:
-		lines.append('<polygon points="%s" fill="#80a984" stroke="#467052" stroke-width="1.5"/>'%svg_points(row.polygon_xz,d.bounds,scale))
-		lines.append(svg_label(screen(row.polygon_xz[0],d.bounds,scale)+Vector2(2,-4),row.id,"#38593d",10))
+		if v3:
+			var g:Dictionary=row.geometry_xz
+			var components:Array=[g.coordinates] if g.type=="Polygon" else g.coordinates
+			for poly in components:
+				var commands:=PackedStringArray()
+				for ring in poly:
+					var part:=PackedStringArray()
+					for i in range(ring.size()-1):
+						var rp:=screen(ring[i],d.bounds,scale)
+						part.append(("%s %.4f %.4f" % ["M" if i==0 else "L",rp.x,rp.y]))
+					commands.append(" ".join(part)+" Z")
+				lines.append('<path d="%s" fill="#80a984" fill-rule="evenodd" stroke="#467052" stroke-width="1.5"/>'%" ".join(commands))
+			lines.append(svg_label(screen(components[0][0][0],d.bounds,scale)+Vector2(2,-4),row.id,"#38593d",10))
+		else:
+			lines.append('<polygon points="%s" fill="#80a984" stroke="#467052" stroke-width="1.5"/>'%svg_points(row.polygon_xz,d.bounds,scale))
+			lines.append(svg_label(screen(row.polygon_xz[0],d.bounds,scale)+Vector2(2,-4),row.id,"#38593d",10))
 	for i in d.roads.size():
 		var row:Dictionary=d.roads[i]
 		var color:String="#a68b65" if report.roads[i].status=="CONNECTED" else "#b64d52"

@@ -107,6 +107,7 @@ func _initialize():
 	verify_metric_site()
 	verify_metric_precision()
 	verify_metric_provenance()
+	verify_complex_reserves()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -676,3 +677,150 @@ func verify_metric_provenance():
 	changed=src.data.duplicate(true);changed.buildings[2].boundary_door_xz=changed.buildings[2].threshold_xz.duplicate(true);changed.buildings[2].boundary_door_ref="design:home_01/boundary"
 	bad=M.analyze(changed,src.sha256)
 	expect(bad.ok and bad.value.buildings[2].threshold_door_link_status=="COLOCATED_DESIGN_ONLY" and not bad.value.buildings[2].physical_access_verified,"co-located design points still not physical access")
+
+func closed_rect(x0:float,z0:float,x1:float,z1:float)->Array:
+	return [[x0,z0],[x1,z0],[x1,z1],[x0,z1],[x0,z0]]
+
+func open_rect(x0:float,z0:float,x1:float,z1:float)->Array:
+	return closed_rect(x0,z0,x1,z1).slice(0,4)
+
+func verify_complex_reserves():
+	var src:=M.read_source("res://examples/metric.complex_reserves.json")
+	expect(src.ok,"v3 complex reserve synthetic fixture loads")
+	if not src.ok:return
+	var original:=JSON.stringify(src.data,"",true,true)
+	var a:=M.analyze(src.data,src.sha256)
+	expect(a.ok,"v3 two closed holes and independent components accepted")
+	if not a.ok:return
+	expect(a.value.schema=="wf.metric_site.result.v3" and a.value.status=="HOLD" and a.value.errors==0 and a.value.holds==2,"v3 hole/gap design clear but physical proof remains HOLD")
+	expect(a.value.reserve_geometry_parsed==src.data.reserved and a.value.source_sha256==src.sha256 and JSON.stringify(src.data,"",true,true)==original,"full original ring arrays/order/closing vertices immutable")
+	expect(a.value.reserve_geometry_parsed[0].geometry_xz.coordinates.size()==3 and a.value.reserve_geometry_parsed[1].geometry_xz.coordinates.size()==2,"both holes and two islands retained")
+	for row in a.value.buildings:
+		expect(row.approach_status=="CONNECTED_DESIGN" and row.approach_geometry_connected and row.boundary_door_status=="ALIGNED_DESIGN" and not row.physical_access_verified,"inside hole or between reserve components: design approach only")
+	for row in a.value.roads:expect(row.status=="CONNECTED","road corridor entirely within hole or outside reserve")
+	expect(a.value.physical_or_service_authority==false and not a.value.source_modified,"v3 never grants authority or edits source")
+	var parsed:Variant=JSON.parse_string(M.report_text(a.value))
+	expect(M.audit(src.data,src.sha256,parsed).ok,"exact v3 report replay full precision")
+	expect(a.value.source_fidelity=="PARSED_ONLY_NO_ORIGINAL_BYTES" and not a.value.has("source_document_base64"),"pure v3 analysis explicitly lacks original-byte evidence")
+	var file_backed:=M.analyze_source(src)
+	expect(file_backed.ok,"file-backed v3 report carries original byte evidence")
+	if not file_backed.ok:return
+	var raw:PackedByteArray=src.raw_bytes
+	var exact_report:Dictionary=file_backed.value
+	expect(raw.get_string_from_utf8().contains("27.635074545576698") and raw.get_string_from_utf8().contains("35.263599816199398"),"neutral original fractional lexemes kept unmodified")
+	expect(exact_report.source_fidelity=="ORIGINAL_SOURCE_BYTES_EMBEDDED_BASE64" and exact_report.source_document_bytes==raw.size(),"file report exact raw-byte provenance labelled")
+	expect(Marshalls.base64_to_raw(exact_report.source_document_base64)==raw and M.digest(raw)==src.sha256,"decoded source exactly original raw bytes and hash")
+	expect(exact_report.reserve_geometry_parsed==src.data.reserved and exact_report.reserve_geometry_parsed==a.value.reserve_geometry_parsed,"computational geometry remains separately parsed")
+	var replay:Variant=JSON.parse_string(M.report_text(exact_report))
+	expect(M.audit_source(src,replay).ok,"actual source-byte plus parsed geometry audit succeeds")
+	expect(not M.audit_source(src,parsed).ok,"parsed-only report cannot pass original-byte file audit")
+	expect(not M.audit(src.data,src.sha256,replay).ok,"pure parsed audit cannot authenticate original-byte evidence")
+	var encoded:String=exact_report.source_document_base64
+	var evidence_tamper:Dictionary=replay.duplicate(true)
+	evidence_tamper.source_document_base64=("A" if encoded[0]!="A" else "B")+encoded.substr(1)
+	expect(not M.audit_source(src,evidence_tamper).ok,"single changed raw base64 character refused")
+	evidence_tamper=replay.duplicate(true);evidence_tamper.source_document_base64="%%%bad!"
+	expect(not M.audit_source(src,evidence_tamper).ok,"malicious noncanonical base64 rejected before decode")
+	evidence_tamper=replay.duplicate(true);evidence_tamper.source_document_base64="A".repeat(M.MAX_SOURCE_BASE64_CHARS+1)
+	expect(not M.audit_source(src,evidence_tamper).ok,"oversized base64 rejected before decode")
+	evidence_tamper=replay.duplicate(true);evidence_tamper.source_sha256="0".repeat(64)
+	expect(not M.audit_source(src,evidence_tamper).ok,"source hash tamper refused even with original base64")
+	evidence_tamper=replay.duplicate(true);evidence_tamper.source_document_bytes+=1
+	expect(not M.audit_source(src,evidence_tamper).ok,"declared byte count tamper refused")
+	evidence_tamper=replay.duplicate(true);evidence_tamper.source_fidelity="PARSED_ONLY_NO_ORIGINAL_BYTES"
+	expect(not M.audit_source(src,evidence_tamper).ok,"fidelity label tamper refused")
+	evidence_tamper=replay.duplicate(true);evidence_tamper.reserve_geometry_parsed[0].geometry_xz.coordinates.pop_back()
+	expect(not M.audit_source(src,evidence_tamper).ok,"parsed geometry tamper refused even with original byte evidence")
+	var forged_src:Dictionary=src.duplicate(true)
+	forged_src.raw_bytes=PackedByteArray([1,2,3])
+	expect(not M.analyze_source(forged_src).ok,"mismatched source raw bytes refused")
+	forged_src=src.duplicate(true);forged_src.data.reserved[0].geometry_xz.coordinates.pop_back()
+	expect(not M.analyze_source(forged_src).ok,"raw bytes cannot authenticate different parsed source")
+	expect(not M.source_length_allowed(0) and M.source_length_allowed(1) and M.source_length_allowed(M.MAX_SOURCE_BYTES) and not M.source_length_allowed(M.MAX_SOURCE_BYTES+1),"exact source byte cap boundary")
+	expect(not M.v3_report_length_allowed(0) and M.v3_report_length_allowed(1) and M.v3_report_length_allowed(M.MAX_V3_REPORT_BYTES) and not M.v3_report_length_allowed(M.MAX_V3_REPORT_BYTES+1),"exact v3 report cap boundary")
+
+	var tampered:Dictionary=parsed.duplicate(true)
+	tampered.reserve_geometry_parsed[0].geometry_xz.coordinates.pop_back()
+	expect(not M.audit(src.data,src.sha256,tampered).ok,"tampering by deleting hole rejected")
+	tampered=parsed.duplicate(true);tampered.reserve_geometry_parsed[1].geometry_xz.coordinates.reverse()
+	expect(not M.audit(src.data,src.sha256,tampered).ok,"component order tampering rejected")
+	tampered=parsed.duplicate(true);tampered.reserve_geometry_parsed[0].geometry_xz.coordinates[1][1][0]+=0.000001
+	expect(not M.audit(src.data,src.sha256,tampered).ok,"small source vertex tampering rejected")
+	var checked:=M.checked(src.data)
+	expect(checked.ok,"v3 validated topology cache")
+	if not checked.ok:return
+	var donut:Variant=checked.reserves["rough_ground"]
+	var islands:Variant=checked.reserves["separate_gardens"]
+	expect(not M.complex_conflict(M.packed(open_rect(10,8,14,12)),donut,true),"shape entirely inside hole is geometrically clear")
+	expect(not M.complex_conflict(M.packed(open_rect(7,27,10,30)),donut,true),"second hole independent clear")
+	expect(M.complex_conflict(M.packed(open_rect(7,24,10,25)),donut,true),"solid annulus area forbidden")
+	expect(M.complex_conflict(M.packed(open_rect(4,8,7,12)),donut,true),"building crossing hole boundary forbidden")
+	expect(M.complex_conflict(M.packed(open_rect(5,8,7,12)),donut,true),"tangent hole boundary forbidden")
+	expect(M.complex_conflict(M.packed(open_rect(5.004,8,7,12)),donut,true),"within 5mm boundary treated conservatively")
+	expect(not M.complex_conflict(M.packed(open_rect(5.012,8,7,12)),donut,true),"positive greater-than-5mm hole separation clear")
+	expect(M.complex_conflict(M.packed(open_rect(1,1,31,36)),donut,true),"polygon enclosing protected component forbidden")
+	expect(not M.complex_conflict(M.packed(open_rect(42,4,46,8)),islands,true),"gap between components is not fictitious solid union")
+	expect(M.complex_conflict(M.packed(open_rect(36,5,39,8)),islands,true),"first protected component intersection")
+	expect(M.complex_conflict(M.packed(open_rect(49,5,53,8)),islands,true),"second protected component intersection")
+	expect(not M.complex_conflict(M.packed([[8,8],[24,20]]),donut,false),"path inside hole clear")
+	expect(M.complex_conflict(M.packed([[8,8],[4,13],[24,20]]),donut,false),"path crosses boundary and solid")
+	expect(M.complex_conflict(M.packed([[8,8],[5,13],[24,20]]),donut,false),"point tangent on hole edge forbidden")
+	expect(M.complex_conflict(M.packed([[5,10],[5,20]]),donut,false),"path on hole boundary forbidden")
+	expect(M.complex_conflict(M.packed([[7,24],[10,24]]),donut,false),"path entirely in solid forbidden")
+	expect(not M.complex_conflict(M.packed([[41,5],[47,9]]),islands,false),"path traverses multi-component gap without union")
+	expect(M.complex_conflict(M.packed([[40,6],[47,9]]),islands,false),"path touches island exterior boundary")
+	var t:Dictionary=src.data.duplicate(true)
+	t.buildings[0].footprint_xz=open_rect(4,8,7,12)
+	var bad:=M.analyze(t,src.sha256)
+	expect(bad.ok and metric_code(bad.value,"BUILDING_RESERVED") and bad.value.buildings[0].status=="ERROR","building audit calls complex reserve predicate")
+	t=src.data.duplicate(true);t.roads[0].width_m=16.0
+	bad=M.analyze(t,src.sha256)
+	expect(bad.ok and metric_code(bad.value,"ROAD_RESERVED") and bad.value.roads[0].status=="ERROR","tangent road corridor blocked")
+	t=src.data.duplicate(true);t.roads[0].width_m=18.0
+	bad=M.analyze(t,src.sha256)
+	expect(bad.ok and metric_code(bad.value,"ROAD_RESERVED"),"road width crossing protected area blocked")
+	t=src.data.duplicate(true);t.buildings[0].access.path_xz=[[12,12],[5,13],[12,15]]
+	bad=M.analyze(t,src.sha256)
+	expect(bad.ok and metric_code(bad.value,"ACCESS_CROSSES_RESERVE") and bad.value.buildings[0].approach_status=="ERROR" and not bad.value.buildings[0].approach_geometry_connected,"audit cannot falsely clear tangent approach")
+	t=src.data.duplicate(true);t.buildings[0].access.path_xz=[[12,12],[4,13],[12,15]]
+	bad=M.analyze(t,src.sha256)
+	expect(bad.ok and metric_code(bad.value,"ACCESS_CROSSES_RESERVE"),"audit cannot falsely clear crossing approach")
+	# Topology invalid cases; no union, clipping or auto-repair.
+	t=src.data.duplicate(true);t.reserved[0].geometry_xz.coordinates[0].pop_back()
+	expect(not M.analyze(t,src.sha256).ok,"unclosed exterior refused")
+	t=src.data.duplicate(true);t.reserved[0].geometry_xz.coordinates[0]=[[2,2],[30,35],[30,2],[2,35],[2,2]]
+	expect(not M.analyze(t,src.sha256).ok,"self-intersecting exterior refused")
+	t=src.data.duplicate(true);t.reserved[0].geometry_xz.coordinates[0]=[[2,2],[30,2],[20,2],[30,35],[2,35],[2,2]]
+	expect(not M.analyze(t,src.sha256).ok,"adjacent ring backtracking refused")
+	t=src.data.duplicate(true);t.reserved[0].geometry_xz.coordinates[1]=closed_rect(0,5,10,12)
+	expect(not M.analyze(t,src.sha256).ok,"partly exterior hole refused")
+	t=src.data.duplicate(true);t.reserved[0].geometry_xz.coordinates[1]=closed_rect(2,5,20,22)
+	expect(not M.analyze(t,src.sha256).ok,"hole contacting exterior refused")
+	t=src.data.duplicate(true);t.reserved[0].geometry_xz.coordinates[2]=closed_rect(8,8,10,10)
+	expect(not M.analyze(t,src.sha256).ok,"nested hole refused")
+	t=src.data.duplicate(true);t.reserved[0].geometry_xz.coordinates[2]=closed_rect(6,22,12,32)
+	expect(not M.analyze(t,src.sha256).ok,"overlapping holes refused")
+	t=src.data.duplicate(true);t.reserved[0].geometry_xz.coordinates[2]=closed_rect(6,23,12,32)
+	expect(not M.analyze(t,src.sha256).ok,"tangent holes refused")
+	t=src.data.duplicate(true);t.reserved[1].geometry_xz.coordinates[1]=[closed_rect(39,8,45,16)]
+	expect(not M.analyze(t,src.sha256).ok,"overlapping MultiPolygon components refused")
+	t=src.data.duplicate(true);t.reserved[1].geometry_xz.coordinates[1]=[closed_rect(40,12,45,16)]
+	expect(not M.analyze(t,src.sha256).ok,"point-touching components refused explicitly")
+	t=src.data.duplicate(true);t.reserved[1].geometry_xz.coordinates[1]=[closed_rect(36,5,37,6)]
+	expect(not M.analyze(t,src.sha256).ok,"nested occupied components refused")
+	# Legitimate island inside a hole is conserved, not flattened.
+	var nested:Dictionary={"type":"MultiPolygon","coordinates":[src.data.reserved[0].geometry_xz.coordinates,[closed_rect(18,8,20,10)]]}
+	var separated:=M.complex_reserve(nested,src.data.bounds)
+	expect(separated.ok,"distinct occupied island inside hole allowed")
+	if separated.ok:
+		expect(M.complex_conflict(M.packed([[19,8.5],[19,9.5]]),separated.parts,false),"nested island itself remains protected")
+		expect(not M.complex_conflict(M.packed([[17,8.5],[17,9.5]]),separated.parts,false),"remaining hole interior stays separate")
+	t=src.data.duplicate(true);t.reserved[0].geometry_xz.type="GeometryCollection"
+	expect(not M.analyze(t,src.sha256).ok,"unknown geometry type refused")
+	t=src.data.duplicate(true);t.reserved[0].geometry_xz.coordinates=[]
+	expect(not M.analyze(t,src.sha256).ok,"empty topology refused")
+	t=src.data.duplicate(true);t.reserved[1].geometry_xz.coordinates=[]
+	for i in range(33):t.reserved[1].geometry_xz.coordinates.append([closed_rect(1,1,2,2)])
+	expect(not M.analyze(t,src.sha256).ok,"component count bounded")
+	t=src.data.duplicate(true);t.schema="wf.metric_site.v2"
+	expect(not M.analyze(t,src.sha256).ok,"v3 reserves cannot silently alter v2 contract")
