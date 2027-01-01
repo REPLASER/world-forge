@@ -6,6 +6,7 @@ const P=preload("res://core/project.gd")
 const M=preload("res://core/metric.gd")
 const A=preload("res://core/atlas.gd")
 const G=preload("res://core/profile.gd")
+const B=preload("res://core/bundle.gd")
 var checks:=0
 var failures:=0
 
@@ -114,6 +115,7 @@ func _initialize():
 	verify_atlas_bridge()
 	verify_scalable_region()
 	verify_game_profiles()
+	verify_world_bundle()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -1170,3 +1172,125 @@ func verify_game_profiles():
 	expect(not G.compile(bad,ss.value).ok,"unknown functional resource refused")
 	bad=survival.value.duplicate(true);profile_site(bad.region.settlements,"spring").stock.raw_water=61
 	expect(not G.audit(sp.value,ss.value,bad).ok,"tampered compiled stock not accepted as source expansion")
+
+
+func bundle_site(rows:Array,id:String)->Dictionary:
+	for row in rows:
+		if row.site_id==id:return row
+	return {}
+
+func move_explicit_source_site(data:Dictionary,id:String,pos:Array):
+	var fid:String=""
+	for bind in data.site_bindings:
+		if bind.site_id==id:
+			fid=bind.feature_id;bind.origin_xz=pos.duplicate()
+	for feature in data.feature_collection.features:
+		if feature.id==fid:feature.geometry.coordinates=pos.duplicate()
+	for bind in data.route_bindings:
+		if bind.from_feature_id!=fid and bind.to_feature_id!=fid:continue
+		for feature in data.feature_collection.features:
+			if feature.id!=bind.feature_id:continue
+			if bind.from_feature_id==fid:feature.geometry.coordinates[0]=pos.duplicate()
+			if bind.to_feature_id==fid:feature.geometry.coordinates[-1]=pos.duplicate()
+
+func bundle_rows_withheld(csv:PackedByteArray,id:String)->bool:
+	var count:=0
+	for line in csv.get_string_from_utf8().split("\n",false):
+		var cols:=line.split(",",true)
+		if cols[0]!=id:continue
+		count+=1
+		if cols.size()!=15 or cols[6].is_empty() or cols[8].is_empty():return false
+		for j in range(10,15):
+			if not cols[j].is_empty():return false
+	return count>0
+
+func verify_world_bundle():
+	var src:=A.read_source("res://examples/atlas.scalable.five.json")
+	expect(src.ok,"explicit five-site atlas source for neutral bundle")
+	if not src.ok:return
+	var result:=A.analyze_source(src)
+	expect(result.ok,"actual atlas source for portable data")
+	if not result.ok:return
+	var bundle:=B.build(src,result.value)
+	expect(bundle.ok,"strict atlas replay builds portable bundle")
+	if not bundle.ok:return
+	var out:Dictionary=bundle
+	expect(out.manifest.schema=="wf.world_bundle.v1" and out.manifest.unit=="m" and out.manifest.axis_order=="xz" and out.manifest.status=="HOLD" and out.manifest.site_count==5 and out.manifest.planned_site_count==5 and out.manifest.placement_rows==42 and out.files.size()==8,"manifest names five plans and 42 placement annotations; honest regional HOLD")
+	expect(not out.manifest.raw_source_embedded and out.manifest.derived_data_may_be_sensitive and not out.manifest.physical_or_service_authority and out.manifest.world_elevation_status=="UNKNOWN_NOT_EXPORTED" and out.manifest.source_sha256==src.sha256,"explicit privacy and no physical/elevation inference")
+	var hashes:=true
+	for rec in out.manifest.files:
+		if not out.files.has(rec.path) or M.digest(out.files[rec.path])!=rec.sha256 or out.files[rec.path].size()!=rec.bytes:hashes=false
+	expect(hashes and out.manifest.files.size()==7,"payload file byte hashes and counts")
+	expect(out.world.region_design_balance==result.value.project_report.region and out.world.routes.size()==5 and out.world.features.size()==11 and out.world.placement_diagnostics.is_empty(),"explicit graph and economics preserved separately from local scene")
+	var site:Dictionary=bundle_site(out.world.sites,"bakery")
+	expect(site.author_origin_xz_m==[11300.0,6500.0] and site.derived_extent_xz_m==[11300.0,6500.0,11372.0,6548.0] and site.placement_status=="DERIVED_XZ_UNVERIFIED","declared origin and derived unverified extent distinct")
+	var plan:Variant=JSON.parse_string(out.files[site.local_plan_file].get_string_from_utf8())
+	expect(F.validate(plan).ok and normalized(plan)==normalized(profile_site(result.value.project_report.sites,"bakery").plan),"sanitized ordinary plan remains exact for neutral source")
+	var csv:PackedStringArray=out.files["placements.csv"].get_string_from_utf8().split("\n",false)
+	expect(csv.size()==43 and csv[1].begins_with("bakery,B001,") and csv[1].ends_with(",") and csv[1].split(",",true).size()==15,"CSV deterministic building rows and empty world elevation")
+	var again:=B.build(src,JSON.parse_string(A.report_text(result.value)))
+	var same_files:bool=again.ok
+	if again.ok:
+		for name in out.files:
+			if again.files.get(name)!=out.files[name]:same_files=false
+	expect(same_files,"file-backed decoded report produces exact bundle bytes")
+	var fake:Dictionary=result.value.duplicate(true);fake.site_exports[0].origin_xz[0]+=1
+	expect(not B.build(src,fake).ok,"tampered source origin cannot produce bundle")
+	var geo:=A.read_source("res://examples/atlas.geojson")
+	var inventory:=A.analyze_source(geo)
+	expect(inventory.ok and not B.build(geo,inventory.value).ok,"geographic/unknown frame cannot silently export world placements")
+	var prior:=A.read_source("res://examples/atlas.local.json");var prior_report:=A.analyze_source(prior)
+	var old_bundle:=B.build(prior,prior_report.value)
+	expect(old_bundle.ok and old_bundle.world.features.size()==10 and old_bundle.world.routes.size()==2 and old_bundle.manifest.planned_site_count==3,"unbound source route geometry remains inventory, not invented graph edge")
+	var note:String="PRIVATE_FIXTURE_METADATA_SENTINEL"
+	var edited:Dictionary=src.data.duplicate(true)
+	edited.frame.source_ref=note
+	edited.feature_collection.features[0].properties["extra"]=note
+	edited.project.catalog.kits[0]["extra"]=note
+	edited.route_bindings[0].source_ref=note;edited.route_bindings[0].capacity.source_ref=note;edited.route_bindings[0].travel_cost.source_ref=note
+	var private_src:=atlas_source(edited);var private_result:=A.analyze_source(private_src)
+	var sanitized:Dictionary=B.build(private_src,private_result.value) if private_result.ok else {"ok":false}
+	var clean:bool=sanitized.ok
+	if sanitized.ok:
+		for name in sanitized.files:
+			var body:String=sanitized.files[name].get_string_from_utf8()
+			if body.contains(note) or body.contains("source_document_base64"):clean=false
+	expect(clean,"arbitrary source metadata, raw bytes and provenance strings excluded, known names/coords remain intentional")
+	edited=src.data.duplicate(true);move_explicit_source_site(edited,"market",[18990,9900])
+	var changed:=atlas_source(edited);var changed_report:=A.analyze_source(changed)
+	var changed_bundle:Dictionary=B.build(changed,changed_report.value) if changed_report.ok else {"ok":false}
+	expect(changed_bundle.ok and bundle_site(changed_bundle.world.sites,"market").placement_status=="HOLD_EXTENT_OUTSIDE_FRAME" and bundle_rows_withheld(changed_bundle.files["placements.csv"],"market"),"outside author frame retains local plan, withholds derived world coordinates")
+	# Canonical writer vs file decoder may disagree by a representable derived
+	# route length. Exact original report bytes, never tolerance, are the proof.
+	var raw_report:PackedByteArray=A.report_text(changed_report.value).to_utf8_buffer()
+	var parsed_report:Variant=JSON.parse_string(raw_report.get_string_from_utf8())
+	var exact_file:=A.audit_source(changed,parsed_report,raw_report)
+	expect(exact_file.ok,"fresh canonical atlas report accepted with exact file evidence")
+	var mismatch:bool=normalized(parsed_report)!=normalized(changed_report.value)
+	if mismatch:
+		expect(exact_file.get("canonical_file_replay",false) and not A.audit_source(changed,parsed_report).ok,"numeric decoder discrepancy accepted only with canonical file byte proof")
+		var padded:PackedByteArray=raw_report.duplicate()
+		padded.append(10)
+		expect(not A.audit_source(changed,parsed_report,padded).ok,"noncanonical differently decoded report is still refused")
+	var paired:Dictionary=parsed_report.duplicate(true)
+	paired.route_bindings[4].geometric_length_m+=1.0
+	expect(not A.audit_source(changed,paired,raw_report).ok,"mismatched parsed object cannot borrow canonical file bytes")
+	var needle:String=JSON.stringify(changed_report.value.route_bindings[4].geometric_length_m,"",true,true)
+	var edited_text:String=raw_report.get_string_from_utf8().replace(needle,JSON.stringify(float(changed_report.value.route_bindings[4].geometric_length_m)+1.0,"",true,true))
+	var edited_bytes:PackedByteArray=edited_text.to_utf8_buffer()
+	expect(edited_bytes!=raw_report and not A.audit_source(changed,JSON.parse_string(edited_text),edited_bytes).ok and not A.audit_source(changed,parsed_report,edited_bytes).ok,"changed canonical body and mismatched raw/parsed pair refused")
+	var held_file_bundle:=B.build(changed,parsed_report,raw_report)
+	var same_held:bool=held_file_bundle.ok
+	if held_file_bundle.ok:
+		for name in changed_bundle.files:
+			if held_file_bundle.files.get(name)!=changed_bundle.files[name]:same_held=false
+	expect(same_held,"file-proven held bundle uses exact canonical derived data")
+
+	edited=src.data.duplicate(true);move_explicit_source_site(edited,"market",[11310,6510])
+	changed=atlas_source(edited);changed_report=A.analyze_source(changed)
+	changed_bundle=B.build(changed,changed_report.value) if changed_report.ok else {"ok":false}
+	expect(changed_bundle.ok and bundle_site(changed_bundle.world.sites,"market").placement_status=="HOLD_EXTENT_OVERLAP" and bundle_site(changed_bundle.world.sites,"bakery").placement_status=="HOLD_EXTENT_OVERLAP" and bundle_rows_withheld(changed_bundle.files["placements.csv"],"market") and bundle_rows_withheld(changed_bundle.files["placements.csv"],"bakery"),"intersecting rectangular extents are HOLD, not falsely merged or physically cleared")
+	edited=src.data.duplicate(true);profile_site(edited.project.sites,"market").max_occupied_cells=1
+	changed=atlas_source(edited);changed_report=A.analyze_source(changed)
+	changed_bundle=B.build(changed,changed_report.value) if changed_report.ok else {"ok":false}
+	expect(changed_bundle.ok and bundle_site(changed_bundle.world.sites,"market").placement_status=="HOLD_NO_LOCAL_PLAN" and bundle_site(changed_bundle.world.sites,"market").local_plan_file==null and changed_bundle.manifest.planned_site_count==4 and not changed_bundle.files.has("site_market.json"),"blocked local site preserved explicitly, no invented blank scene")
