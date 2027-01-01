@@ -252,3 +252,19 @@ godot --headless --path . --script res://cli.gd -- atlas candidate-atlas.json ca
 ```
 
 На континенте пример даёт пять подходящих мест под роли нейтрального фэнтези-профиля, одна точка закреплена автором примера. На архипелаге отдельный профиль ролей выживания показывает честный HOLD точки на воде и незаполненную позицию. Сокращение количества видимых мелких линий стока (display_min_catchment) меняет только картинку, не рельеф и не проверку близости к воде. Экспортированный каркас атласа содержит точки без придуманных дорог, торговли или запуска экономики; явные привязки, запасы и мощности будут следующим связанным этапом. Нового интерфейса нет.
+
+
+## Кандидатные дорожные коридоры с учётом рельефа (0.19)
+
+После предыдущих команд с файлами continent.json и sites.json задай конкретные пары конечных точек, стоимость прохождения каждого сухопутного биома (или запрет), допустимый уклон и политику контакта с руслом. Детерминированный поиск по четырём соседним ячейкам суши не пересекает полные площадки других размещённых или зафиксированных поселений. Сначала ищется путь без контакта с узлами исходного графа стока. REVIEW разрешает запасную геометрию с таким контактом только в статусе HOLD, требующем отдельного решения о переправе. BLOCK запрещает её. Рельеф не меняется, мосты не создаются. Длина измерена в горизонтальных метрах сетки; условная стоимость — сумма весов двух биомов каждого шага, не время, деньги или пропускная способность.
+
+```
+godot --headless --path . --script res://cli.gd -- corridor-generate res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.json res://examples/corridor.continent.json corridors.json
+godot --headless --path . --script res://cli.gd -- validate-corridors res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.json res://examples/corridor.continent.json corridors.json
+godot --headless --path . --script res://cli.gd -- corridor-preview res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.json res://examples/corridor.continent.json corridors.svg
+godot --headless --path . --script res://cli.gd -- corridor-atlas res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.json res://examples/corridor.continent.json corridors.json corridor-atlas.json
+godot --headless --path . --script res://cli.gd -- atlas corridor-atlas.json corridor-inventory.json
+```
+
+
+В континентальном примере четыре геометрических кандидата и один удержанный 20-километровый коридор с четырьмя контактами со стоком; мельница остаётся отдельно в кандидатном графе. В островном примере один путь-кандидат, один недостижимый и два с отсутствующей/непригодной точкой. Инструмент не придумывает путь через море. Совпадающие узлы разных маршрутов отмечаются HOLD, но не создают перекрёстки и связи. Атлас получает точки и существующие линии, включая HOLD, однако без привязок и экономического проекта. Подтверждение маршрутов, запасы, мощности и физическая проходимость принадлежат последующим этапам. Только новые локальные файлы; нового GUI пока нет. Формат параметров — FORMAT.md.

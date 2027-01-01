@@ -1,0 +1,36 @@
+{
+  "biome_costs": {
+    "coast": 2,
+    "dryland": 2,
+    "grassland": 1,
+    "mountain": 5,
+    "snow": null,
+    "woodland": 2
+  },
+  "drainage_mode": "REVIEW",
+  "id": "islands_corridors",
+  "max_grade_permille": 300,
+  "routes": [
+    {
+      "from_site_id": "spring_role_02",
+      "route_id": "spring_station",
+      "to_site_id": "station_role_01"
+    },
+    {
+      "from_site_id": "station_role_01",
+      "route_id": "station_camp",
+      "to_site_id": "camp_role_01"
+    },
+    {
+      "from_site_id": "spring_role_01",
+      "route_id": "held_spring",
+      "to_site_id": "station_role_01"
+    },
+    {
+      "from_site_id": "station_role_01",
+      "route_id": "missing_camp",
+      "to_site_id": "camp_role_02"
+    }
+  ],
+  "schema": "wf.corridor_params.v1"
+}
