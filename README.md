@@ -1,5 +1,5 @@
 # World Forge · settlement workbench
-**Version 0.6 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
+**Version 0.7 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
 
 Generate small, replayable, editable-by-data settlement plans in Godot. This is a layout tool with neutral 3D blockout export: it does not build a continent, simulate residents, generate finished art or claim that a grid plan is a physically playable scene. The demo uses five synthetic kits, colored cells and no downloaded assets.
 
@@ -61,7 +61,7 @@ The unconstrained fixture has 3 grain stores, no mill, 4 bakehouses, 3 markets a
 
 This is a design-time capacity/route contract, not a simulation of production, inventory, wages, demand quantities or prices. Each consumer needs one slot per declared relationship. Resources are labels, not kilograms. Supplier graphs must be acyclic; search is bounded and failure is not proof that no globally feasible arrangement exists.
 
-Verified in Godot 4.8 on Windows: 450/450 unit checks in 0.6, including regional and integrated project scenarios; three independent project scene exports passed 1478 additional consumer checks.
+Verified in Godot 4.8 on Windows: 450/450 unit checks in 0.6, including regional and integrated project scenarios; three independent project scene exports passed 1478 additional consumer checks. Version 0.7 passed 498/498 unit checks and 14/14 bounded native stages in a clean install, including v1 exact-result regression, v2 regional/project replay, portable scene generation and two actual GUI examples.
 
 ## Regional balance: connect settlement briefs without inventing goods
 A `wf.region.v1` document describes 2–3 settlements, ordered resources, initial stocks, final demands, simple one-input/one-output recipes with integer batch targets, and routes with length, enabled flag and capacity shared by **all resources and both directions**. This is a small, deterministic design-time balance for one planning period; not a time simulation. The tool reserves local needs, sends surplus along a shortest currently usable road path, serves actual local final demand, and only then converts remaining input into feasible whole recipe batches. Resource order determines shipment priority. The greedy multi-resource allocator is deliberately bounded, not an optimizer; unmet needs and stranded surplus stay explicit.
@@ -90,3 +90,17 @@ godot --headless --path . --script res://cli.gd -- scene town-plan.json 2.0 town
 The included open/closed projects plan 10 buildings in each village/hamlet and 14 in town. Closing the road retains these exact three geometries and the three planned bakehouses/two planned markets; realized baking and market-service equivalents become zero, regional bread deficit increases from 5 to 15. This avoids phantom demolition or fabricated delivery. Change a profile's capacity to derive a different quota (e.g. town bakery four target batches per building gives two planned bakeries instead of three). The report can extract each validated plan for use in Godot and capture a TSCN separately.
 
 In the existing GUI choose **Open regional project**, select `examples/project.open.json` (or the closed scenario) and use the site picker near the map. Status distinguishes planned count, operational equivalents and regional unmet demand. **Save project report** stores the replay-verified unified report; map edits are local copies, not edits to the project report. The CLI can audit a report against its actual specification; project-site extraction separately validates local geometry. This remains design-time, not ongoing population/economic simulation.
+
+## Mass-conserving production recipes (0.7)
+Optional region format wf.region.v2 keeps every input, main product, coproduct and waste account in integer grams for one named planning interval. Recipes execute only whole batches when **all** required resources are available; missing water, fuel or any other input can stop production. Mass conservation is checked for each batch, each resource ledger, and the whole region. Both directions and all transported goods still share road capacity. Standard region v1 and existing project specifications retain their original semantics and outputs.
+
+Run a neutral three-site example:
+```
+godot --headless --path . --script res://cli.gd -- region res://examples/region.mass.open.json mass-report.json
+godot --headless --path . --script res://cli.gd -- validate-region res://examples/region.mass.open.json mass-report.json
+godot --headless --path . --script res://cli.gd -- project res://examples/project.mass.open.json mass-project.json
+```
+
+The illustrative field/mill/town example sends 60 g grain to the mill, producing 45 g meal, 12 g bran and 3 g trim. Baking needs meal, water and fuel; only two of three target batches can run, with 40 g bread served, 20 g unmet, and 15 g meal retained. Vapor and spent fuel remain explicit material accounts. Closing the mill-town road stops baking and preserves the same 9/12/15 planned buildings, including three bakehouses; actual-use bakehouse equivalents fall from 2 to 0. These are small made-up planning quantities, not realistic recipe yields or economic policy. The regional total opens at 78 g; open scenario consumes 40 g final food and retains 38 g including coproducts and residue; closed retains all 78 g.
+
+Use the same GUI Open regional project with project.mass.open.json or project.mass.closed.json, or extract a validated plan and export its scene. Mass-region reports have explicit gram/period headers; recipe batch profiles use batches, provisioning/final demand use grams. See FORMAT.md. This is not a material chemistry, time-based production or economic ownership simulator. Greedy resource-priority allocation can strand input when another input is missing; that stock remains visible. No arbitrary mixed-unit conversion.
