@@ -1,0 +1,239 @@
+{
+  "algorithm": "regional-balance-1",
+  "complete": false,
+  "conserved": true,
+  "resource_order": [
+    "grain",
+    "flour",
+    "bread"
+  ],
+  "route_capacity_ok": true,
+  "routes": [
+    {
+      "a": "fields",
+      "active_capacity": 14,
+      "b": "mill",
+      "configured_capacity": 14,
+      "enabled": true,
+      "id": "ridge",
+      "length": 6,
+      "remaining": 0,
+      "used": 14
+    },
+    {
+      "a": "mill",
+      "active_capacity": 0,
+      "b": "town",
+      "configured_capacity": 7,
+      "enabled": false,
+      "id": "valley",
+      "length": 4,
+      "remaining": 0,
+      "used": 0
+    }
+  ],
+  "schema": "wf.region.result.v1",
+  "sites": [
+    {
+      "id": "fields",
+      "ledger": {
+        "bread": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 3,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 3
+        },
+        "flour": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "grain": {
+          "exports": 14,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 18,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 4,
+          "unmet": 0
+        }
+      },
+      "name": "Field village",
+      "recipes": []
+    },
+    {
+      "id": "mill",
+      "ledger": {
+        "bread": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 2,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 2
+        },
+        "flour": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 7,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 7,
+          "unmet": 0
+        },
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 14,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 14,
+          "recipe_input_target": 16,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Milling hamlet",
+      "recipes": [
+        {
+          "actual_batches": 7,
+          "id": "grind",
+          "input": "grain",
+          "input_consumed": 14,
+          "missing_batches": 1,
+          "output": "flour",
+          "output_produced": 7,
+          "target_batches": 8
+        }
+      ]
+    },
+    {
+      "id": "town",
+      "ledger": {
+        "bread": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 10,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 10
+        },
+        "flour": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 8,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Baking town",
+      "recipes": [
+        {
+          "actual_batches": 0,
+          "id": "bake",
+          "input": "flour",
+          "input_consumed": 0,
+          "missing_batches": 8,
+          "output": "bread",
+          "output_produced": 0,
+          "target_batches": 8
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "bread": {
+      "exports": 0,
+      "final_consumed": 0,
+      "final_demand": 15,
+      "imports": 0,
+      "opening": 0,
+      "produced": 0,
+      "recipe_consumed": 0,
+      "recipe_input_target": 0,
+      "remaining": 0,
+      "unmet": 15
+    },
+    "flour": {
+      "exports": 0,
+      "final_consumed": 0,
+      "final_demand": 0,
+      "imports": 0,
+      "opening": 0,
+      "produced": 7,
+      "recipe_consumed": 0,
+      "recipe_input_target": 8,
+      "remaining": 7,
+      "unmet": 0
+    },
+    "grain": {
+      "exports": 14,
+      "final_consumed": 0,
+      "final_demand": 0,
+      "imports": 14,
+      "opening": 18,
+      "produced": 0,
+      "recipe_consumed": 14,
+      "recipe_input_target": 16,
+      "remaining": 4,
+      "unmet": 0
+    }
+  },
+  "transfers": [
+    {
+      "amount": 14,
+      "distance": 6,
+      "from": "fields",
+      "resource": "grain",
+      "route": [
+        "ridge"
+      ],
+      "to": "mill"
+    }
+  ]
+}

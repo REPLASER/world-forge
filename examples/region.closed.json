@@ -1,0 +1,75 @@
+{
+  "resources": [
+    "grain",
+    "flour",
+    "bread"
+  ],
+  "routes": [
+    {
+      "a": "fields",
+      "b": "mill",
+      "capacity": 14,
+      "enabled": true,
+      "id": "ridge",
+      "length": 6
+    },
+    {
+      "a": "mill",
+      "b": "town",
+      "capacity": 7,
+      "enabled": false,
+      "id": "valley",
+      "length": 4
+    }
+  ],
+  "schema": "wf.region.v1",
+  "settlements": [
+    {
+      "demand": {
+        "bread": 3
+      },
+      "id": "fields",
+      "name": "Field village",
+      "recipes": [],
+      "stock": {
+        "grain": 18
+      }
+    },
+    {
+      "demand": {
+        "bread": 2
+      },
+      "id": "mill",
+      "name": "Milling hamlet",
+      "recipes": [
+        {
+          "id": "grind",
+          "input": "grain",
+          "input_units": 2,
+          "max_batches": 8,
+          "output": "flour",
+          "output_units": 1
+        }
+      ],
+      "stock": {}
+    },
+    {
+      "demand": {
+        "bread": 10
+      },
+      "id": "town",
+      "name": "Baking town",
+      "recipes": [
+        {
+          "id": "bake",
+          "input": "flour",
+          "input_units": 1,
+          "max_batches": 8,
+          "output": "bread",
+          "output_units": 2
+        }
+      ],
+      "stock": {}
+    }
+  ]
+}
