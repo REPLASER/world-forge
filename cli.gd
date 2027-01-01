@@ -3,9 +3,28 @@ const F=preload("res://core/forge.gd")
 const S=preload("res://core/scene_export.gd")
 const R=preload("res://core/region.gd")
 const P=preload("res://core/project.gd")
+const M=preload("res://core/metric.gd")
 
 func _initialize():
 	var args:=OS.get_cmdline_user_args()
+	if args.size()==3 and (args[0]=="metric" or args[0]=="metric-preview" or args[0]=="validate-metric"):
+		var source:=M.read_source(args[1])
+		if not source.ok:fail(source.error);return
+		if args[0]=="validate-metric":
+			var proof:=F.read_json(args[2])
+			if not proof.ok:fail(proof.error);return
+			var verified:=M.audit(source.data,source.sha256,proof.value)
+			if not verified.ok:fail(verified.error);return
+			print(JSON.stringify(verified))
+			quit(0);return
+		if FileAccess.file_exists(args[2]):fail("Output exists. Choose a new file.");return
+		var result:=M.analyze(source.data,source.sha256)
+		if not result.ok:fail(result.error);return
+		var saved:Dictionary=M.write_svg(args[2],source.data,result.value) if args[0]=="metric-preview" else R.write_result(args[2],result.value)
+		if not saved.ok:fail(saved.error);return
+		print(M.readable(result.value))
+		print(JSON.stringify({"ok":true,"status":result.value.status,"errors":result.value.errors,"holds":result.value.holds,"source_sha256":source.sha256}))
+		quit(0);return
 	if args.size()==3 and args[0]=="project":
 		if FileAccess.file_exists(args[2]):fail("Output exists. Choose a new file.");return
 		var spec:=F.read_json(args[1])
@@ -100,7 +119,7 @@ func _initialize():
 		quit(0)
 		return
 	if (args.size()!=7 and args.size()!=8) or args[0]!="generate":
-		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json")
+		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT")
 		return
 	for i in range(2,6):
 		if not args[i].is_valid_int(): fail("Invalid integer: "+args[i]); return

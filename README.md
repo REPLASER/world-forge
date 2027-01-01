@@ -1,5 +1,5 @@
 # World Forge · settlement workbench
-**Version 0.7 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
+**Version 0.8 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
 
 Generate small, replayable, editable-by-data settlement plans in Godot. This is a layout tool with neutral 3D blockout export: it does not build a continent, simulate residents, generate finished art or claim that a grid plan is a physically playable scene. The demo uses five synthetic kits, colored cells and no downloaded assets.
 
@@ -104,3 +104,16 @@ godot --headless --path . --script res://cli.gd -- project res://examples/projec
 The illustrative field/mill/town example sends 60 g grain to the mill, producing 45 g meal, 12 g bran and 3 g trim. Baking needs meal, water and fuel; only two of three target batches can run, with 40 g bread served, 20 g unmet, and 15 g meal retained. Vapor and spent fuel remain explicit material accounts. Closing the mill-town road stops baking and preserves the same 9/12/15 planned buildings, including three bakehouses; actual-use bakehouse equivalents fall from 2 to 0. These are small made-up planning quantities, not realistic recipe yields or economic policy. The regional total opens at 78 g; open scenario consumes 40 g final food and retains 38 g including coproducts and residue; closed retains all 78 g.
 
 Use the same GUI Open regional project with project.mass.open.json or project.mass.closed.json, or extract a validated plan and export its scene. Mass-region reports have explicit gram/period headers; recipe batch profiles use batches, provisioning/final demand use grams. See FORMAT.md. This is not a material chemistry, time-based production or economic ownership simulator. Greedy resource-priority allocation can strand input when another input is missing; that stock remains visible. No arbitrary mixed-unit conversion.
+
+## Audit an existing metric settlement without rebuilding it (0.8)
+Have an existing authored or procedural site? Import the bounded optional wf.metric_site.v1 format: source metres, stable qualified IDs, footprint/reserve polygons, named road nodes and width/centerline, exact source doors and explicit approach paths, desired role counts. The tool reads only the source bytes, never snaps or regenerates its layout. It emits a replayable SHA-256-bound report and optional standalone SVG overlay. Reports distinguish planned role count, declared existing buildings and entry-connected design count; missing target/entry/door/access is unresolved, not guessed. Intersections, reserve/road width conflicts and disconnected approaches are diagnostic rather than automatically fixed.
+
+```
+godot --headless --path . --script res://cli.gd -- metric res://examples/metric.existing.json fixed-report.json
+godot --headless --path . --script res://cli.gd -- validate-metric res://examples/metric.existing.json fixed-report.json
+godot --headless --path . --script res://cli.gd -- metric-preview res://examples/metric.conflicts.json fixed-conflicts.svg
+```
+
+The neutral existing example has three declared entry-connected buildings, but the planned home count is two and only one exists. The conflict example has two declared homes, but neither has valid entry-connected geometry; overlapping warehouses also show that a count is not a service proof. SVG uses green for connected designs, amber for unresolved buildings, red for conflicts, and gold door markers. Re-run with a corrected source and a new output filename whenever you want to compare. CLI exits 0 on a well-formed evaluated source even with HOLD/CONFLICT; the JSON status carries the diagnosis. Malformed data or tampered report exits 2. This checks local flat design geometry with explicit tolerances and graph connectivity, not actual terrain elevation, runtime colliders, navmesh, ownership, permission or occupancy. Existing grid and economic workflows remain intact.
+
+0.8 validation on Windows/Godot 4.8: 535/535 unit checks and all 11 bounded native engine stages passed, including independent expected metric diagnostics, exact source hashes, replay, tampered report refusal, SVG output and geometric raster. Open the SVG in a normal browser or compatible SVG viewer; Godot's internal SVG rasterizer displays the geometry but omits text labels. The actual SVG labels were separately checked against the JSON report. The preview is not an in-game UI or physical navigation proof.
