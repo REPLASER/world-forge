@@ -168,7 +168,7 @@ godot --headless --path . --script res://cli.gd -- atlas-site res://examples/atl
 ```
 The selected scene is local; exact author-supplied XZ origin and cell scale are in the atlas report's site_exports manifest. It is not silently positioned in a full continent or a final game scene. The bridge reuses the actual existing project solver: v2 remains at 2-3 sites and at most three regional routes; opt-in v3 below supports larger explicit graphs. It is not a new macro simulator.
 Explicit local projected XZ/metres is required for planning. A standard RFC 7946 GeoJSON is longitude/latitude in degrees (see https://www.rfc-editor.org/rfc/rfc7946.html#section-4). Try the separate examples/atlas.geojson: it reports CRS HOLD and a schematic inventory; **no coordinate conversion, metric distance or project activation**. Supply a deliberately projected local game-world source with an explicit frame and mappings; the tool does not guess scale. Missing/candidate/mismatched IDs, endpoints, state, capacity, period, or abstract travel cost block the mapped project rather than alter declared data. Original source bytes are distinct from decoded geometry and included in the atlas JSON report. **Do not share reports of private sources.** Local outputs only; no actual service/rights or terrain generation is implied.
-Planned roadmap (not shipped): 0.18+ terrain-aware site candidates, explicit profile/atlas integration, wider author locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
+Planned roadmap (not shipped): terrain-constrained road candidates, explicit profile/atlas integration, wider author locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
 
 
 ## Larger regional networks (0.14)
@@ -244,3 +244,19 @@ godot --headless --path . --script res://cli.gd -- terrain-preview res://example
 Example maps 96×64 samples (250m spacing) intentionally contrast one large connected cooler continent and a warmer archipelago generated from five bias centers. The actual number of separated land masses is measured, not injected. Explicit height locks stay exact when seed changes; hydrology and biomes update from the new terrain. SVG depicts colored actual samples, coastline, derived drainage and locks; the neutral OBJ is only a sampled elevation mesh (no water surface, trees, buildings, road generation or finished terrain materials). Independent standard-library consumer verifies geometry and drainage consistency. See FORMAT.md for editable fields and bounds. No new GUI.
 
 Godot precision note: for exact large-world sample coordinates enable **Force Disable Mesh Compression** in OBJ Import settings and reimport ([official ResourceImporterOBJ reference](https://docs.godotengine.org/en/stable/classes/class_resourceimporterobj.html#class-resourceimporterobj-property-force-disable-mesh-compression)). Default compressed import in our 23.75×15.75 km example retained topology but introduced sub-metre vertex quantization; configured uncompressed import preserved every original integer-metre position and face exactly. The neutral OBJ itself was unchanged.
+
+
+## Terrain-aware settlement candidates (0.18)
+
+Select desired role counts and location constraints instead of randomly scattering buildings across terrain. The previous actual seed terrain is replayed before evaluating complete sample pads: allowed land biomes, elevation, cardinal slope, optional proximity to sea/derived river segments, minimum separation and non-overlap. Suitable pads are ranked deterministically. An in-grid authored lock stays exactly where provided, even when unsuitable; held or impossible slots are explicit with no invented coordinates. No terrain alteration, road, stock, resource right or operating settlement is fabricated. These are **candidates**, not approved or built cities.
+
+```
+godot --headless --path . --script res://cli.gd -- terrain-generate res://examples/terrain.continent.json continent.json
+godot --headless --path . --script res://cli.gd -- site-generate res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.json
+godot --headless --path . --script res://cli.gd -- validate-sites res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.json
+godot --headless --path . --script res://cli.gd -- site-preview res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.svg
+godot --headless --path . --script res://cli.gd -- site-atlas res://examples/terrain.continent.json continent.json res://examples/siting.continent.json sites.json candidate-atlas.json
+godot --headless --path . --script res://cli.gd -- atlas candidate-atlas.json candidate-inventory.json
+```
+
+Try the matching terrain.islands.json / siting.islands.json as a distinct survival-role example: an authored site deliberately locked on unsuitable water stays HOLD, and a second unplaceable site has no point at all. The continent example produces five suitable candidate slots, one pinned author location, matching existing neutral fantasy role IDs. Site locations are local metre grid samples, not build-ready foundations. Optional display_min_catchment declutters the preview without changing drainage data or water proximity. The generated atlas scaffold has points only, project null and no site/road bindings. To activate the existing profile/economy workflow, the author still provides the actual stocks, intended role instances and explicit economic links. Terrain-aware road candidates and integrated workbench are planned next; no new GUI.
