@@ -1,5 +1,5 @@
 # World Forge · settlement workbench
-**Version 0.8 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
+**Version 0.8.1 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
 
 Generate small, replayable, editable-by-data settlement plans in Godot. This is a layout tool with neutral 3D blockout export: it does not build a continent, simulate residents, generate finished art or claim that a grid plan is a physically playable scene. The demo uses five synthetic kits, colored cells and no downloaded assets.
 
@@ -117,3 +117,7 @@ godot --headless --path . --script res://cli.gd -- metric-preview res://examples
 The neutral existing example has three declared entry-connected buildings, but the planned home count is two and only one exists. The conflict example has two declared homes, but neither has valid entry-connected geometry; overlapping warehouses also show that a count is not a service proof. SVG uses green for connected designs, amber for unresolved buildings, red for conflicts, and gold door markers. Re-run with a corrected source and a new output filename whenever you want to compare. CLI exits 0 on a well-formed evaluated source even with HOLD/CONFLICT; the JSON status carries the diagnosis. Malformed data or tampered report exits 2. This checks local flat design geometry with explicit tolerances and graph connectivity, not actual terrain elevation, runtime colliders, navmesh, ownership, permission or occupancy. Existing grid and economic workflows remain intact.
 
 0.8 validation on Windows/Godot 4.8: 535/535 unit checks and all 11 bounded native engine stages passed, including independent expected metric diagnostics, exact source hashes, replay, tampered report refusal, SVG output and geometric raster. Open the SVG in a normal browser or compatible SVG viewer; Godot's internal SVG rasterizer displays the geometry but omits text labels. The actual SVG labels were separately checked against the JSON report. The preview is not an in-game UI or physical navigation proof.
+
+### Metric replay precision (0.8.1)
+Fixed serialization of fractional metric reports: measurements and original coordinates now use Godot's full-precision JSON writer, so exact validation of an exported report does not lose floating-point digits. Source bytes, hash and strict replay checks are unchanged. Regenerate metric reports that were exported by 0.8 with fractional coordinates or lengths and cannot be replayed. The synthetic metric.fractional.json exercises this case. No new geometry or economic model is introduced.
+ Verified on Godot 4.8 Windows: 544/544 unit checks, all eight bounded native stages; the old precision loss is reproduced by the fractional fixture and exact report replay succeeds with the patch. A tiny edited measurement is still rejected.

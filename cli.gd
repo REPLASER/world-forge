@@ -20,7 +20,7 @@ func _initialize():
 		if FileAccess.file_exists(args[2]):fail("Output exists. Choose a new file.");return
 		var result:=M.analyze(source.data,source.sha256)
 		if not result.ok:fail(result.error);return
-		var saved:Dictionary=M.write_svg(args[2],source.data,result.value) if args[0]=="metric-preview" else R.write_result(args[2],result.value)
+		var saved:Dictionary=M.write_svg(args[2],source.data,result.value) if args[0]=="metric-preview" else M.write_report(args[2],result.value)
 		if not saved.ok:fail(saved.error);return
 		print(M.readable(result.value))
 		print(JSON.stringify({"ok":true,"status":result.value.status,"errors":result.value.errors,"holds":result.value.holds,"source_sha256":source.sha256}))
