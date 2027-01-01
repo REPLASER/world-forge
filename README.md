@@ -1,5 +1,5 @@
 # World Forge · settlement workbench
-**Version 0.12 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
+**Version 0.13 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
 
 Generate small, replayable, editable-by-data settlement plans in Godot. This is a layout tool with neutral 3D blockout export: it does not build a continent, simulate residents, generate finished art or claim that a grid plan is a physically playable scene. The demo uses five synthetic kits, colored cells and no downloaded assets.
 
@@ -156,3 +156,16 @@ godot --headless --path . --script res://cli.gd -- validate-metric res://example
 godot --headless --path . --script res://cli.gd -- metric-preview res://examples/metric.road_network.json road-overlay.svg
 ```
 v4 reports preserve the complete original source bytes separately from decoded geometry; do not share reports of private inputs. The inspector requires the same raw-source save confirmation. No physical connectivity, automatic repairs, elevation inference, regional access or actual operation. Older v1-v3 inputs/outputs unchanged; see FORMAT.md.
+
+## World Atlas Bridge (0.13)
+A first multi-scale bridge from an authored world/region map to the existing regional mass-flow project and local scene exporter. The bounded neutral local atlas includes region polygons/holes, authored settlement points, original route polylines and explicit source-ID mappings to the three existing project sites. An extra settlement/route remains visibly unbound; no guessed graph, recipe, capacity or placement.
+```
+godot --headless --path . --script res://cli.gd -- atlas res://examples/atlas.local.json atlas-report.json
+godot --headless --path . --script res://cli.gd -- validate-atlas res://examples/atlas.local.json atlas-report.json
+godot --headless --path . --script res://cli.gd -- atlas-preview res://examples/atlas.local.json atlas.svg
+godot --headless --path . --script res://cli.gd -- atlas-site res://examples/atlas.local.json atlas-report.json town town.json
+godot --headless --path . --script res://cli.gd -- atlas-site res://examples/atlas.local.json atlas-report.json town town.tscn
+```
+The selected scene is local; exact author-supplied XZ origin and cell scale are in the atlas report's site_exports manifest. It is not silently positioned in a full continent or a final game scene. The bridge reuses the actual existing project solver (currently 2–3 sites and at most three regional routes), not a new macro simulator.
+Explicit local projected XZ/metres is required for planning. A standard RFC 7946 GeoJSON is longitude/latitude in degrees (see https://www.rfc-editor.org/rfc/rfc7946.html#section-4). Try the separate examples/atlas.geojson: it reports CRS HOLD and a schematic inventory; **no coordinate conversion, metric distance or project activation**. Supply a deliberately projected local game-world source with an explicit frame and mappings; the tool does not guess scale. Missing/candidate/mismatched IDs, endpoints, state, capacity, period, or abstract travel cost block the mapped project rather than alter declared data. Original source bytes are distinct from decoded geometry and included in the atlas JSON report. **Do not share reports of private sources.** Local outputs only; no actual service/rights or terrain generation is implied.
+Planned roadmap (not shipped): 0.14 larger opt-in regional graphs and replay; 0.15 data-driven genre/era profiles; 0.16 portable world bundle and engine adapters; 0.17+ deterministic terrain/hydrology/resource siting with locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
