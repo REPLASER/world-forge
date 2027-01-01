@@ -293,3 +293,20 @@ godot --headless --path . --script res://cli.gd -- atlas generated-continent/can
 ```
 
 The generated atlas has no site/route bindings or project. Explicit candidate adoption and separately supplied profile and transport data are required before economics can run; the existing profile/atlas workflows remain available. The workspace currently generates macrogeography, candidate pads and routes; it does not produce a final playable world or actual buildings across the terrain.
+
+
+## Author-approved design adoption (0.21)
+
+The generated Studio candidate map is not an approved project. You can now explicitly select suitable site slots and dry geometric corridor pairs into a new authored design atlas. Use a complete named profile and scenario: stock, demand, production targets, transport capacity and abstract economic cost must be supplied by the author. The candidate preset and two reports are pinned by SHA-256 so a changed seed or constraint requires a new declaration.
+
+```
+godot --headless --path . --script res://cli.gd -- adoption-template res://examples/world.islands.json my-approval-template.json
+godot --headless --path . --script res://cli.gd -- world-adopt res://examples/world.islands.json res://examples/adoption.islands.json adopted-island
+godot --headless --path . --script res://cli.gd -- validate-adoption res://examples/world.islands.json res://examples/adoption.islands.json adopted-island
+godot --headless --path . --script res://cli.gd -- validate-bundle adopted-island/declared-atlas.json adopted-island/atlas-report.json adopted-island/bundle
+godot --headless --path . --script res://cli.gd -- scene adopted-island/bundle/site_station.json 2.0 station-blockout.tscn
+```
+
+The template contains source digests, null profile/scenario and empty approval lists: it is not an approval. Copy and explicitly fill the required fields, using the Studio export's site and corridor IDs. The neutral island declaration accepts three suitable pads and the one dry source-to-station sample path. Held, absent, drainage-contact and unavailable paths cannot be adopted. No new economic edge is inferred; the camp's missing route remains absent. In the illustrative period, author-supplied 60 g raw stock and 10 g media yield two batches, 40 g filtered output and 10 g spent media; the disconnected camp has 60 g unmet demand. An explicit disabled-supply example keeps the path geometry and plans but makes no transfer or output. These tiny gram values demonstrate design accounting only, not real survival kinetics or water treatment.
+
+All accepted local layout extents must fit their candidate sample pad (origin policy explicitly selected, integer millimetre scale). Selected corridor paths sharing a nonendpoint sample with another selected route are refused pending an authored topology/capacity model. New declared atlas source preserves lineage; no original candidate geometry or source is modified. New folder contains complete declaration, candidate/declared atlases, strict atlas report, approval report, and validated portable bundle including actual site plans, JSON/CSV. The atlas report includes exact declared-source bytes and author data; **keep private inputs private**. No physical right, route construction, automatic authority or economic quantity is inferred. See FORMAT.md. The new author declaration workflow is CLI-based; the Studio remains available for generating/reviewing candidates.

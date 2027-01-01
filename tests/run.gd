@@ -11,6 +11,7 @@ const T=preload("res://core/terrain.gd")
 const Q=preload("res://core/siting.gd")
 const C=preload("res://core/corridor.gd")
 const W=preload("res://core/studio.gd")
+const D=preload("res://core/adoption.gd")
 var checks:=0
 var failures:=0
 
@@ -124,6 +125,7 @@ func _initialize():
 	verify_candidate_sites()
 	verify_corridor_routes()
 	verify_world_studio()
+	verify_author_adoption()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -1538,3 +1540,25 @@ func verify_world_studio():
 	expect(atlas.project==null and atlas.site_bindings.is_empty() and atlas.route_bindings.is_empty(),"studio scaffold cannot activate project")
 	var bad:Dictionary=preset.value.duplicate(true);bad.extra=true
 	expect(not W.generate(bad).ok,"invalid composite preset refused")
+
+
+func verify_author_adoption():
+	var preset:=F.read_json("res://examples/world.islands.json")
+	var author:=F.read_json("res://examples/adoption.islands.json")
+	var closed:=F.read_json("res://examples/adoption.islands.closed.json")
+	expect(preset.ok and author.ok and closed.ok,"explicit author fixtures load")
+	if not preset.ok or not author.ok or not closed.ok:return
+	expect(D.check_site(author.value.site_approvals[0]) and D.check_route(author.value.route_approvals[0]),"complete explicit site and route approval contracts")
+	var missing:Dictionary=author.value.route_approvals[0].duplicate(true);missing.capacity_source_ref=""
+	expect(not D.check_route(missing),"missing author capacity provenance refused")
+	missing=author.value.site_approvals[0].duplicate(true);missing.cell_mm=499
+	expect(not D.check_site(missing),"site cell scale bound in explicit integer millimetres")
+	var adopted:=D.adopt(preset.value,author.value)
+	expect(adopted.ok,"valid explicit author adoption connects actual dry path with profile: "+str(adopted.get("error","")))
+	if not adopted.ok:return
+	expect(adopted.value.approved_sites==3 and adopted.value.enabled_routes==1 and adopted.value.atlas_project_status=="ANALYZED_DESIGN_ONLY" and not adopted.value.regional_complete and adopted.value.all_local_plans_generated,"real economic HOLD with three generated local plans")
+	expect(adopted.world.atlas.project==null and adopted.world.atlas.site_bindings.is_empty() and adopted.world.atlas.route_bindings.is_empty() and not adopted.value.physical_or_service_authority and not adopted.value.stock_and_capacity_inferred,"original candidate source not promoted and no invented authority")
+	var region:Dictionary=adopted.report.project_report.region
+	var sites:=D.lookup(region.sites,"id")
+	expect(region.mass_conserved and region.route_capacity_ok and region.mass_balance_g.opening_g==70 and region.mass_balance_g.remaining_g==70 and region.mass_balance_g.final_consumed_g==0,"mass conserved through actual design chain; no imaginary final consumption")
+	expect(sites.station.recipes[0].actual_batches==2 and sites.station.ledger.filtered_water.remaining==40 and sites.camp.ledger.filtered_water.unmet==60,"explicit inputs and disconnected camp create actual deficit")
