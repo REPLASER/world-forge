@@ -179,11 +179,11 @@ static func bridge(d:Dictionary,ck:Dictionary,issues:Array)->Dictionary:
 	if spec==null:
 		diagnostic(issues,"HOLD","PROJECT_NOT_PROVIDED",[],"No explicit regional project supplied.")
 		return {"ok":true,"value":report}
-	# Current bridge intentionally accepts mass-region v2 (explicit grams and
-	# named period), not larger or underspecified regional graphs.
-	if not spec is Dictionary or not spec.get("region") is Dictionary or spec.region.get("schema")!="wf.region.v2":
+	# Explicit mass-region v2 or opt-in scalable v3; the author supplies
+	# the graph, grams and named period. No inferred transport.
+	if not spec is Dictionary or not spec.get("region") is Dictionary or not (spec.region.get("schema") in ["wf.region.v2","wf.region.v3"]):
 		report.project_status="HOLD_UNSUPPORTED_PROJECT"
-		diagnostic(issues,"HOLD","PROJECT_PROFILE_UNSUPPORTED",[],"Atlas bridge requires the existing explicit mass-region v2 project.")
+		diagnostic(issues,"HOLD","PROJECT_PROFILE_UNSUPPORTED",[],"Atlas bridge requires an explicit mass-region v2 or v3 project.")
 		return {"ok":true,"value":report}
 	var validation:=P.checked(spec)
 	if not validation.ok:

@@ -37,16 +37,19 @@ static func valid_mass_recipe(recipe:Variant,resources:Array,ids:Dictionary)->bo
 
 static func checked(data:Variant)->Dictionary:
 	if not data is Dictionary or not data.get("schema") is String or not data.get("resources") is Array or not data.get("settlements") is Array or not data.get("routes") is Array:
-		return F.issue("Expected wf.region.v1 or wf.region.v2 with resources, settlements and routes.")
-	var mass:bool=data.schema=="wf.region.v2"
+		return F.issue("Expected wf.region.v1, wf.region.v2 or wf.region.v3 with resources, settlements and routes.")
+	var scalable:bool=data.schema=="wf.region.v3"
+	var mass:bool=data.schema in ["wf.region.v2","wf.region.v3"]
 	if mass:
 		if data.size()!=6 or data.get("quantity_unit")!="g" or not data.get("period") is String or data.period.is_empty() or data.period.length()>48:
 			return F.issue("Mass region requires quantity_unit=g and a named planning period.")
 	elif data.schema!="wf.region.v1" or data.size()!=4:
 		return F.issue("Expected wf.region.v1 with resources, settlements and routes.")
 	var resource_limit:int=16 if mass else 8
-	if data.resources.is_empty() or data.resources.size()>resource_limit or data.settlements.size()<2 or data.settlements.size()>3 or data.routes.size()>3:
-		return F.issue("Region supports 1-%d ordered resources, 2-3 settlements, up to 3 routes."%resource_limit)
+	var site_limit:int=16 if scalable else 3
+	var route_limit:int=48 if scalable else 3
+	if data.resources.is_empty() or data.resources.size()>resource_limit or data.settlements.size()<2 or data.settlements.size()>site_limit or data.routes.size()>route_limit:
+		return F.issue("Region supports 1-%d ordered resources, 2-%d settlements, up to %d routes."%[resource_limit,site_limit,route_limit])
 	var resources:Array=data.resources
 	var seen:={}
 	for name in resources:
@@ -86,7 +89,7 @@ static func checked(data:Variant)->Dictionary:
 		if pairs.has(pair_key):return F.issue("Parallel routes are not supported.")
 		pairs[pair_key]=true
 		edges[edge.id]=edge
-	return {"ok":true,"sites":sites,"edges":edges,"resources":resources,"mass":mass,"period":data.get("period","")}
+	return {"ok":true,"sites":sites,"edges":edges,"resources":resources,"mass":mass,"scalable":scalable,"period":data.get("period","")}
 
 static func state(ck:Dictionary)->Dictionary:
 	var sites:={}
@@ -112,7 +115,14 @@ static func state(ck:Dictionary)->Dictionary:
 		var edge:Dictionary=ck.edges[id]
 		var active:int=int(edge.capacity) if edge.enabled else 0
 		edges[id]={"id":id,"a":edge.a,"b":edge.b,"length":int(edge.length),"configured_capacity":int(edge.capacity),"enabled":edge.enabled,"active_capacity":active,"used":0,"remaining":active}
-	return {"sites":sites,"ids":ids,"edges":edges,"edge_ids":edge_ids,"transfers":[]}
+	var adjacency:Dictionary={}
+	if ck.scalable:
+		for sid in ids:adjacency[sid]=[]
+		for id in edge_ids:
+			var edge:Dictionary=edges[id]
+			adjacency[edge.a].append(id)
+			adjacency[edge.b].append(id)
+	return {"sites":sites,"ids":ids,"edges":edges,"edge_ids":edge_ids,"transfers":[],"scalable":ck.scalable,"adjacency":adjacency}
 
 static func surplus(line:Dictionary)->int:
 	return maxi(0,int(line.remaining)-int(line.final_demand)-int(line.recipe_input_target))
@@ -149,16 +159,48 @@ static func shortest(st:Dictionary,a:String,b:String)->Dictionary:
 		if best.is_empty() or int(candidate.distance)<int(best.distance):best=candidate
 	return best
 
+# V3 opt-in residual Dijkstra. Positive lengths; one search for each surplus
+# site, at most 16 vertices and 48 explicitly bidirectional edges. Equal distance
+# paths choose lexical edge-ID sequence (slash sorts below every valid ID char).
+# Capacity is the bottleneck, not a weight; it is shared across every resource
+# and direction. No inferred edges, optimizer or runtime schedule.
+static func shortest_all(st:Dictionary,source:String)->Dictionary:
+	var best:Dictionary={source:{"ids":[],"distance":0,"units":MAX_Q,"key":""}}
+	var done:Dictionary={}
+	for _iteration in st.ids.size():
+		var chosen:String=""
+		for sid:String in st.ids:
+			if done.has(sid) or not best.has(sid):continue
+			if chosen.is_empty() or int(best[sid].distance)<int(best[chosen].distance) or (int(best[sid].distance)==int(best[chosen].distance) and str(best[sid].key)<str(best[chosen].key)):
+				chosen=sid
+		if chosen.is_empty():break
+		done[chosen]=true
+		var current:Dictionary=best[chosen]
+		for eid:String in st.adjacency[chosen]:
+			var edge:Dictionary=st.edges[eid]
+			if int(edge.remaining)<=0:continue
+			var other:String=edge.b if edge.a==chosen else edge.a
+			if done.has(other):continue
+			var distance:int=int(current.distance)+int(edge.length)
+			var key:String=eid if str(current.key).is_empty() else str(current.key)+"/"+eid
+			if best.has(other) and (distance>int(best[other].distance) or (distance==int(best[other].distance) and key>=str(best[other].key))):continue
+			var path:Array=current.ids.duplicate()
+			path.append(eid)
+			best[other]={"ids":path,"distance":distance,"units":mini(int(current.units),int(edge.remaining)),"key":key}
+	best.erase(source)
+	return best
+
 static func choose_transfer(st:Dictionary,good:String)->Dictionary:
 	var best:={}
 	for a:String in st.ids:
 		var available:=surplus(st.sites[a].ledger[good])
 		if available<=0:continue
+		var routes:Dictionary=shortest_all(st,a) if st.scalable else {}
 		for b:String in st.ids:
 			if a==b:continue
 			var lacking:=deficit(st.sites[b].ledger[good])
 			if lacking<=0:continue
-			var path:=shortest(st,a,b)
+			var path:Dictionary=routes.get(b,{}) if st.scalable else shortest(st,a,b)
 			if path.is_empty():continue
 			var amount:=mini(available,mini(lacking,int(path.units)))
 			if amount<=0:continue
@@ -274,8 +316,8 @@ static func snapshot(st:Dictionary,ck:Dictionary)->Dictionary:
 			mass_totals.recipe_consumed_g=int(mass_totals.recipe_consumed_g)+int(row.recipe_consumed)
 			mass_totals.recipe_produced_g=int(mass_totals.recipe_produced_g)+int(row.produced)
 		var mass_ok:bool=int(mass_totals.opening_g)==int(mass_totals.remaining_g)+int(mass_totals.final_consumed_g) and int(mass_totals.recipe_consumed_g)==int(mass_totals.recipe_produced_g)
-		report.schema="wf.region.result.v2"
-		report.algorithm="regional-mass-balance-2"
+		report.schema="wf.region.result.v3" if ck.scalable else "wf.region.result.v2"
+		report.algorithm="regional-mass-balance-3" if ck.scalable else "regional-mass-balance-2"
 		report.quantity_unit="g"
 		report.period=ck.period
 		report.mass_balance_g=mass_totals
@@ -302,7 +344,8 @@ static func solve(data:Variant)->Dictionary:
 	return {"ok":true,"value":report}
 
 static func valid_transfer(st:Dictionary,t:Variant,good:String)->bool:
-	if not t is Dictionary or t.size()!=6 or not t.get("resource") is String or t.resource!=good or not t.get("from") is String or not t.get("to") is String or t.from==t.to or not st.sites.has(t.from) or not st.sites.has(t.to) or not F.valid_int(t.get("amount"),1,MAX_Q) or not F.valid_int(t.get("distance"),1,200000) or not t.get("route") is Array or t.route.is_empty() or t.route.size()>2:
+	var max_hops:int=st.ids.size()-1 if st.scalable else 2
+	if not t is Dictionary or t.size()!=6 or not t.get("resource") is String or t.resource!=good or not t.get("from") is String or not t.get("to") is String or t.from==t.to or not st.sites.has(t.from) or not st.sites.has(t.to) or not F.valid_int(t.get("amount"),1,MAX_Q) or not F.valid_int(t.get("distance"),1,100000*max_hops) or not t.get("route") is Array or t.route.is_empty() or t.route.size()>max_hops:
 		return false
 	var amount:=int(t.amount)
 	if amount>surplus(st.sites[t.from].ledger[good]) or amount>deficit(st.sites[t.to].ledger[good]):return false
@@ -338,7 +381,7 @@ static func normalized(v:Variant)->Variant:
 static func audit(data:Variant,result:Variant)->Dictionary:
 	var ck:=checked(data)
 	if not ck.ok:return ck
-	var result_schema:String="wf.region.result.v2" if ck.mass else "wf.region.result.v1"
+	var result_schema:String="wf.region.result.v3" if ck.scalable else ("wf.region.result.v2" if ck.mass else "wf.region.result.v1")
 	if not result is Dictionary or not result.get("schema") is String or result.schema!=result_schema or not result.get("transfers") is Array or result.transfers.size()>1024:
 		return F.issue("Invalid region result format.")
 	var st:=state(ck)
@@ -349,6 +392,8 @@ static func audit(data:Variant,result:Variant)->Dictionary:
 			if not t is Dictionary or not t.get("resource") is String or not ck.resources.has(t.resource):return F.issue("Invalid regional transfer record.")
 			if t.resource!=good:break
 			if not valid_transfer(st,t,good):return F.issue("Invalid or over-capacity transfer at record %d."%i)
+			if ck.scalable and normalized(t)!=normalized(choose_transfer(st,good)):
+				return F.issue("V3 deterministic residual transfer differs at record %d."%i)
 			apply_transfer(st,t)
 			i+=1
 		if not choose_transfer(st,good).is_empty():return F.issue("Feasible surplus-to-deficit transfer was omitted for "+good)
@@ -369,7 +414,7 @@ static func write_result(path:String,result:Dictionary)->Dictionary:
 
 static func readable(result:Dictionary)->String:
 	var lines:=PackedStringArray(["REGIONAL BALANCE | "+("complete" if result.complete else "unmet targets remain"),"Resource order: "+", ".join(result.resource_order)])
-	var mass:bool=result.schema=="wf.region.result.v2"
+	var mass:bool=result.schema in ["wf.region.result.v2","wf.region.result.v3"]
 	if mass:lines.append("All resource quantities and capacities in grams; period: "+str(result.period))
 	for site in result.sites:
 		lines.append(str(site.name))
