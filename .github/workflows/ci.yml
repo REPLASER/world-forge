@@ -1,0 +1,100 @@
+name: Headless quality checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  headless:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the exact revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install official Godot 4.8 stable (standard Linux x86_64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          engine_dir="$RUNNER_TEMP/world-forge-engine"
+          mkdir -p "$engine_dir"
+          archive="$engine_dir/Godot_v4.8-stable_linux.x86_64.zip"
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 180 \
+            'https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip' \
+            --output "$archive"
+          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  $archive" | sha256sum --check --strict
+          unzip -q "$archive" -d "$engine_dir"
+          chmod +x "$engine_dir/Godot_v4.8-stable_linux.x86_64"
+          ln -s "$engine_dir/Godot_v4.8-stable_linux.x86_64" "$engine_dir/godot"
+          echo "$engine_dir" >> "$GITHUB_PATH"
+          version="$("$engine_dir/godot" --version)"
+          printf '%s\n' "$version"
+          [[ "$version" == 4.8.stable.* ]]
+
+      - name: Run headless unit checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/world-forge-unit.log"
+          timeout 90s godot --headless --path . --script res://tests/run.gd 2>&1 | tee "$log"
+          grep -Eq '^WORLD_FORGE ([1-9][0-9]*)/\1; failures=0$' "$log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
+            exit 1
+          fi
+
+      - name: Reproduce regional and project examples
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/world-forge-smoke.XXXXXX")"
+          run_cli() {
+            timeout 60s godot --headless --path . --script res://cli.gd -- "$@" 2>&1 | tee "$scratch/latest.log"
+            grep -Fq '"ok":true' "$scratch/latest.log"
+            if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$scratch/latest.log"; then
+              exit 1
+            fi
+          }
+          for variant in grain closed; do
+            spec="res://examples/region.$variant.json"
+            result="$scratch/region.$variant.result.json"
+            run_cli region "$spec" "$result"
+            run_cli validate-region "$spec" "$result"
+          done
+          for variant in open closed; do
+            spec="res://examples/project.$variant.json"
+            result="$scratch/project.$variant.result.json"
+            plan="$scratch/town.$variant.json"
+            run_cli project "$spec" "$result"
+            run_cli validate-project "$spec" "$result"
+            run_cli project-site "$result" town "$plan"
+            run_cli validate "$plan"
+            run_cli scene "$plan" 2.0 "$scratch/town.$variant.tscn"
+          done
+          # Compare JSON structurally, not by line endings or integer/float spelling.
+          python3 - "$scratch" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+
+          scratch = Path(sys.argv[1])
+          for name in ("region.grain", "region.closed", "project.open", "project.closed"):
+              generated = json.loads((scratch / f"{name}.result.json").read_text(encoding="utf-8"))
+              reference = json.loads((Path("examples") / f"{name}.result.json").read_text(encoding="utf-8"))
+              if generated != reference:
+                  raise SystemExit(f"Fixture differs: {name}")
+          for variant in ("open", "closed"):
+              scene = (scratch / f"town.{variant}.tscn").read_text(encoding="utf-8")
+              if not scene.startswith("[gd_scene") or any(
+                  marker in scene for marker in ("[ext_resource", "script =", "res://", "user://")
+              ):
+                  raise SystemExit(f"Export is not self-contained: {variant}")
+          print("Regional and project fixture replay and self-contained scene export passed.")
+          PY
