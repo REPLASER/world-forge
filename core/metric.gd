@@ -285,6 +285,20 @@ static func audit(d:Variant,source_sha:String,report:Variant)->Dictionary:
 	if R.normalized(rebuilt.value)!=R.normalized(report):return F.issue("Metric report differs from exact source hash or recomputed geometry/roles.")
 	return {"ok":true,"status":rebuilt.value.status,"errors":rebuilt.value.errors,"holds":rebuilt.value.holds,"source_sha256":source_sha}
 
+# Metric reports contain binary floats (source coordinates and measured lengths).
+# Full precision is required for Godot's exact JSON decode/replay contract.
+# Do not relax audit equality or normalize source coordinate precision.
+static func report_text(report:Dictionary)->String:
+	return JSON.stringify(report,"\t",true,true)+"\n"
+
+static func write_report(path:String,report:Dictionary)->Dictionary:
+	if path.get_extension().to_lower()!="json":return F.issue("Metric report requires .json output.")
+	var f:=FileAccess.open(path,FileAccess.WRITE)
+	if f==null:return F.issue("Cannot write metric report.")
+	f.store_string(report_text(report))
+	f.flush()
+	return {"ok":true} if f.get_error()==OK else F.issue("Metric report write failed.")
+
 static func readable(report:Dictionary)->String:
 	var lines:=PackedStringArray(["FIXED METRIC SITE | "+str(report.site_id)+" | "+str(report.status),"Read-only source SHA-256: "+str(report.source_sha256),"Declared existing geometry, not actual operational buildings. No automatic replacement."])
 	for row in report.roles:
