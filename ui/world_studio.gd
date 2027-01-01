@@ -3,9 +3,12 @@ extends PanelContainer
 signal close_requested
 const F=preload("res://core/forge.gd")
 const W=preload("res://core/studio.gd")
+const D=preload("res://core/adoption.gd")
 const T=preload("res://core/terrain.gd")
 const CONTINENT:="res://examples/world.continent.json"
 const ISLANDS:="res://examples/world.islands.json"
+const DEMO_OPEN:="res://examples/adoption.islands.json"
+const DEMO_CLOSED:="res://examples/adoption.islands.closed.json"
 var ru:=true
 var source:Dictionary={}
 var result:Dictionary={}
@@ -40,6 +43,14 @@ var advanced_button:Button
 var dialog:FileDialog
 var advanced_dialog:ConfirmationDialog
 var advanced_text:TextEdit
+var author_menu:MenuButton
+var privacy:ConfirmationDialog
+var author_doc:Dictionary={}
+var author_result:Dictionary={}
+var author_error:=""
+var author_label:=""
+var author_demo:=false
+var confirmed_author_sha:=""
 
 func say(a:String,b:String)->String:return a if ru else b
 
@@ -84,6 +95,9 @@ func _ready():
 	islands_button=button(toolbar,"Архипелаг","Islands",load_preset.bind(ISLANDS))
 	open_button=button(toolbar,"Открыть пресет","Open preset",_choose.bind("load"))
 	save_button=button(toolbar,"Сохранить пресет","Save preset",_choose.bind("preset"))
+	author_menu=MenuButton.new();toolbar.add_child(author_menu);translate(author_menu,"Проект","Design")
+	author_menu.get_popup().id_pressed.connect(_author_selected)
+	for i in 7:author_menu.get_popup().add_item("",i)
 	var spacer:=Control.new();toolbar.add_child(spacer);spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	export_button=button(toolbar,"Экспорт папки","Export folder",_choose.bind("export"))
 	validate_button=button(toolbar,"Проверить","Validate folder",_choose.bind("validate"))
@@ -114,7 +128,7 @@ func _ready():
 	var top:=HBoxContainer.new();right.add_child(top)
 	banner=Label.new();top.add_child(banner);banner.size_flags_horizontal=Control.SIZE_EXPAND_FILL;banner.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;banner.add_theme_font_size_override("font_size",17)
 	stage_picker=OptionButton.new();top.add_child(stage_picker);stage_picker.fit_to_longest_item=false;stage_picker.custom_minimum_size.x=150
-	stage_picker.add_item("Terrain");stage_picker.add_item("Sites");stage_picker.add_item("Corridors");stage_picker.item_selected.connect(_stage_changed)
+	stage_picker.add_item("Terrain");stage_picker.add_item("Sites");stage_picker.add_item("Corridors");stage_picker.add_item("Design");stage_picker.item_selected.connect(_stage_changed)
 	preview=TextureRect.new();right.add_child(preview);preview.size_flags_vertical=Control.SIZE_EXPAND_FILL;preview.custom_minimum_size=Vector2(320,180)
 	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	marker_overlay=Control.new();preview.add_child(marker_overlay)
@@ -129,7 +143,9 @@ func _ready():
 	dialog.current_dir=ProjectSettings.globalize_path("res://");dialog.file_selected.connect(_file_selected);dialog.dir_selected.connect(_file_selected);dialog.canceled.connect(_cancel)
 	advanced_dialog=ConfirmationDialog.new();add_child(advanced_dialog);advanced_dialog.title="Preset JSON";advanced_dialog.confirmed.connect(_apply_advanced)
 	advanced_text=TextEdit.new();advanced_dialog.add_child(advanced_text);advanced_text.custom_minimum_size=Vector2(720,460);advanced_text.wrap_mode=TextEdit.LINE_WRAPPING_NONE
+	privacy=ConfirmationDialog.new();add_child(privacy);privacy.dialog_autowrap=true;privacy.confirmed.connect(_confirm_author_export);privacy.canceled.connect(_cancel)
 	_language();_exports()
+
 
 func open_screen(language_ru:bool):
 	ru=language_ru;_language()
@@ -143,7 +159,7 @@ func open_screen(language_ru:bool):
 	generate_button.grab_focus()
 
 func _close():
-	action="";hide();_restore_aspect();close_requested.emit()
+	action="";confirmed_author_sha="";hide();_restore_aspect();close_requested.emit()
 
 func _restore_aspect():
 	if aspect_saved and is_instance_valid(active_window):active_window.content_scale_aspect=saved_aspect
@@ -159,7 +175,11 @@ func _language():
 	for row in words:row[0].text=say(row[1],row[2])
 	form_picker.set_item_text(0,say("Континент","Continent"));form_picker.set_item_text(1,say("Архипелаг","Archipelago"))
 	drainage_picker.set_item_text(0,say("Проверка","Review"));drainage_picker.set_item_text(1,say("Запрет","Block"))
-	for i in 3:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги"][i],["Terrain","Sites","Corridors"][i]))
+	for i in 4:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект"][i],["Terrain","Sites","Corridors","Design"][i]))
+	var menu:=author_menu.get_popup()
+	for i in 7:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration"][i]))
+	privacy.title=say("Локальный проектный экспорт","Local design export")
+	privacy.get_ok_button().text=say("Экспорт локально","Export locally")
 	notice.text=say("Кандидаты, не утверждённые поселения и дороги. Экспорт локальный; пресет и координаты могут быть конфиденциальными.",
 		"Candidates only, not approved roads or settlements. Local export retains preset data and coordinates; they may be sensitive.")
 	advanced_dialog.title=say("Все параметры пресета JSON","All preset parameters JSON")
@@ -167,7 +187,7 @@ func _language():
 
 func _exports():
 	var disabled:bool=dirty or result.is_empty()
-	save_button.disabled=disabled;export_button.disabled=disabled;validate_button.disabled=disabled
+	save_button.disabled=disabled;export_button.disabled=disabled;validate_button.disabled=disabled;_author_controls()
 
 func _form_changed(index:int):
 	if filling:return
@@ -176,7 +196,7 @@ func _form_changed(index:int):
 
 func _mark_dirty(_value:Variant=null):
 	if filling:return
-	dirty=true;result={};preview.texture=null;details.text="";_refresh_markers()
+	dirty=true;result={};preview.texture=null;details.text="";_drop_author();_refresh_markers()
 	banner.text=say("Параметры изменены","Parameters changed")
 	status.text=say("Создай мир заново. Старый результат не экспортируется.","Regenerate. Old results cannot be exported.")
 	_exports()
@@ -205,7 +225,7 @@ func current_spec()->Dictionary:
 	return doc
 
 func _fail(message:String):
-	dirty=true;result={};preview.texture=null;details.text="";_refresh_markers()
+	dirty=true;result={};preview.texture=null;details.text="";_drop_author();_refresh_markers()
 	banner.text=say("ОШИБКА / HOLD","ERROR / HOLD")
 	status.text=say("Не создано. Исправь параметры и повтори: ","Not generated. Correct the source and retry: ")+message
 	_exports()
@@ -213,7 +233,7 @@ func _fail(message:String):
 func apply_source(spec:Variant)->bool:
 	var built:=W.generate(spec)
 	if not built.ok:_fail(str(built.error));return false
-	source=built.preset;result=built;dirty=false;populate(source);_render();_exports()
+	_drop_author();source=built.preset;result=built;dirty=false;populate(source);_render();_exports()
 	return not dirty
 
 func load_preset(path:String)->bool:
@@ -238,7 +258,7 @@ func _stage_changed(_unused:int):
 	_render()
 
 func stage_key()->String:
-	return ["terrain","sites","corridors"][maxi(0,stage_picker.selected)]
+	return ["terrain","sites","corridors","design"][maxi(0,stage_picker.selected)]
 
 func status_name(code:String)->String:
 	if not ru:return code
@@ -266,12 +286,34 @@ func _render():
 	status.text=say("Кандидатный граф: %d компоненты; %d пар общих узлов без перекрёстка. Пресет: %s.",
 		"Candidate graph: %d components; %d shared-sample pairs without a junction. Preset: %s.")%[c.candidate_component_count,c.undeclared_contact_pairs,source.id]
 	var raster:=Image.new();var stage:=stage_key()
-	if raster.load_svg_from_string(W.svg(result,stage),1.0)!=OK:_fail(say("Не удалось создать карту.","Map render failed."));return
+	notice.text=say("Кандидаты, не утверждённые поселения и дороги. Экспорт локальный; пресет и координаты могут быть конфиденциальными.",
+		"Candidates only, not approved roads or settlements. Local export retains preset data and coordinates; they may be sensitive.")
+	if stage=="design":
+		if author_ready():
+			var actual:Dictionary=author_result.value;var project:Dictionary=author_result.report.project_report;var region:Dictionary=project.region
+			var buildings:=0;var planned:=0;var unmet:=0
+			for site in project.sites:
+				buildings+=int(site.planned_building_total)
+				if site.layout_status=="planned":planned+=1
+			for site in region.sites:
+				for resource in region.resource_order:unmet+=int(site.ledger[resource].unmet)
+			banner.text=say("Проект: %d площадок | %d включено | %d отключено | %s","Design: %d sites | %d enabled | %d disabled | %s")%[actual.approved_sites,actual.enabled_routes,actual.disabled_routes,actual.atlas_status]
+			banner.add_theme_color_override("font_color",Color("#f2a66d") if actual.atlas_status=="HOLD" else Color("#d7e8b7"))
+			status.text=say("Планы %d/%d | зданий %d | дефицит %d г | остаток %d г.","Plans %d/%d | buildings %d | unmet %d g | remaining %d g.")%[planned,project.sites.size(),buildings,unmet,region.mass_balance_g.remaining_g]
+			notice.text=say("Проектная декларация, не физические права. Экспорт хранит полные данные автора и копию проектного атласа.",
+				"Author design only, not physical rights. Local export retains full author data and a copy of the declared atlas.")
+		else:
+			banner.text=say("HOLD — нет принятой декларации","HOLD — no accepted declaration")
+			banner.add_theme_color_override("font_color",Color("#f2a66d"))
+			status.text=say("Выбери декларацию в меню «Проект». Кандидаты сохранены.","Choose a declaration under Design. Candidates unchanged.")
+	if raster.load_svg_from_string(W.svg(result,"corridors" if stage=="design" else stage),1.0)!=OK:_fail(say("Не удалось создать карту.","Map render failed."));return
 	var w:int=t.parameters.width;var h:int=t.parameters.height;var scale:=minf(790.0/float(w),510.0/float(h))
 	var crop:=Rect2i(16,72,ceili(float(w)*scale)+24,ceili(float(h)*scale)+24)
 	preview.texture=ImageTexture.create_from_image(raster.get_region(crop));_refresh_markers()
 	var lines:=PackedStringArray([])
-	if stage=="terrain":
+	if stage=="design":
+		lines.append_array(PackedStringArray(_author_details()))
+	elif stage=="terrain":
 		lines.append(say("Суша: %d | море: %d | массивы суши: %d","Land: %d | sea: %d | land masses: %d")%[t.summary.land_samples,t.summary.sea_samples,t.summary.land_components_cardinal])
 		lines.append(say("Высота: %d..%d м; полный сток: %d сегментов, не объём воды.","Height: %d..%d m; full drainage: %d segments, not water volume.")%[t.summary.minimum_height_m,t.summary.maximum_height_m,t.summary.river_edge_count])
 		lines.append(say("Порог показа стока применяется только к площадкам и дорогам.","Drainage display threshold applies only to sites and corridors."))
@@ -289,25 +331,25 @@ func _render():
 func marker_rows()->Array:
 	var rows:Array=[]
 	if dirty or result.is_empty() or preview.texture==null or stage_key()=="terrain":return rows
-	var t:Dictionary=result.terrain
-	var w:int=t.parameters.width;var h:int=t.parameters.height
-	var scale:float=minf(790.0/float(w),510.0/float(h))
-	var texture_size:Vector2=preview.texture.get_size()
-	if texture_size.x<=0 or texture_size.y<=0:return rows
-	var factor:float=minf(preview.size.x/texture_size.x,preview.size.y/texture_size.y)
-	var offset:Vector2=(preview.size-texture_size*factor)*0.5
+	var approved:Dictionary={}
+	if author_ready() and stage_key()=="design":
+		for row in author_result.value.site_approvals:approved[row.candidate_site_id]=true
 	for i in result.siting.sites.size():
 		var row:Dictionary=result.siting.sites[i]
 		if row.sample_xz==null:continue
-		var q:=Vector2(28+(float(row.sample_xz[0])+0.5)*scale-16,84+(float(row.sample_xz[1])+0.5)*scale-72)
 		var color:Color=Color("#f4d17d") if row.status=="GENERATED_CANDIDATE" else (Color("#83d8b6") if row.status=="LOCKED_CANDIDATE" else Color("#e58976"))
-		rows.append({"number":i+1,"site_id":row.site_id,"center":offset+q*factor,"color":color})
+		rows.append({"number":i+1,"site_id":row.site_id,"center":sample_center(row.sample_xz),"color":color,"author_approved":approved.has(row.site_id)})
 	return rows
 
 func _draw_markers():
 	var font:Font=marker_overlay.get_theme_default_font()
+	for route in author_path_rows():
+		var points:PackedVector2Array=route.points
+		marker_overlay.draw_polyline(points,Color("#1c3029"),5.0,true)
+		marker_overlay.draw_polyline(points,Color("#44dabb") if route.state=="DECLARED_DESIGN" else Color("#a5a5a0"),2.7,true)
 	for marker in marker_rows():
 		var center:Vector2=marker.center
+		if marker.author_approved:marker_overlay.draw_circle(center,12.5,Color("#44dabb"))
 		marker_overlay.draw_circle(center,10.5,Color("#23312b"))
 		marker_overlay.draw_circle(center,9.0,marker.color)
 		var label:String=str(marker.number)
@@ -323,31 +365,150 @@ func marker_number(site_id:String)->int:
 		if result.siting.sites[i].site_id==site_id:return i+1
 	return 0
 
+
+func author_ready()->bool:
+	return not dirty and not result.is_empty() and not author_result.is_empty()
+
+func _author_controls():
+	if not is_instance_valid(author_menu):return
+	var menu:=author_menu.get_popup()
+	var no_world:bool=dirty or result.is_empty()
+	menu.set_item_disabled(0,no_world);menu.set_item_disabled(1,no_world)
+	menu.set_item_disabled(4,not author_ready());menu.set_item_disabled(5,not author_ready())
+	menu.set_item_disabled(6,author_doc.is_empty() and author_error.is_empty())
+
+func _drop_author():
+	author_doc={};author_result={};author_error="";author_label="";author_demo=false;confirmed_author_sha=""
+	_author_controls()
+
+func _clear_author():
+	_drop_author();_render()
+	status.text=say("Декларация снята. Карта кандидатов не изменена.","Declaration cleared. Candidate map unchanged.")
+
+func _author_selected(id:int):
+	match id:
+		0:_choose("author_template")
+		1:_choose("author_load")
+		2:_author_demo(false)
+		3:_author_demo(true)
+		4:_request_author_export()
+		5:_choose("author_validate")
+		6:_clear_author()
+
+func _author_demo(closed:bool):
+	if not load_preset(ISLANDS):return
+	load_author(DEMO_CLOSED if closed else DEMO_OPEN,true)
+
+func load_author(path:String,is_demo:bool=false)->bool:
+	if dirty or result.is_empty():return false
+	_drop_author()
+	var read:=F.read_json(path)
+	if not read.ok:
+		author_error=str(read.error);stage_picker.select(3);_render();_author_controls();return false
+	var audited:=D.adopt(source,read.value)
+	if not audited.ok:
+		author_error=str(audited.error);stage_picker.select(3);_render();_author_controls();return false
+	author_doc=read.value;author_result=audited
+	author_demo=is_demo;author_label=path.get_file()
+	stage_picker.select(3);_render();_author_controls()
+	return true
+
+func _request_author_export():
+	if not author_ready():return
+	confirmed_author_sha=""
+	privacy.dialog_text=say("Локальная папка включает полную декларацию автора, координаты, запасы, производственные цели и копию проектного атласа в отчёте. Не публикуй приватные данные. Продолжить локальный экспорт?",
+		"The local folder includes the complete author declaration, coordinates, stocks, production targets and a copy of the declared atlas in its report. Do not share private data. Export locally?")
+	privacy.popup_centered(Vector2i(590,240))
+
+func _confirm_author_export():
+	if author_ready():
+		confirmed_author_sha=str(author_result.value.author_document_sha256)
+		_choose("author_export")
+
+func _author_details()->Array:
+	var lines:Array=[]
+	if not author_ready():
+		lines.append(say("Карта кандидатов не изменена; утверждённого проекта нет.","Candidate map unchanged; no author-approved design loaded."))
+		if not author_error.is_empty():lines.append(say("HOLD: декларация отклонена: ","HOLD: declaration refused: ")+author_error)
+		else:lines.append(say("Открой декларацию автора или сохрани пустой шаблон в меню «Проект».","Open an author declaration or save an empty template under Design."))
+		return lines
+	var actual:Dictionary=author_result.value;var project:Dictionary=author_result.report.project_report;var region:Dictionary=project.region
+	lines.append(say("Бирюзовая рамка: утверждённая площадка; бирюзовый путь: включён; серый: отключён; остальное кандидаты.",
+		"Teal ring: author-design site; teal route: enabled; gray: disabled; other markers remain candidates."))
+	lines.append(say("Декларация: %s | %s | проектный расчёт, не физические права.","Declaration: %s | %s | design calculation, not physical rights.")%[say("Нейтральный пример","Neutral example") if author_demo else author_label,actual.atlas_status])
+	for row in actual.route_approvals:
+		var bound:Dictionary=D.lookup(region.routes,"id")[row.route_id]
+		lines.append(say("%s: %s | %d/%d г | условная стоимость %d","%s: %s | %d/%d g | abstract cost %d")%[row.route_id,row.source_state,bound.used,row.capacity.value,row.travel_cost.value])
+		lines.append(say("Источник мощности: ","Capacity source: ")+row.capacity.source_ref)
+	for site in region.sites:
+		for resource in region.resource_order:
+			var unmet:int=site.ledger[resource].unmet
+			if unmet>0:lines.append(say("HOLD: %s / %s — дефицит %d г","HOLD: %s / %s — unmet %d g")%[site.id,resource,unmet])
+	for site in project.sites:lines.append(say("%s: планируемых зданий %d | %s","%s: planned buildings %d | %s")%[site.id,site.planned_building_total,site.layout_status])
+	return lines
+
+func sample_center(sample:Array)->Vector2:
+	var t:Dictionary=result.terrain
+	var w:int=t.parameters.width;var h:int=t.parameters.height
+	var scale:float=minf(790.0/float(w),510.0/float(h))
+	var texture_size:Vector2=preview.texture.get_size()
+	var factor:float=minf(preview.size.x/texture_size.x,preview.size.y/texture_size.y)
+	var offset:Vector2=(preview.size-texture_size*factor)*0.5
+	var q:=Vector2(28+(float(sample[0])+0.5)*scale-16,84+(float(sample[1])+0.5)*scale-72)
+	return offset+q*factor
+
+func author_path_rows()->Array:
+	var paths:Array=[]
+	if not author_ready() or stage_key()!="design" or preview.texture==null:return paths
+	var candidates:=D.lookup(result.corridors.routes,"route_id")
+	for row in author_result.value.route_approvals:
+		var candidate:Dictionary=candidates[row.candidate_route_id]
+		var points:=PackedVector2Array([])
+		for sample in candidate.path_samples_xz:points.append(sample_center(sample))
+		paths.append({"candidate_route_id":row.candidate_route_id,"route_id":row.route_id,"state":row.source_state,"points":points})
+	return paths
+
 func _choose(kind:String):
 	if kind!="load" and (dirty or result.is_empty()):return
+	if kind in ["author_export","author_validate"] and not author_ready():return
+	if kind=="author_export" and confirmed_author_sha!=str(author_result.value.author_document_sha256):return
 	action=kind;dialog.clear_filters()
-	if kind=="load":
+	if kind in ["load","author_load"]:
 		dialog.file_mode=FileDialog.FILE_MODE_OPEN_FILE;dialog.add_filter("*.json","World studio preset")
-		dialog.title=say("Открыть пресет","Open preset")
-	elif kind=="preset":
+		dialog.title=say("Открыть декларацию","Open author declaration") if kind=="author_load" else say("Открыть пресет","Open preset")
+	elif kind in ["preset","author_template"]:
 		dialog.file_mode=FileDialog.FILE_MODE_SAVE_FILE;dialog.add_filter("*.json","World studio preset");dialog.current_file=source.id+".json"
-		dialog.title=say("Новый JSON пресет","New JSON preset")
-	elif kind=="export":
+		dialog.title=say("Новый шаблон декларации","New approval template") if kind=="author_template" else say("Новый JSON пресет","New JSON preset")
+		if kind=="author_template":dialog.current_file=source.id+"-approval.json"
+	elif kind in ["export","author_export"]:
 		dialog.file_mode=FileDialog.FILE_MODE_SAVE_FILE;dialog.current_file=source.id+"-world"
-		dialog.title=say("Имя новой папки экспорта","Name of new export folder")
+		dialog.title=say("Имя новой папки проекта","Name of new design folder") if kind=="author_export" else say("Имя новой папки экспорта","Name of new export folder")
+		if kind=="author_export":dialog.current_file=str(author_doc.id)+"-design"
 	else:
 		dialog.file_mode=FileDialog.FILE_MODE_OPEN_DIR;dialog.title=say("Папка экспорта для проверки","Export folder to validate")
 	dialog.popup_centered_ratio(0.78)
 
-func _cancel():action=""
+func _cancel():
+	action="";confirmed_author_sha=""
 
 func _file_selected(path:String):
 	var kind:String=action;action=""
 	if kind=="load":load_preset(path);return
+	if kind=="author_load":load_author(path);return
+	if kind in ["author_export","author_validate"] and not author_ready():return
+	if kind=="author_export":
+		var confirmed:bool=confirmed_author_sha==str(author_result.value.author_document_sha256)
+		confirmed_author_sha=""
+		if not confirmed:return
 	if dirty or result.is_empty():return
 	var answer:Dictionary={}
 	match kind:
 		"preset":answer=W.write_preset(path,source)
+		"author_template":
+			var template:=D.template(source)
+			answer=T.write_new(path,"json",T.json_text(template.value)) if template.ok else template
+		"author_export":answer=D.export_folder(source,author_doc,path)
+		"author_validate":answer=D.validate_folder(source,author_doc,path)
 		"export":answer=W.export_folder(source,path)
 		"validate":answer=W.validate_folder(source,path)
 		_:return

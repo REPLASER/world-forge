@@ -1,14 +1,37 @@
-# World Forge · settlement workbench
-**Version 0.13 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
+# World Forge · procedural world design studio
+**Version 0.22 (development preview). MIT licensed.** [Русская версия](README.ru.md)
 
-Generate small, replayable, editable-by-data settlement plans in Godot. This is a layout tool with neutral 3D blockout export: it does not build a continent, simulate residents, generate finished art or claim that a grid plan is a physically playable scene. The demo uses five synthetic kits, colored cells and no downloaded assets.
+World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
+
+**What works now**
+- Seeded continent/archipelago heightfields, schematic biomes and drainage, protected authored height locks, and exportable OBJ geometry.
+- Terrain-constrained settlement pads and corridor candidates, immutable authored site locks, explicit HOLD cases and an editable World Studio with numbered map previews.
+- Author-selected site/route designs bound to configurable genre profiles, recipes, stocks, demand and shared route capacity. Deficits remain visible when a site or route is unavailable; planned infrastructure does not vanish.
+- Existing-layout metric/road/reserve/provenance audits, local settlement workbench with editable kits and reserve brush, exact replay, portable JSON/CSV/OBJ and standard Godot blockout scenes.
+
+This is a **design-time tool**, not a finished playable continent, realistic climate/hydrology simulator, resident AI, navigation/physical right validator or finished art generator. It runs locally without accounts, downloaded assets or external inference. The bundled examples are neutral synthetic data.
 
 ## Install locally
 Use [Godot 4.8](https://godotengine.org/download/archive/) (the standard build; .NET is not required). Extract the folder to a writable location. In Godot Project Manager choose Import, select `project.godot`, open the project, and press **F5**. No editor plugins, accounts or asset downloads are needed. Command-line alternative from the same folder: `godot --path .`.
 
 Verified on Windows with Godot 4.8 stable / Compatibility rendering. The project uses standard cross-platform Godot APIs, but Linux, macOS, mobile and web export have not been tested. This is source, not an installer or bundled executable.
 
-## Use it
+
+## Quick start: World Studio
+
+1. Start the project and click **World studio**. Select Continent or Islands, adjust the seed and geography parameters, or open **All parameters JSON** for complete role/road constraints. Generate, and switch between Terrain, Sites and Corridors.
+2. Under **Design**, select **Demo: islands, enabled** (or disabled) to see a real author-supplied neutral declaration and modeled deficit. The teal markers/route are design declarations, not physically verified roads. No automatic approval is made in your own world.
+3. For your project, generate a complete candidate map, save an empty approval template, fill the explicit profile/scenario/site/route fields described in [FORMAT.md](FORMAT.md), and open your author declaration. Source hashes, role fit, path state and local pad extent are checked. Invalid declarations cannot export or replace the candidate map.
+4. Export the candidate world or the accepted design to a **new local folder** and use Validate folder. The design bundle contains local site plans, neutral JSON/CSV and reproducible provenance; export any local plan to a standard Godot TSCN via the existing scene command. The design report includes author data: keep private inputs private.
+
+CLI example:
+```
+godot --headless --path . --script res://cli.gd -- world-build res://examples/world.islands.json generated-islands
+godot --headless --path . --script res://cli.gd -- world-adopt res://examples/world.islands.json res://examples/adoption.islands.json adopted-islands
+godot --headless --path . --script res://cli.gd -- validate-adoption res://examples/world.islands.json res://examples/adoption.islands.json adopted-islands
+```
+
+## Settlement workbench (local layout workflow)
 1. Run the project as above. The default Functional Brief example shows exact role quotas and verified street links. Use Other example to browse the two neutral plans and the same settlement generated without functional constraints.
 2. For the traditional placement demo, choose the woodlot example (seed **42**, 28 × 18, target **25**, reserved woodlot). Press **EN** for English. Gold marks show the public door of each building. Click a building for kit, rotation, variant and door position.
 3. Change the site size/count and choose **Rebuild plan**. **Next seed** produces a different street layout. In free layout, if fewer kits fit, the workbench shows the actual count instead of inserting blocked buildings. Functional briefs instead reject incomplete results.
@@ -168,7 +191,7 @@ godot --headless --path . --script res://cli.gd -- atlas-site res://examples/atl
 ```
 The selected scene is local; exact author-supplied XZ origin and cell scale are in the atlas report's site_exports manifest. It is not silently positioned in a full continent or a final game scene. The bridge reuses the actual existing project solver: v2 remains at 2-3 sites and at most three regional routes; opt-in v3 below supports larger explicit graphs. It is not a new macro simulator.
 Explicit local projected XZ/metres is required for planning. A standard RFC 7946 GeoJSON is longitude/latitude in degrees (see https://www.rfc-editor.org/rfc/rfc7946.html#section-4). Try the separate examples/atlas.geojson: it reports CRS HOLD and a schematic inventory; **no coordinate conversion, metric distance or project activation**. Supply a deliberately projected local game-world source with an explicit frame and mappings; the tool does not guess scale. Missing/candidate/mismatched IDs, endpoints, state, capacity, period, or abstract travel cost block the mapped project rather than alter declared data. Original source bytes are distinct from decoded geometry and included in the atlas JSON report. **Do not share reports of private sources.** Local outputs only; no actual service/rights or terrain generation is implied.
-Planned roadmap (not shipped): terrain-constrained road candidates, explicit profile/atlas integration, wider author locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
+Historical 0.13 roadmap: terrain-constrained candidates and explicit profile/atlas integration were implemented in 0.17–0.22 below. Wider author locks, richer geography and multi-scale production remain future work; earlier workflows remain available.
 
 
 ## Larger regional networks (0.14)
@@ -205,7 +228,7 @@ godot --headless --path . --script res://cli.gd -- project-site survival-report.
 godot --headless --path . --script res://cli.gd -- scene station.json 2.0 station.tscn
 ```
 
-Edit target amounts and kit capacities in the source data, then compile to a new local JSON and solve. For an atlas, bind actual authored source points and routes as before; the profile itself creates no world coordinates. See FORMAT.md for the strict schema and current common-unit limits. No new GUI in this milestone.
+Edit target amounts and kit capacities in the source data, then compile to a new local JSON and solve. For an atlas, bind actual authored source points and routes as before; the profile itself creates no world coordinates. See FORMAT.md for the strict schema and current common-unit limits. This milestone was initially CLI-first; see World Studio and Author Design below.
 
 
 ## Portable world data bundle (0.16)
@@ -222,7 +245,7 @@ godot --headless --path . --script res://cli.gd -- scene valley-bundle/site_bake
 
 Use a **new folder** in an existing parent. Manifest lists `world.json` with author frame/features, declared graph, actual modeled balances and site status, `placements.csv` with local anchor/design door marker and derived world XZ, and ordinary `site_<id>.json` plans. The neutral five-site proof includes 42 placement rows. Global marker coordinates are author-provided origin + local offset; never physical doorway proof or terrain elevation. Overlapping rectangular extents or out-of-frame positions leave world coordinates blank and retain the local plan; a blocked layout retains explicit site status instead of an invented scene. No CRS conversion or world Y is supplied.
 
-The standalone Python consumer needs no Godot; it checks file hashes and the portable geometry/marker arithmetic. Existing Godot blockout path uses the bundled plan; other engine plugins, whole-world terrain and finished graphics are not claimed. See FORMAT.md. No new GUI.
+The standalone Python consumer needs no Godot; it checks file hashes and the portable geometry/marker arithmetic. Existing Godot blockout path uses the bundled plan; other engine plugins, whole-world terrain and finished graphics are not claimed. See FORMAT.md. This historical milestone was CLI-first; see later Studio workflow.
 
 Atlas replay uses exact original source evidence. For file-backed reports, an engine JSON decoder's differing representable derived value is accepted only when the supplied parsed data matches those file bytes and the actual entire report file exactly equals freshly regenerated canonical bytes; there is no numeric tolerance.
 
@@ -241,7 +264,7 @@ godot --headless --path . --script res://cli.gd -- terrain-generate res://exampl
 godot --headless --path . --script res://cli.gd -- terrain-preview res://examples/terrain.islands.json islands.svg
 ```
 
-Example maps 96×64 samples (250m spacing) intentionally contrast one large connected cooler continent and a warmer archipelago generated from five bias centers. The actual number of separated land masses is measured, not injected. Explicit height locks stay exact when seed changes; hydrology and biomes update from the new terrain. SVG depicts colored actual samples, coastline, derived drainage and locks; the neutral OBJ is only a sampled elevation mesh (no water surface, trees, buildings, road generation or finished terrain materials). Independent standard-library consumer verifies geometry and drainage consistency. See FORMAT.md for editable fields and bounds. No new GUI.
+Example maps 96×64 samples (250m spacing) intentionally contrast one large connected cooler continent and a warmer archipelago generated from five bias centers. The actual number of separated land masses is measured, not injected. Explicit height locks stay exact when seed changes; hydrology and biomes update from the new terrain. SVG depicts colored actual samples, coastline, derived drainage and locks; the neutral OBJ is only a sampled elevation mesh (no water surface, trees, buildings, road generation or finished terrain materials). Independent standard-library consumer verifies geometry and drainage consistency. See FORMAT.md for editable fields and bounds. This historical milestone was CLI-first; see later Studio workflow.
 
 Godot precision note: for exact large-world sample coordinates enable **Force Disable Mesh Compression** in OBJ Import settings and reimport ([official ResourceImporterOBJ reference](https://docs.godotengine.org/en/stable/classes/class_resourceimporterobj.html#class-resourceimporterobj-property-force-disable-mesh-compression)). Default compressed import in our 23.75×15.75 km example retained topology but introduced sub-metre vertex quantization; configured uncompressed import preserved every original integer-metre position and face exactly. The neutral OBJ itself was unchanged.
 
@@ -275,7 +298,7 @@ godot --headless --path . --script res://cli.gd -- atlas corridor-atlas.json cor
 ```
 
 
-The continent example finds four sample-level geometry candidates and one held 20 km path with four drainage-contact samples. The mill remains disconnected in the candidate graph. In the islands example, only one requested route is a geometry candidate, one is disconnected and two have unavailable endpoint slots. No route is invented across sea. Explicit requested pairs only; shared samples between paths are marked HOLD, not automatically connected intersections. The report and SVG are reproducible; the scaffold contains actual generated points and available/held path LineStrings, no invented road bindings or project. Inspect and author the next profile/stock/transport decisions separately. This is not physical route clearance or a construction/navmesh simulation. New local files only, no GUI yet. See FORMAT.md.
+The continent example finds four sample-level geometry candidates and one held 20 km path with four drainage-contact samples. The mill remains disconnected in the candidate graph. In the islands example, only one requested route is a geometry candidate, one is disconnected and two have unavailable endpoint slots. No route is invented across sea. Explicit requested pairs only; shared samples between paths are marked HOLD, not automatically connected intersections. The report and SVG are reproducible; the scaffold contains actual generated points and available/held path LineStrings, no invented road bindings or project. Inspect and author the next profile/stock/transport decisions separately. This is not physical route clearance or a construction/navmesh simulation. New local files only; the 0.20 Studio adds GUI access. See FORMAT.md.
 
 
 ## World Studio: authoring workspace (0.20)
@@ -309,4 +332,11 @@ godot --headless --path . --script res://cli.gd -- scene adopted-island/bundle/s
 
 The template contains source digests, null profile/scenario and empty approval lists: it is not an approval. Copy and explicitly fill the required fields, using the Studio export's site and corridor IDs. The neutral island declaration accepts three suitable pads and the one dry source-to-station sample path. Held, absent, drainage-contact and unavailable paths cannot be adopted. No new economic edge is inferred; the camp's missing route remains absent. In the illustrative period, author-supplied 60 g raw stock and 10 g media yield two batches, 40 g filtered output and 10 g spent media; the disconnected camp has 60 g unmet demand. An explicit disabled-supply example keeps the path geometry and plans but makes no transfer or output. These tiny gram values demonstrate design accounting only, not real survival kinetics or water treatment.
 
-All accepted local layout extents must fit their candidate sample pad (origin policy explicitly selected, integer millimetre scale). Selected corridor paths sharing a nonendpoint sample with another selected route are refused pending an authored topology/capacity model. New declared atlas source preserves lineage; no original candidate geometry or source is modified. New folder contains complete declaration, candidate/declared atlases, strict atlas report, approval report, and validated portable bundle including actual site plans, JSON/CSV. The atlas report includes exact declared-source bytes and author data; **keep private inputs private**. No physical right, route construction, automatic authority or economic quantity is inferred. See FORMAT.md. The new author declaration workflow is CLI-based; the Studio remains available for generating/reviewing candidates.
+All accepted local layout extents must fit their candidate sample pad (origin policy explicitly selected, integer millimetre scale). Selected corridor paths sharing a nonendpoint sample with another selected route are refused pending an authored topology/capacity model. New declared atlas source preserves lineage; no original candidate geometry or source is modified. New folder contains complete declaration, candidate/declared atlases, strict atlas report, approval report, and validated portable bundle including actual site plans, JSON/CSV. The atlas report includes exact declared-source bytes and author data; **keep private inputs private**. No physical right, route construction, automatic authority or economic quantity is inferred. See FORMAT.md. This 0.21 workflow was initially CLI-based; version 0.22 adds a native user-facing design menu below.
+
+
+## Author design in World Studio (0.22)
+
+The **Design** menu now exposes the existing strict 0.21 author workflow: save a new empty digest-pinned approval template, open an explicit local declaration, load the neutral enabled/disabled island examples, export the valid design to a new folder, validate an export or clear the declaration. The Design view shows the unchanged candidate terrain map under the author's selected sample positions, teal rings/paths for design declarations and gray for disabled paths, plus actual model counts, demand shortfall and route usage. Unbound/HOLD candidates remain visible.
+
+The complete author data remains explicit JSON; there is no automatic stock, capacity or route approval and no profile form that invents defaults. A structurally valid design with modeled unmet demand remains HOLD but can be exported truthfully. Any world parameter or preset change, or rejected declaration, immediately invalidates the author data and export actions; the original candidate map isn't altered. An explicit local privacy confirmation is required before the author-design export dialog. GUI outputs use the unchanged core and are exactly the file-based declaration workflow described above.
