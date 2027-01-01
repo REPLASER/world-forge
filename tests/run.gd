@@ -9,6 +9,7 @@ const G=preload("res://core/profile.gd")
 const B=preload("res://core/bundle.gd")
 const T=preload("res://core/terrain.gd")
 const Q=preload("res://core/siting.gd")
+const C=preload("res://core/corridor.gd")
 var checks:=0
 var failures:=0
 
@@ -120,6 +121,7 @@ func _initialize():
 	verify_world_bundle()
 	verify_terrain_generator()
 	verify_candidate_sites()
+	verify_corridor_routes()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -1431,3 +1433,90 @@ func verify_candidate_sites():
 	expect(not Q.generate(small_params,small.value,invalid).ok,"out-of-grid author lock refused without clamping")
 	var terrain_fake:Dictionary=small.value.duplicate(true);terrain_fake.height_m[0]+=1
 	expect(not Q.generate(small_params,terrain_fake,invalid).ok,"noncanonical terrain rejected before siting")
+
+
+func corridor_row(rows:Array,id:String)->Dictionary:
+	for row in rows:
+		if row.route_id==id:return row
+	return {}
+
+func verify_corridor_routes():
+	var tp:=F.read_json("res://examples/terrain.continent.json");var ip:=F.read_json("res://examples/terrain.islands.json")
+	var sp:=F.read_json("res://examples/siting.continent.json");var isp:=F.read_json("res://examples/siting.islands.json")
+	var cp:=F.read_json("res://examples/corridor.continent.json");var icp:=F.read_json("res://examples/corridor.islands.json")
+	expect(tp.ok and ip.ok and sp.ok and isp.ok and cp.ok and icp.ok,"explicit two terrain corridor fixtures")
+	if not (tp.ok and ip.ok and sp.ok and isp.ok and cp.ok and icp.ok):return
+	var ct:=T.generate(tp.value);var it:=T.generate(ip.value)
+	var cs:=Q.generate(tp.value,ct.value,sp.value);var iss:=Q.generate(ip.value,it.value,isp.value)
+	var ar:=C.generate(tp.value,ct.value,sp.value,cs.value,cp.value)
+	var br:=C.generate(ip.value,it.value,isp.value,iss.value,icp.value)
+	expect(ar.ok and br.ok,"actual terrain and exact candidate report corridor analysis")
+	if not ar.ok or not br.ok:return
+	var a:Dictionary=ar.value;var b:Dictionary=br.value
+	expect(a.summary.geometric_candidates==4 and a.summary.held_routes==1 and a.summary.candidate_component_count==2 and a.summary.undeclared_contact_pairs==7 and a.summary.status=="HOLD","continental route graph cannot pretend held connection to mill or inferred junction")
+	expect(b.summary.geometric_candidates==1 and b.summary.held_routes==3 and b.summary.candidate_component_count==2 and b.summary.unmet_site_slots==2 and b.summary.status=="HOLD","islands cannot invent water route or missing endpoints")
+	var mill:=corridor_row(a.routes,"grain_mill");var station:=corridor_row(b.routes,"spring_station")
+	expect(mill.status=="HOLD_DRAINAGE_CONTACT" and mill.path_samples_xz.size()==81 and mill.drainage_contact_samples_xz.size()==4 and mill.horizontal_length_m==20000 and mill.abstract_cost==199 and mill.max_grade_permille==296,"review-only drainage path has independent known route length and samples")
+	expect(station.status=="GEOMETRIC_CANDIDATE" and station.path_samples_xz.size()==15 and station.horizontal_length_m==3500 and station.abstract_cost==56 and station.drainage_contact_samples_xz.is_empty(),"dry island pair candidate")
+	expect(corridor_row(b.routes,"station_camp").status=="HOLD_NO_PATH" and corridor_row(b.routes,"station_camp").path_samples_xz.is_empty() and corridor_row(b.routes,"held_spring").status=="HOLD_ENDPOINT_UNAVAILABLE" and corridor_row(b.routes,"missing_camp").status=="HOLD_ENDPOINT_UNAVAILABLE","no false cross-water or missing-slot geometry")
+	var blocked:Dictionary=cp.value.duplicate(true);blocked.drainage_mode="BLOCK"
+	var blocked_result:=C.generate(tp.value,ct.value,sp.value,cs.value,blocked)
+	expect(blocked_result.ok and corridor_row(blocked_result.value.routes,"grain_mill").status=="HOLD_NO_PATH" and corridor_row(blocked_result.value.routes,"grain_mill").path_samples_xz.is_empty(),"strict drainage policy yields no held crossing geometry")
+	expect(blocked_result.ok and corridor_row(blocked_result.value.routes,"fields_crossing")==corridor_row(a.routes,"fields_crossing"),"dry candidates invariant under stricter drainage contact rule")
+	var all_geometry:=true
+	for item in [ar,br]:
+		var terrain:Dictionary=item.terrain;var sites:Dictionary=item.siting;var w:int=terrain.parameters.width
+		var river:Dictionary={}
+		for edge in terrain.river_edges:river[int(edge[0])]=true;river[int(edge[1])]=true
+		for row in item.value.routes:
+			if row.path_samples_xz.is_empty():continue
+			var start:=candidate_site(sites.sites,row.from_site_id);var finish:=candidate_site(sites.sites,row.to_site_id)
+			var pads:=C.pad_mask(sites.sites,row.from_site_id,row.to_site_id,w,terrain.parameters.height)
+			if row.path_samples_xz[0]!=start.sample_xz or row.path_samples_xz[-1]!=finish.sample_xz:all_geometry=false
+			var prev:Array=[];var cost:=0;var count:=0
+			for p in row.path_samples_xz:
+				var i:int=int(p[1])*w+int(p[0])
+				if pads[i]!=0 or terrain.biome_ids[i]==0:all_geometry=false
+				if river.has(i):count+=1
+				if not prev.is_empty():
+					var j:int=int(prev[1])*w+int(prev[0])
+					if absi(int(p[0])-int(prev[0]))+absi(int(p[1])-int(prev[1]))!=1 or absi(int(terrain.height_m[i])-int(terrain.height_m[j]))*1000>int(item.value.request_params.max_grade_permille)*int(terrain.parameters.cell_m):all_geometry=false
+					cost+=int(item.value.request_params.biome_costs[T.BIOMES[terrain.biome_ids[i]]])+int(item.value.request_params.biome_costs[T.BIOMES[terrain.biome_ids[j]]])
+				prev=p
+			if cost!=row.abstract_cost or count!=row.drainage_contact_samples_xz.size() or (row.path_samples_xz.size()-1)*int(terrain.parameters.cell_m)!=row.horizontal_length_m:all_geometry=false
+			if row.status=="GEOMETRIC_CANDIDATE" and count!=0:all_geometry=false
+	expect(all_geometry,"every actual corridor obeys cardinal endpoints, protected pads, land, grade and exact cost/contact accounting")
+	expect(a.scope.roads_approved==0 and a.scope.junctions_inferred==0 and not a.scope.physical_access_verified and not a.scope.transport_capacity_generated and not a.scope.terrain_edited,"no physical or economic claims")
+	expect(a.candidate_components==[["bakery_role_01","crossing_role_01","fields_role_01","market_role_01"],["mill_role_01"]],"component graph uses declared valid endpoints only")
+	var scaffold:=C.atlas_scaffold(ar.siting,a);var held_scaffold:=C.atlas_scaffold(br.siting,b)
+	expect(scaffold.project==null and scaffold.site_bindings.is_empty() and scaffold.route_bindings.is_empty() and scaffold.feature_collection.features.size()==10 and held_scaffold.feature_collection.features.size()==5,"scaffold preserves existing points and actual path geometries only")
+	var atlas:=A.analyze_source(atlas_source(scaffold))
+	expect(atlas.ok and atlas.value.project_status=="HOLD_NO_PROJECT" and atlas.value.project_report==null and atlas.value.route_bindings.is_empty(),"atlas scaffold cannot authorize regional economy")
+	var changed:Dictionary=cp.value.duplicate(true);changed.routes.append({"route_id":"duplicate","from_site_id":"mill_role_01","to_site_id":"fields_role_01"})
+	expect(not C.checked(changed,cs.value.sites).ok,"undirected duplicates refused")
+	changed=cp.value.duplicate(true);changed.routes[0].route_id="fields_role_01"
+	expect(not C.checked(changed,cs.value.sites).ok,"route IDs cannot collide with site IDs")
+	changed=cp.value.duplicate(true);changed.routes[0].to_site_id="unknown"
+	expect(not C.checked(changed,cs.value.sites).ok,"unknown endpoint refused")
+	changed=cp.value.duplicate(true);changed.biome_costs.erase("coast")
+	expect(not C.checked(changed,cs.value.sites).ok,"missing explicit biome policy refused")
+	changed=cp.value.duplicate(true);changed.biome_costs.coast=0
+	expect(not C.checked(changed,cs.value.sites).ok,"nonpositive weights refused")
+	changed=cp.value.duplicate(true);changed.max_grade_permille=-1
+	expect(not C.checked(changed,cs.value.sites).ok,"invalid grade refused")
+	var fake:Dictionary=a.duplicate(true);fake.routes[0].path_samples_xz[1][0]+=1
+	expect(not C.audit(tp.value,ct.value,sp.value,cs.value,cp.value,fake).ok,"tampered corridor report refused")
+	var svg:String=C.svg_text(ar.terrain,ar.siting,a)
+	expect(svg.contains('stroke-dasharray="6 4"') and svg.contains("CORRIDOR CANDIDATES") and svg.contains("Displayed segments: 78") and svg.contains("no candidate path"),"preview distinguishes actual candidates and HOLD with display-only drainage")
+	# Small exact independent path checks on artificial flat grid: not a public terrain report.
+	var flat:Dictionary={"parameters":{"width":3,"height":3,"cell_m":10},"height_m":[0,0,0,0,0,0,0,0,0]}
+	var costs:=PackedInt32Array([1,1,1,1,1,1,1,1,1]);var pads:=PackedByteArray([0,0,0,0,1,0,0,0,0]);var river:=PackedByteArray([0,0,0,0,0,0,0,0,0])
+	var path:=C.shortest(flat,3,5,costs,pads,river,true,0)
+	expect(path.indices==[3,0,1,2,5] and path.cost==8,"deterministic lower-row-index tie and protected central pad detour")
+	river[1]=1
+	path=C.shortest(flat,3,5,costs,pads,river,true,0)
+	expect(path.indices==[3,6,7,8,5],"dry route avoids drainage sample")
+	flat.height_m[7]=10
+	expect(C.shortest(flat,3,5,costs,pads,river,true,0).is_empty(),"grade constraint blocks remaining route without terrain grading")
+	pads[4]=0;costs[4]=0
+	expect(C.shortest(flat,3,5,costs,pads,river,true,0).is_empty(),"explicit biome blocking cannot be silently relaxed")
