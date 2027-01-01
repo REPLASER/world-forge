@@ -1,0 +1,17 @@
+{
+  "cell_m": 250,
+  "height": 64,
+  "height_locks": [],
+  "id": "southern_archipelago",
+  "island_centers": 5,
+  "land_bias_permille": 100,
+  "landform": "ARCHIPELAGO",
+  "relief_m": 1000,
+  "river_min_catchment": 6,
+  "schema": "wf.terrain_params.v1",
+  "sea_level_m": 0,
+  "seed": 2801,
+  "warmth_permille": 800,
+  "wetness_permille": 600,
+  "width": 96
+}
