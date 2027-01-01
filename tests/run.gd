@@ -105,6 +105,7 @@ func _initialize():
 	verify_integrated_project()
 	verify_mass_region_project()
 	verify_metric_site()
+	verify_metric_precision()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -588,3 +589,27 @@ func verify_metric_site():
 	test=good.data.duplicate(true);test.buildings[0].id="source:warehouse/1"
 	altered=M.analyze(test,good.sha256)
 	expect(altered.ok and altered.value.buildings[0].id=="source:warehouse/1","qualified original IDs preserved")
+
+func verify_metric_precision():
+	var source:=M.read_source("res://examples/metric.fractional.json")
+	expect(source.ok,"fractional source bytes and SHA")
+	if not source.ok:return
+	var result:=M.analyze(source.data,source.sha256)
+	expect(result.ok and result.value.status=="HOLD" and result.value.errors==0,"fractional geometry accepted with existing role gap")
+	if not result.ok:return
+	var before:Dictionary=result.value
+	var legacy:Variant=JSON.parse_string(JSON.stringify(before,"",true,false))
+	expect(not M.audit(source.data,source.sha256,legacy).ok,"legacy default JSON precision reproduces exact replay defect")
+	var serialized:=M.report_text(before)
+	var restored:Variant=JSON.parse_string(serialized)
+	expect(M.audit(source.data,source.sha256,restored).ok,"lossless metric JSON roundtrip exactly replays")
+	expect(serialized==M.report_text(M.analyze(source.data,source.sha256).value),"metric report serialization deterministic")
+	expect(restored.buildings[0].door_xz==source.data.buildings[0].door_xz and restored.source_sha256==source.sha256,"fractional source coordinate and byte hash unchanged")
+	var changed:Dictionary=restored.duplicate(true)
+	changed.buildings[0].approach_length_m=float(changed.buildings[0].approach_length_m)+0.000000000001
+	expect(not M.audit(source.data,source.sha256,changed).ok,"tiny changed measurement is still rejected by exact equality")
+	changed=restored.duplicate(true)
+	changed.buildings[0].door_xz[0]=float(changed.buildings[0].door_xz[0])+0.000000000001
+	expect(not M.audit(source.data,source.sha256,changed).ok,"tiny changed source door remains rejected")
+	changed=restored.duplicate(true);changed.source_sha256="0".repeat(64)
+	expect(not M.audit(source.data,source.sha256,changed).ok,"wrong byte hash remains rejected")
