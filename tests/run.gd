@@ -8,6 +8,7 @@ const A=preload("res://core/atlas.gd")
 const G=preload("res://core/profile.gd")
 const B=preload("res://core/bundle.gd")
 const T=preload("res://core/terrain.gd")
+const Q=preload("res://core/siting.gd")
 var checks:=0
 var failures:=0
 
@@ -118,6 +119,7 @@ func _initialize():
 	verify_game_profiles()
 	verify_world_bundle()
 	verify_terrain_generator()
+	verify_candidate_sites()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -1358,3 +1360,74 @@ func verify_terrain_generator():
 		if line.begins_with("v "):vertices+=1
 		if line.begins_with("f "):faces+=1
 	expect(vertices==6144 and faces==11970 and mesh.contains("v 12000 650 8000"),"portable actual integer vertex grid and both triangles per cell quad, authored lock geometry")
+
+
+func candidate_site(rows:Array,id:String)->Dictionary:
+	for row in rows:
+		if row.site_id==id:return row
+	return {}
+
+func verify_candidate_sites():
+	var cp:=F.read_json("res://examples/terrain.continent.json")
+	var ip:=F.read_json("res://examples/terrain.islands.json")
+	var cs:=F.read_json("res://examples/siting.continent.json")
+	var iss:=F.read_json("res://examples/siting.islands.json")
+	expect(cp.ok and ip.ok and cs.ok and iss.ok,"two candidate terrain and role scenarios")
+	if not (cp.ok and ip.ok and cs.ok and iss.ok):return
+	var ct:=T.generate(cp.value);var it:=T.generate(ip.value)
+	expect(ct.ok and it.ok,"actual deterministic terrain basis for candidate pads")
+	if not ct.ok or not it.ok:return
+	var a:=Q.generate(cp.value,ct.value,cs.value)
+	var b:=Q.generate(ip.value,it.value,iss.value)
+	expect(a.ok and b.ok,"terrain-aware candidate selection")
+	if not a.ok or not b.ok:return
+	var ar:Dictionary=a.value;var br:Dictionary=b.value
+	expect(ar.summary.status=="CANDIDATES_ONLY" and ar.summary.requested_sites==5 and ar.summary.valid_candidates==5 and ar.summary.unmet_sites==0 and ar.summary.author_locks==1,"five explicit terrain-constrained candidate slots")
+	expect(br.summary.status=="HOLD" and br.summary.requested_sites==5 and br.summary.valid_candidates==3 and br.summary.unmet_sites==2 and br.summary.author_locks==1,"archipelago honest unsuitable lock and unplaced candidate")
+	expect(candidate_site(ar.sites,"fields_role_01").sample_xz==[68,34] and candidate_site(ar.sites,"mill_role_01").sample_xz==[21,29] and candidate_site(ar.sites,"market_role_01").sample_xz==[47,52] and candidate_site(ar.sites,"market_role_01").status=="LOCKED_CANDIDATE","independently expected ranked locations and exact valid author lock")
+	var bad_lock:Dictionary=candidate_site(br.sites,"spring_role_01")
+	var unplaced:Dictionary=candidate_site(br.sites,"camp_role_02")
+	expect(bad_lock.sample_xz==[5,5] and bad_lock.author_locked and bad_lock.status=="HOLD_AUTHORED_LOCK" and bad_lock.reasons.has("PAD_INCLUDES_SEA") and bad_lock.reasons.has("PAD_ELEVATION_UNMET"),"invalid authored point preserved without relocation or invented site")
+	expect(unplaced.sample_xz==null and unplaced.author_frame_candidate_xz_m==null and unplaced.status=="HOLD_NO_SUITABLE_SAMPLE","infeasible slot no fabricated coordinates")
+	expect(candidate_site(br.sites,"station_role_01").sample_xz==[11,43] and candidate_site(br.sites,"station_role_01").water_distance_cells==4,"explicit sea proximity in grid cells")
+	var separated:=true
+	for pair in [ar,br]:
+		for x in pair.sites.size():
+			var s:Dictionary=pair.sites[x]
+			if s.sample_xz==null or not s.reasons.is_empty():continue
+			for y in range(x+1,pair.sites.size()):
+				var other:Dictionary=pair.sites[y]
+				if other.sample_xz!=null and other.reasons.is_empty() and Q.conflicts(s,other,pair.request_params.min_spacing_cells):separated=false
+	expect(separated,"every selected candidate pad nonoverlap and global spacing")
+	expect(ar.scope.candidate_only and ar.scope.settlements_approved==0 and ar.scope.roads_generated==0 and not ar.scope.stock_generated and not ar.scope.physical_or_service_authority,"no economy roads or physical rights created")
+	var again:=Q.generate(cp.value,ct.value,cs.value)
+	expect(again.ok and normalized(again.value)==normalized(ar),"same seed and constraints reproduce exact candidate result")
+	var altered:Dictionary=cs.value.duplicate(true);altered.display_min_catchment=0
+	var differently_displayed:=Q.generate(cp.value,ct.value,altered)
+	expect(differently_displayed.ok and normalized(differently_displayed.value.sites)==normalized(ar.sites) and Q.svg_text(ct.value,differently_displayed.value)!=Q.svg_text(ct.value,ar) and ct.value.river_edges.size()==153,"display-only major channel selection does not change candidate source or positions")
+	var scaffold:=Q.atlas_scaffold(ar);var held_scaffold:=Q.atlas_scaffold(br)
+	expect(scaffold.project==null and scaffold.site_bindings.is_empty() and scaffold.route_bindings.is_empty() and scaffold.feature_collection.features.size()==5 and held_scaffold.feature_collection.features.size()==4,"candidate-only atlas scaffold, unplaced row contributes no point")
+	var source:=atlas_source(held_scaffold);var report:=A.analyze_source(source)
+	expect(report.ok and report.value.status=="HOLD" and report.value.project_status=="HOLD_NO_PROJECT" and report.value.project_report==null and report.value.route_bindings.is_empty(),"scaffold accepted for inventory without author economic activation")
+	altered=cs.value.duplicate(true);altered.locks.append({"site_id":"fields_role_01","x":47,"z":52})
+	var conflict_result:=Q.generate(cp.value,ct.value,altered)
+	expect(conflict_result.ok and candidate_site(conflict_result.value.sites,"fields_role_01").sample_xz==[47,52] and candidate_site(conflict_result.value.sites,"market_role_01").sample_xz==[47,52] and candidate_site(conflict_result.value.sites,"market_role_01").status=="HOLD_AUTHORED_LOCK" and candidate_site(conflict_result.value.sites,"fields_role_01").reasons.has("SPACING_WITH_AUTHORED_LOCK"),"overlapping authored locks retained and both held")
+	altered=iss.value.duplicate(true);altered.locks=[];altered.requests=[altered.requests[2].duplicate(true)];altered.requests[0].count=1;altered.requests[0].allowed_biomes=["snow"]
+	var impossible:=Q.generate(ip.value,it.value,altered)
+	expect(impossible.ok and impossible.value.summary.valid_candidates==0 and impossible.value.sites[0].sample_xz==null,"no eligible biome remains explicit unmet not relaxed")
+	var fake:Dictionary=ar.duplicate(true);fake.sites[0].sample_xz[0]+=1
+	expect(not Q.audit(cp.value,ct.value,cs.value,fake).ok,"tampered candidate source location refused")
+	var small_params:Dictionary=cp.value.duplicate(true);small_params.width=32;small_params.height=32;small_params.height_locks=[]
+	var small:=T.generate(small_params)
+	var invalid:Dictionary=cs.value.duplicate(true);invalid.locks=[];invalid.requests=[invalid.requests[0].duplicate(true)];invalid.requests[0].allowed_biomes=["sea"]
+	expect(not Q.generate(small_params,small.value,invalid).ok,"sea cannot be required buildable biome")
+	invalid=cs.value.duplicate(true);invalid.locks=[];invalid.requests=[invalid.requests[0].duplicate(true)];invalid.requests[0].water={"kind":"NONE","max_distance_cells":1}
+	expect(not Q.generate(small_params,small.value,invalid).ok,"NONE does not ambiguously accept proximity")
+	invalid=cs.value.duplicate(true);invalid.locks=[{"site_id":"fields_role_01","x":4,"z":4},{"site_id":"fields_role_01","x":5,"z":5}]
+	expect(not Q.generate(small_params,small.value,invalid).ok,"duplicate author site lock refused")
+	invalid=cs.value.duplicate(true);invalid.locks=[{"site_id":"unknown","x":4,"z":4}]
+	expect(not Q.generate(small_params,small.value,invalid).ok,"unknown authored site lock refused")
+	invalid=cs.value.duplicate(true);invalid.locks=[{"site_id":"fields_role_01","x":-1,"z":4}]
+	expect(not Q.generate(small_params,small.value,invalid).ok,"out-of-grid author lock refused without clamping")
+	var terrain_fake:Dictionary=small.value.duplicate(true);terrain_fake.height_m[0]+=1
+	expect(not Q.generate(small_params,terrain_fake,invalid).ok,"noncanonical terrain rejected before siting")
