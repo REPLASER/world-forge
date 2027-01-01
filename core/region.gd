@@ -12,11 +12,41 @@ static func quantities(v:Variant,resources:Array)->bool:
 		if not k is String or not resources.has(k) or not F.valid_int(v[k],0,MAX_Q):return false
 	return true
 
+# All v2 quantities are integer grams, including explicit coproduct/loss accounts.
+# A batch is bounded to MAX_Q grams total; max_batches is at most 10000.
+static func valid_mass_recipe(recipe:Variant,resources:Array,ids:Dictionary)->bool:
+	if not recipe is Dictionary or recipe.size()!=4 or not ascii_id(recipe.get("id")) or ids.has(recipe.id) or not F.valid_int(recipe.get("max_batches"),0,10000):
+		return false
+	if not quantities(recipe.get("inputs_g"),resources) or not quantities(recipe.get("outputs_g"),resources) or recipe.inputs_g.is_empty() or recipe.outputs_g.is_empty():
+		return false
+	var input_mass:=0
+	var output_mass:=0
+	var last_input:=-1
+	var first_output:=resources.size()
+	for key in recipe.inputs_g:
+		var q:int=int(recipe.inputs_g[key])
+		if q<=0:return false
+		input_mass+=q
+		last_input=maxi(last_input,resources.find(key))
+	for key in recipe.outputs_g:
+		var q:int=int(recipe.outputs_g[key])
+		if q<=0:return false
+		output_mass+=q
+		first_output=mini(first_output,resources.find(key))
+	return input_mass<=MAX_Q and input_mass==output_mass and last_input<first_output
+
 static func checked(data:Variant)->Dictionary:
-	if not data is Dictionary or data.size()!=4 or not data.get("schema") is String or data.schema!="wf.region.v1" or not data.get("resources") is Array or not data.get("settlements") is Array or not data.get("routes") is Array:
+	if not data is Dictionary or not data.get("schema") is String or not data.get("resources") is Array or not data.get("settlements") is Array or not data.get("routes") is Array:
+		return F.issue("Expected wf.region.v1 or wf.region.v2 with resources, settlements and routes.")
+	var mass:bool=data.schema=="wf.region.v2"
+	if mass:
+		if data.size()!=6 or data.get("quantity_unit")!="g" or not data.get("period") is String or data.period.is_empty() or data.period.length()>48:
+			return F.issue("Mass region requires quantity_unit=g and a named planning period.")
+	elif data.schema!="wf.region.v1" or data.size()!=4:
 		return F.issue("Expected wf.region.v1 with resources, settlements and routes.")
-	if data.resources.is_empty() or data.resources.size()>8 or data.settlements.size()<2 or data.settlements.size()>3 or data.routes.size()>3:
-		return F.issue("Region supports 1-8 ordered resources, 2-3 settlements, up to 3 routes.")
+	var resource_limit:int=16 if mass else 8
+	if data.resources.is_empty() or data.resources.size()>resource_limit or data.settlements.size()<2 or data.settlements.size()>3 or data.routes.size()>3:
+		return F.issue("Region supports 1-%d ordered resources, 2-3 settlements, up to 3 routes."%resource_limit)
 	var resources:Array=data.resources
 	var seen:={}
 	for name in resources:
@@ -30,6 +60,11 @@ static func checked(data:Variant)->Dictionary:
 			return F.issue("Invalid stock, demand or recipes in settlement "+str(s.id))
 		var ids:={}
 		for recipe in s.recipes:
+			if mass:
+				if not valid_mass_recipe(recipe,resources,ids):
+					return F.issue("Invalid mass recipe: positive integer grams, equal total inputs/outputs, and all inputs before outputs are required in "+str(s.id))
+				ids[recipe.id]=true
+				continue
 			if not recipe is Dictionary or recipe.size()!=6 or not ascii_id(recipe.get("id")) or ids.has(recipe.id) or not recipe.get("input") is String or not recipe.get("output") is String or not resources.has(recipe.input) or not resources.has(recipe.output):
 				return F.issue("Invalid or duplicate recipe in "+str(s.id))
 			if resources.find(recipe.input)>=resources.find(recipe.output):
@@ -51,7 +86,7 @@ static func checked(data:Variant)->Dictionary:
 		if pairs.has(pair_key):return F.issue("Parallel routes are not supported.")
 		pairs[pair_key]=true
 		edges[edge.id]=edge
-	return {"ok":true,"sites":sites,"edges":edges,"resources":resources}
+	return {"ok":true,"sites":sites,"edges":edges,"resources":resources,"mass":mass,"period":data.get("period","")}
 
 static func state(ck:Dictionary)->Dictionary:
 	var sites:={}
@@ -65,7 +100,9 @@ static func state(ck:Dictionary)->Dictionary:
 			var demand:int=raw.demand.get(good,0)
 			var target:=0
 			for recipe in raw.recipes:
-				if recipe.input==good:target+=int(recipe.input_units)*int(recipe.max_batches)
+				if ck.mass:
+					target+=int(recipe.inputs_g.get(good,0))*int(recipe.max_batches)
+				elif recipe.input==good:target+=int(recipe.input_units)*int(recipe.max_batches)
 			ledger[good]={"opening":opening,"produced":0,"imports":0,"exports":0,"final_demand":demand,"final_consumed":0,"recipe_input_target":target,"recipe_consumed":0,"unmet":demand,"remaining":opening}
 		sites[sid]={"id":sid,"name":raw.name,"ledger":ledger,"recipes":[]}
 	var edges:={}
@@ -153,6 +190,9 @@ static func execute_local(st:Dictionary,ck:Dictionary,good:String):
 		line.unmet=int(line.final_demand)-served
 		line.remaining=int(line.remaining)-served
 		for recipe in ck.sites[sid].recipes:
+			if ck.mass:
+				execute_mass_recipe(st.sites[sid],ck.resources,recipe,good)
+				continue
 			if recipe.input!=good:continue
 			var batches:=mini(int(recipe.max_batches),floori(float(line.remaining)/float(recipe.input_units)))
 			var used:=batches*int(recipe.input_units)
@@ -163,6 +203,41 @@ static func execute_local(st:Dictionary,ck:Dictionary,good:String):
 			output.produced=int(output.produced)+made
 			output.remaining=int(output.remaining)+made
 			st.sites[sid].recipes.append({"id":recipe.id,"input":good,"output":recipe.output,"target_batches":int(recipe.max_batches),"actual_batches":batches,"missing_batches":int(recipe.max_batches)-batches,"input_consumed":used,"output_produced":made})
+
+# The DAG order guarantees every input has already reached its resource stage.
+# Earlier resources may remain stranded when a later one is scarce; never invent
+# a batch or consume a partial recipe. The greedy route allocation is unchanged.
+static func execute_mass_recipe(site:Dictionary,resources:Array,recipe:Dictionary,good:String):
+	var stage:=-1
+	for key in recipe.inputs_g:stage=maxi(stage,resources.find(key))
+	if resources[stage]!=good:return
+	var target:int=int(recipe.max_batches)
+	var batches:int=target
+	var available:={}
+	var deficits:={}
+	for key in recipe.inputs_g:
+		var stock:int=int(site.ledger[key].remaining)
+		var qty:int=int(recipe.inputs_g[key])
+		available[key]=stock
+		deficits[key]=maxi(0,target*qty-stock)
+		batches=mini(batches,floori(float(stock)/float(qty)))
+	var consumed:={}
+	var produced:={}
+	var limiting:Array=[]
+	for key in resources:
+		if not recipe.inputs_g.has(key):continue
+		if batches<target and floori(float(available[key])/float(recipe.inputs_g[key]))==batches:
+			limiting.append(key)
+		var used:int=batches*int(recipe.inputs_g[key])
+		consumed[key]=used
+		site.ledger[key].recipe_consumed=int(site.ledger[key].recipe_consumed)+used
+		site.ledger[key].remaining=int(site.ledger[key].remaining)-used
+	for key in recipe.outputs_g:
+		var made:int=batches*int(recipe.outputs_g[key])
+		produced[key]=made
+		site.ledger[key].produced=int(site.ledger[key].produced)+made
+		site.ledger[key].remaining=int(site.ledger[key].remaining)+made
+	site.recipes.append({"id":recipe.id,"inputs_g":recipe.inputs_g.duplicate(true),"outputs_g":recipe.outputs_g.duplicate(true),"target_batches":target,"actual_batches":batches,"missing_batches":target-batches,"available_inputs_g":available,"input_deficit_g":deficits,"limiting_inputs":limiting,"input_consumed_g":consumed,"output_produced_g":produced})
 
 static func snapshot(st:Dictionary,ck:Dictionary)->Dictionary:
 	var rows:=[]
@@ -188,7 +263,25 @@ static func snapshot(st:Dictionary,ck:Dictionary)->Dictionary:
 	var routes_ok:=true
 	for edge in edge_rows:
 		if int(edge.used)<0 or int(edge.remaining)<0 or int(edge.used)+int(edge.remaining)!=int(edge.active_capacity):routes_ok=false
-	return {"schema":"wf.region.result.v1","algorithm":"regional-balance-1","resource_order":ck.resources.duplicate(),"sites":rows,"routes":edge_rows,"transfers":st.transfers,"totals":totals,"complete":complete,"conserved":conserved,"route_capacity_ok":routes_ok}
+	var report:Dictionary={"schema":"wf.region.result.v1","algorithm":"regional-balance-1","resource_order":ck.resources.duplicate(),"sites":rows,"routes":edge_rows,"transfers":st.transfers,"totals":totals,"complete":complete,"conserved":conserved,"route_capacity_ok":routes_ok}
+	if ck.mass:
+		var mass_totals:Dictionary={"opening_g":0,"remaining_g":0,"final_consumed_g":0,"recipe_consumed_g":0,"recipe_produced_g":0}
+		for key in totals:
+			var row:Dictionary=totals[key]
+			mass_totals.opening_g=int(mass_totals.opening_g)+int(row.opening)
+			mass_totals.remaining_g=int(mass_totals.remaining_g)+int(row.remaining)
+			mass_totals.final_consumed_g=int(mass_totals.final_consumed_g)+int(row.final_consumed)
+			mass_totals.recipe_consumed_g=int(mass_totals.recipe_consumed_g)+int(row.recipe_consumed)
+			mass_totals.recipe_produced_g=int(mass_totals.recipe_produced_g)+int(row.produced)
+		var mass_ok:bool=int(mass_totals.opening_g)==int(mass_totals.remaining_g)+int(mass_totals.final_consumed_g) and int(mass_totals.recipe_consumed_g)==int(mass_totals.recipe_produced_g)
+		report.schema="wf.region.result.v2"
+		report.algorithm="regional-mass-balance-2"
+		report.quantity_unit="g"
+		report.period=ck.period
+		report.mass_balance_g=mass_totals
+		report.mass_conserved=mass_ok
+		report.conserved=conserved and mass_ok
+	return report
 
 static func solve(data:Variant)->Dictionary:
 	var ck:=checked(data)
@@ -245,7 +338,8 @@ static func normalized(v:Variant)->Variant:
 static func audit(data:Variant,result:Variant)->Dictionary:
 	var ck:=checked(data)
 	if not ck.ok:return ck
-	if not result is Dictionary or not result.get("schema") is String or result.schema!="wf.region.result.v1" or not result.get("transfers") is Array or result.transfers.size()>1024:
+	var result_schema:String="wf.region.result.v2" if ck.mass else "wf.region.result.v1"
+	if not result is Dictionary or not result.get("schema") is String or result.schema!=result_schema or not result.get("transfers") is Array or result.transfers.size()>1024:
 		return F.issue("Invalid region result format.")
 	var st:=state(ck)
 	var i:=0
@@ -275,6 +369,8 @@ static func write_result(path:String,result:Dictionary)->Dictionary:
 
 static func readable(result:Dictionary)->String:
 	var lines:=PackedStringArray(["REGIONAL BALANCE | "+("complete" if result.complete else "unmet targets remain"),"Resource order: "+", ".join(result.resource_order)])
+	var mass:bool=result.schema=="wf.region.result.v2"
+	if mass:lines.append("All resource quantities and capacities in grams; period: "+str(result.period))
 	for site in result.sites:
 		lines.append(str(site.name))
 		for good in result.resource_order:
@@ -282,8 +378,12 @@ static func readable(result:Dictionary)->String:
 			if int(l.opening)+int(l.produced)+int(l.imports)+int(l.final_demand)+int(l.recipe_input_target)==0:continue
 			lines.append("  %s: open %d, made %d, import %d, export %d, final %d/%d, recipe %d/%d, left %d, unmet %d"%[good,l.opening,l.produced,l.imports,l.exports,l.final_consumed,l.final_demand,l.recipe_consumed,l.recipe_input_target,l.remaining,l.unmet])
 		for recipe in site.recipes:
-			lines.append("  %s: %d/%d batches, %d %s → %d %s"%[recipe.id,recipe.actual_batches,recipe.target_batches,recipe.input_consumed,recipe.input,recipe.output_produced,recipe.output])
+			if mass:
+				lines.append("  %s: %d/%d batches; debit %s g; credit %s g; limiting %s"%[recipe.id,recipe.actual_batches,recipe.target_batches,JSON.stringify(recipe.input_consumed_g),JSON.stringify(recipe.output_produced_g),JSON.stringify(recipe.limiting_inputs)])
+			else:
+				lines.append("  %s: %d/%d batches, %d %s → %d %s"%[recipe.id,recipe.actual_batches,recipe.target_batches,recipe.input_consumed,recipe.input,recipe.output_produced,recipe.output])
 	lines.append("Routes (shared across goods and directions):")
 	for e in result.routes:lines.append("  %s %s—%s: used %d/%d, remaining %d%s"%[e.id,e.a,e.b,e.used,e.active_capacity,e.remaining," (disabled)" if not e.enabled else ""])
+	if mass:lines.append("Mass balance (g): "+JSON.stringify(result.mass_balance_g)+" | conserved="+str(result.mass_conserved))
 	lines.append("Conserved=%s | capacity=%s | %d transfers"%[str(result.conserved),str(result.route_capacity_ok),result.transfers.size()])
 	return "\n".join(lines)
