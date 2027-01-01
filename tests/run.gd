@@ -1,6 +1,8 @@
 extends SceneTree
 const F=preload("res://core/forge.gd")
 const S=preload("res://core/scene_export.gd")
+const R=preload("res://core/region.gd")
+const P=preload("res://core/project.gd")
 var checks:=0
 var failures:=0
 
@@ -98,6 +100,8 @@ func _initialize():
 	verify_edits(cat)
 	verify_blockout_source_api()
 	verify_functional_brief()
+	verify_region()
+	verify_integrated_project()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -289,3 +293,123 @@ func verify_functional_brief():
 			count+=node.get_meta("verified_program_links").size()
 		expect(count==30,"each relationship appears on both endpoints")
 		root_node.free()
+
+func verify_region():
+	var input:=F.read_json("res://examples/region.grain.json")
+	var closed:=F.read_json("res://examples/region.closed.json")
+	var expected:=F.read_json("res://examples/region.grain.result.json")
+	var expected_closed:=F.read_json("res://examples/region.closed.result.json")
+	expect(input.ok and closed.ok and expected.ok and expected_closed.ok,"regional fixtures")
+	if not input.ok or not closed.ok or not expected.ok or not expected_closed.ok:return
+	var a:=R.solve(input.value)
+	var b:=R.solve(closed.value)
+	expect(a.ok and normalized(a.value)==normalized(expected.value),"regional base matches independent oracle")
+	expect(b.ok and normalized(b.value)==normalized(expected_closed.value),"closed route matches independent oracle")
+	if not a.ok or not b.ok:return
+	expect(a.value.conserved and a.value.route_capacity_ok and not a.value.complete,"incomplete but conserved base")
+	expect(int(a.value.totals.grain.opening)==18 and int(a.value.totals.grain.remaining)==4 and int(a.value.totals.flour.produced)==7 and int(a.value.totals.bread.produced)==14,"actual staged grain flour bread")
+	expect(int(a.value.totals.bread.final_consumed)==10 and int(a.value.totals.bread.unmet)==5 and int(a.value.totals.bread.remaining)==4,"explicit unmet and stranded surplus")
+	expect(int(a.value.routes[0].used)==14 and int(a.value.routes[1].used)==7 and a.value.transfers.size()==2,"shared route capacity exhausted")
+	expect(int(b.value.totals.flour.remaining)==7 and int(b.value.totals.bread.produced)==0 and int(b.value.totals.bread.unmet)==15 and b.value.transfers.size()==1,"closed route blocks dependent production")
+	expect(R.audit(input.value,a.value).ok and R.audit(closed.value,b.value).ok,"independent replay accepts actual reports")
+	var fake:Dictionary=a.value.duplicate(true)
+	fake.totals.bread.produced=15
+	expect(not R.audit(input.value,fake).ok,"fabricated output rejected")
+	fake=a.value.duplicate(true);fake.transfers[0].amount=15
+	expect(not R.audit(input.value,fake).ok,"over-capacity shipment rejected")
+	fake=a.value.duplicate(true);fake.transfers[0].route=["valley"]
+	expect(not R.audit(input.value,fake).ok,"disconnected path rejected")
+	fake=a.value.duplicate(true);fake.transfers.remove_at(0)
+	expect(not R.audit(input.value,fake).ok,"omitted feasible transfer rejected")
+	fake=a.value.duplicate(true);fake.transfers.reverse()
+	expect(not R.audit(input.value,fake).ok,"resource order cannot become fake temporal supply")
+	fake=a.value.duplicate(true);fake.routes[0].used=13
+	expect(not R.audit(input.value,fake).ok,"falsified route ledger rejected")
+	fake=a.value.duplicate(true);fake.sites[2].recipes[0].actual_batches=8
+	expect(not R.audit(input.value,fake).ok,"falsified recipe batch rejected")
+	var malformed:Dictionary=input.value.duplicate(true)
+	malformed.routes[0].capacity=true
+	expect(not R.solve(malformed).ok,"bool capacity rejected")
+	malformed=input.value.duplicate(true);malformed.settlements[0].stock.grain=-1
+	expect(not R.solve(malformed).ok,"negative stock rejected")
+	malformed=input.value.duplicate(true);malformed.settlements[1].recipes[0].output="grain"
+	expect(not R.solve(malformed).ok,"recipe cycle/self conversion rejected")
+	malformed=input.value.duplicate(true);malformed.routes.append({"id":"dup","a":"mill","b":"fields","length":1,"capacity":1,"enabled":true})
+	expect(not R.solve(malformed).ok,"parallel undirected capacity rejected")
+	# Same physical edge is shared by opposite-direction resources.
+	var reverse:={"schema":"wf.region.v1","resources":["grain","bread"],"settlements":[{"id":"a","name":"A","stock":{"grain":5},"demand":{"bread":5},"recipes":[]},{"id":"b","name":"B","stock":{"bread":5},"demand":{"grain":5},"recipes":[]}],"routes":[{"id":"road","a":"a","b":"b","length":2,"capacity":5,"enabled":true}]}
+	var reverse_result:=R.solve(reverse)
+	expect(reverse_result.ok and reverse_result.value.totals.grain.unmet==0 and reverse_result.value.totals.bread.unmet==5 and reverse_result.value.routes[0].used==5,"opposite direction consumes same edge capacity")
+	reverse.resources.reverse()
+	var reprioritized:=R.solve(reverse)
+	expect(reprioritized.ok and reprioritized.value.totals.bread.unmet==0 and reprioritized.value.totals.grain.unmet==5,"explicit resource priority order")
+	# Transit node is not a buyer or sender merely because a shipment crosses it.
+	var multi:={"schema":"wf.region.v1","resources":["salt"],"settlements":[{"id":"a","name":"A","stock":{"salt":4},"demand":{},"recipes":[]},{"id":"b","name":"B","stock":{},"demand":{},"recipes":[]},{"id":"c","name":"C","stock":{},"demand":{"salt":4},"recipes":[]}],"routes":[{"id":"ab","a":"a","b":"b","length":2,"capacity":3,"enabled":true},{"id":"bc","a":"b","b":"c","length":1,"capacity":3,"enabled":true}]}
+	var trip:=R.solve(multi)
+	expect(trip.ok and trip.value.transfers.size()==1 and trip.value.transfers[0].route==["ab","bc"] and trip.value.transfers[0].distance==3 and trip.value.sites[1].ledger.salt.imports==0 and trip.value.sites[1].ledger.salt.exports==0 and trip.value.totals.salt.unmet==1,"multi-edge physical route and no fake transit trade")
+	var partial:Dictionary=input.value.duplicate(true)
+	partial.routes[0].capacity=13
+	var part:=R.solve(partial)
+	expect(part.ok and part.value.totals.flour.produced==6 and part.value.sites[1].ledger.grain.remaining==1,"partial recipe batch cannot round input or output")
+
+func verify_integrated_project():
+	var input:=F.read_json("res://examples/project.open.json")
+	var closed:=F.read_json("res://examples/project.closed.json")
+	var expected:=F.read_json("res://examples/project.open.result.json")
+	var expected_closed:=F.read_json("res://examples/project.closed.result.json")
+	expect(input.ok and closed.ok and expected.ok and expected_closed.ok,"project fixtures")
+	if not input.ok or not closed.ok or not expected.ok or not expected_closed.ok:return
+	var a:=P.solve(input.value)
+	var b:=P.solve(closed.value)
+	expect(a.ok and normalized(a.value)==normalized(expected.value),"integrated open report matches independent oracle")
+	expect(b.ok and normalized(b.value)==normalized(expected_closed.value),"integrated closed report matches independent oracle")
+	if not a.ok or not b.ok:return
+	expect(a.value.all_local_plans_generated and b.value.all_local_plans_generated and not a.value.regional_complete and not b.value.regional_complete,"valid physical planning with honest regional deficit")
+	expect(a.value.region.totals.bread.unmet==5 and b.value.region.totals.bread.unmet==15,"closed route changes realized deficit")
+	for i in range(3):
+		var sa:Dictionary=a.value.sites[i]
+		var sb:Dictionary=b.value.sites[i]
+		expect(normalized(sa.plan)==normalized(sb.plan) and normalized(sa.brief)==normalized(sb.brief),"closure keeps planned site infrastructure: "+str(sa.id))
+		expect(F.validate(sa.plan).ok and F.validate(sb.plan).ok,"both local program plans validate")
+	var towns:Array=b.value.sites.filter(func(x):return x.id=="town")
+	var town:Dictionary=towns[0]
+	var bakery:Array=town.derivation.filter(func(x):return x.kit=="bakery")
+	var market:Array=town.derivation.filter(func(x):return x.kit=="market")
+	expect(bakery[0].planned_buildings==3 and bakery[0].operational_equivalents==0 and bakery[0].idle_building_equivalents==3 and bakery[0].realized_units==0,"closed road retains bakeries but no fake baking")
+	expect(market[0].planned_buildings==2 and market[0].operational_equivalents==0,"unserved final demand retains planned market")
+	expect(P.audit(input.value,a.value).ok and P.audit(closed.value,b.value).ok,"unified report replay")
+	var altered:Dictionary=a.value.duplicate(true)
+	altered.sites[0].derivation[1].planned_buildings=99
+	expect(not P.audit(input.value,altered).ok,"fake derived requirement rejected")
+	var changed:Dictionary=input.value.duplicate(true)
+	for site in changed.sites:
+		if site.id=="town":
+			for profile in site.profiles:
+				if profile.kit=="bakery":profile.capacity=4
+	var changed_output:=P.solve(changed)
+	expect(changed_output.ok,"capacity change generates a project")
+	if changed_output.ok:
+		var c:Array=changed_output.value.sites.filter(func(x):return x.id=="town")
+		expect(c[0].brief.quotas.bakery==2 and c[0].planned_building_total==13 and c[0].layout_status=="planned","data-defined throughput changes count and layout")
+	changed=input.value.duplicate(true)
+	for site in changed.sites:
+		if site.id=="fields":
+			for profile in site.profiles:
+				if profile.kit=="food_depot":profile.planned_units=0
+	var blocked:=P.solve(changed)
+	expect(blocked.ok and not blocked.value.all_local_plans_generated,"valid region report can contain blocked site")
+	if blocked.ok:
+		var rows:Array=blocked.value.sites.filter(func(x):return x.id=="fields")
+		expect(rows[0].layout_status=="blocked" and rows[0].plan==null and not P.extract(blocked.value,"fields").ok,"no fictional supplying role or plan on missing planned dependency")
+	changed=input.value.duplicate(true)
+	changed.sites[0].profiles[0].kit="home"
+	expect(not P.solve(changed).ok,"reject duplicate role profile/base quota")
+	var extracted:=P.extract(a.value,"town")
+	expect(extracted.ok and F.validate(extracted.value).ok,"extract validated functional plan")
+	if extracted.ok:
+		var scene:=S.assemble(extracted.value,2.0)
+		expect(scene.ok,"real export API accepts extracted local plan")
+		if scene.ok:
+			var root_node:Node3D=scene.value
+			expect(root_node.has_meta("functional_brief") and root_node.get_node("Buildings").get_child_count()==14,"extracted scene exact planned count")
+			root_node.free()
