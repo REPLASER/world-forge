@@ -1,0 +1,512 @@
+{
+  "archetypes": [
+    {
+      "base_roles": [
+        "home"
+      ],
+      "demand_resources": [],
+      "id": "fields_role",
+      "links": [
+        {
+          "capacity": 1,
+          "consumer": "outbound",
+          "max_steps": 24,
+          "resource": "grain",
+          "supplier": "grain_store"
+        }
+      ],
+      "profiles": [
+        {
+          "capacity": 50,
+          "kind": "provisioning",
+          "kit": "grain_store",
+          "metric": "opening",
+          "resource": "grain"
+        },
+        {
+          "capacity": 50,
+          "kind": "provisioning",
+          "kit": "outbound",
+          "metric": "exports",
+          "resource": "grain"
+        }
+      ],
+      "recipes": [],
+      "stock_resources": [
+        "grain"
+      ]
+    },
+    {
+      "base_roles": [
+        "home"
+      ],
+      "demand_resources": [],
+      "id": "mill_role",
+      "links": [
+        {
+          "capacity": 2,
+          "consumer": "mill",
+          "max_steps": 24,
+          "resource": "grain",
+          "supplier": "receiving"
+        },
+        {
+          "capacity": 1,
+          "consumer": "outbound",
+          "max_steps": 24,
+          "resource": "flour",
+          "supplier": "mill"
+        }
+      ],
+      "profiles": [
+        {
+          "capacity": 50,
+          "kind": "provisioning",
+          "kit": "receiving",
+          "metric": "imports",
+          "resource": "grain"
+        },
+        {
+          "capacity": 1,
+          "kind": "recipe_batches",
+          "kit": "mill",
+          "recipe": "grind"
+        },
+        {
+          "capacity": 40,
+          "kind": "provisioning",
+          "kit": "outbound",
+          "metric": "exports",
+          "resource": "flour"
+        }
+      ],
+      "recipes": [
+        {
+          "id": "grind",
+          "inputs_g": {
+            "grain": 25
+          },
+          "outputs_g": {
+            "bran": 5,
+            "flour": 20
+          }
+        }
+      ],
+      "stock_resources": []
+    },
+    {
+      "base_roles": [
+        "home"
+      ],
+      "demand_resources": [],
+      "id": "crossing_role",
+      "links": [],
+      "profiles": [
+        {
+          "capacity": 20,
+          "kind": "provisioning",
+          "kit": "food_depot",
+          "metric": "opening",
+          "resource": "water"
+        },
+        {
+          "capacity": 10,
+          "kind": "provisioning",
+          "kit": "outbound",
+          "metric": "exports",
+          "resource": "fuel"
+        }
+      ],
+      "recipes": [],
+      "stock_resources": [
+        "fuel",
+        "water"
+      ]
+    },
+    {
+      "base_roles": [
+        "home"
+      ],
+      "demand_resources": [],
+      "id": "bakery_role",
+      "links": [
+        {
+          "capacity": 2,
+          "consumer": "bakery",
+          "max_steps": 24,
+          "resource": "flour",
+          "supplier": "receiving"
+        },
+        {
+          "capacity": 1,
+          "consumer": "outbound",
+          "max_steps": 24,
+          "resource": "bread",
+          "supplier": "bakery"
+        }
+      ],
+      "profiles": [
+        {
+          "capacity": 40,
+          "kind": "provisioning",
+          "kit": "receiving",
+          "metric": "imports",
+          "resource": "flour"
+        },
+        {
+          "capacity": 1,
+          "kind": "recipe_batches",
+          "kit": "bakery",
+          "recipe": "bake"
+        },
+        {
+          "capacity": 50,
+          "kind": "provisioning",
+          "kit": "outbound",
+          "metric": "exports",
+          "resource": "bread"
+        }
+      ],
+      "recipes": [
+        {
+          "id": "bake",
+          "inputs_g": {
+            "flour": 20,
+            "fuel": 5,
+            "water": 5
+          },
+          "outputs_g": {
+            "bread": 25,
+            "waste": 5
+          }
+        }
+      ],
+      "stock_resources": []
+    },
+    {
+      "base_roles": [
+        "home"
+      ],
+      "demand_resources": [
+        "bread"
+      ],
+      "id": "market_role",
+      "links": [
+        {
+          "capacity": 1,
+          "consumer": "market",
+          "max_steps": 24,
+          "resource": "bread",
+          "supplier": "receiving"
+        }
+      ],
+      "profiles": [
+        {
+          "capacity": 50,
+          "kind": "provisioning",
+          "kit": "receiving",
+          "metric": "imports",
+          "resource": "bread"
+        },
+        {
+          "capacity": 50,
+          "kind": "final_service",
+          "kit": "market",
+          "resource": "bread"
+        }
+      ],
+      "recipes": [],
+      "stock_resources": []
+    }
+  ],
+  "catalog": {
+    "kits": [
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "color": "#B86A52",
+        "id": "home",
+        "name": "Home",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "color": "#68895B",
+        "id": "grain_store",
+        "name": "Grain store",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "color": "#517F94",
+        "id": "receiving",
+        "name": "Receiving depot",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "color": "#84845A",
+        "id": "outbound",
+        "name": "Freight yard",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "color": "#78ACAA",
+        "id": "food_depot",
+        "name": "Food depot",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "color": "#647CB2",
+        "id": "mill",
+        "name": "Mill",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "color": "#C68B47",
+        "id": "bakery",
+        "name": "Bakehouse",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "color": "#9079A7",
+        "id": "market",
+        "name": "Market",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      }
+    ],
+    "schema": "wf.catalog.v1"
+  },
+  "id": "neutral_fantasy",
+  "label": "Illustrative fantasy trade",
+  "quantity_unit": "g",
+  "resources": [
+    "grain",
+    "water",
+    "fuel",
+    "flour",
+    "bran",
+    "bread",
+    "waste"
+  ],
+  "schema": "wf.profile.v1"
+}

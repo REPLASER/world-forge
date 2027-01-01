@@ -1,0 +1,365 @@
+{
+  "archetypes": [
+    {
+      "base_roles": [
+        "shelter"
+      ],
+      "demand_resources": [],
+      "id": "spring_role",
+      "links": [
+        {
+          "capacity": 1,
+          "consumer": "dispatch_pad",
+          "max_steps": 24,
+          "resource": "raw_water",
+          "supplier": "water_tank"
+        }
+      ],
+      "profiles": [
+        {
+          "capacity": 30,
+          "kind": "provisioning",
+          "kit": "water_tank",
+          "metric": "opening",
+          "resource": "raw_water"
+        },
+        {
+          "capacity": 30,
+          "kind": "provisioning",
+          "kit": "dispatch_pad",
+          "metric": "exports",
+          "resource": "raw_water"
+        }
+      ],
+      "recipes": [],
+      "stock_resources": [
+        "raw_water"
+      ]
+    },
+    {
+      "base_roles": [
+        "shelter"
+      ],
+      "demand_resources": [],
+      "id": "station_role",
+      "links": [
+        {
+          "capacity": 2,
+          "consumer": "process_station",
+          "max_steps": 24,
+          "resource": "raw_water",
+          "supplier": "receiving_tank"
+        },
+        {
+          "capacity": 1,
+          "consumer": "dispatch_pad",
+          "max_steps": 24,
+          "resource": "filtered_water",
+          "supplier": "process_station"
+        }
+      ],
+      "profiles": [
+        {
+          "capacity": 30,
+          "kind": "provisioning",
+          "kit": "receiving_tank",
+          "metric": "imports",
+          "resource": "raw_water"
+        },
+        {
+          "capacity": 1,
+          "kind": "recipe_batches",
+          "kit": "process_station",
+          "recipe": "process"
+        },
+        {
+          "capacity": 30,
+          "kind": "provisioning",
+          "kit": "dispatch_pad",
+          "metric": "exports",
+          "resource": "filtered_water"
+        }
+      ],
+      "recipes": [
+        {
+          "id": "process",
+          "inputs_g": {
+            "filter_media": 5,
+            "raw_water": 20
+          },
+          "outputs_g": {
+            "filtered_water": 20,
+            "spent_media": 5
+          }
+        }
+      ],
+      "stock_resources": [
+        "filter_media"
+      ]
+    },
+    {
+      "base_roles": [
+        "shelter"
+      ],
+      "demand_resources": [
+        "filtered_water"
+      ],
+      "id": "camp_role",
+      "links": [
+        {
+          "capacity": 1,
+          "consumer": "service_point",
+          "max_steps": 24,
+          "resource": "filtered_water",
+          "supplier": "receiving_tank"
+        }
+      ],
+      "profiles": [
+        {
+          "capacity": 30,
+          "kind": "provisioning",
+          "kit": "receiving_tank",
+          "metric": "imports",
+          "resource": "filtered_water"
+        },
+        {
+          "capacity": 30,
+          "kind": "final_service",
+          "kit": "service_point",
+          "resource": "filtered_water"
+        }
+      ],
+      "recipes": [],
+      "stock_resources": []
+    }
+  ],
+  "catalog": {
+    "kits": [
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "color": "#999A89",
+        "id": "shelter",
+        "name": "Shelter",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "color": "#6F929C",
+        "id": "water_tank",
+        "name": "Water storage",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "color": "#58778D",
+        "id": "receiving_tank",
+        "name": "Receiving station",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "color": "#8A8373",
+        "id": "process_station",
+        "name": "Material processing station",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "color": "#7D846B",
+        "id": "dispatch_pad",
+        "name": "Dispatch pad",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "color": "#CD9864",
+        "id": "service_point",
+        "name": "Supply service point",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 4
+      }
+    ],
+    "schema": "wf.catalog.v1"
+  },
+  "id": "neutral_survival",
+  "label": "Illustrative survival supply",
+  "quantity_unit": "g",
+  "resources": [
+    "raw_water",
+    "filter_media",
+    "filtered_water",
+    "spent_media"
+  ],
+  "schema": "wf.profile.v1"
+}
