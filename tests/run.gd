@@ -106,6 +106,7 @@ func _initialize():
 	verify_mass_region_project()
 	verify_metric_site()
 	verify_metric_precision()
+	verify_metric_provenance()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -613,3 +614,65 @@ func verify_metric_precision():
 	expect(not M.audit(source.data,source.sha256,changed).ok,"tiny changed source door remains rejected")
 	changed=restored.duplicate(true);changed.source_sha256="0".repeat(64)
 	expect(not M.audit(source.data,source.sha256,changed).ok,"wrong byte hash remains rejected")
+
+func verify_metric_provenance():
+	var src:=M.read_source("res://examples/metric.provenance.json")
+	expect(src.ok,"opt-in metric provenance fixture")
+	if not src.ok:return
+	var original:=JSON.stringify(src.data,"",true,true)
+	var a:=M.analyze(src.data,src.sha256)
+	expect(a.ok and a.value.schema=="wf.metric_site.result.v2","opt-in metric v2 result")
+	if not a.ok:return
+	expect(a.value.status=="HOLD" and a.value.errors==0 and a.value.physical_or_service_authority==false,"all design facts retained yet physical authority HOLD")
+	expect(a.value.source_sha256==src.sha256 and JSON.stringify(src.data,"",true,true)==original,"v2 exact immutable source")
+	var w:Dictionary=a.value.buildings[0]
+	var b:Dictionary=a.value.buildings[1]
+	var h:Dictionary=a.value.buildings[2]
+	# Godot JSON parses all number tokens as FLOAT; Array recursive equality
+	# is type-sensitive. Only normalize integral numeric representation for
+	# this literal comparison; keep exact source and semantic assertions.
+	print("METRIC_PROVENANCE_DIAGNOSTIC ",JSON.stringify({"threshold_xz":w.threshold_xz,"variant_types":[typeof(w.threshold_xz[0]),typeof(w.threshold_xz[1])],"untyped_literal_types":[TYPE_INT,TYPE_FLOAT],"raw_literal_equal":w.threshold_xz==[9,8.5],"threshold_status":w.threshold_status,"boundary_door_xz":w.boundary_door_xz,"boundary_door_status":w.boundary_door_status,"approach_status":w.approach_status},"",true,true))
+	expect(typeof(w.threshold_xz[0])==TYPE_FLOAT and typeof(w.threshold_xz[1])==TYPE_FLOAT,"source threshold number types are JSON floats")
+	expect(not (w.threshold_xz==[9,8.5]),"legacy mixed numeric Variant array assertion is type-sensitive")
+	expect(normalized(w.threshold_xz)==normalized([9,8.5]) and w.threshold_xz==src.data.buildings[0].threshold_xz,"threshold coordinates numerically exact and identical to JSON source")
+	expect(w.threshold_status=="DECLARED_OFF_BOUNDARY","off-boundary source threshold recognized without error")
+	expect(w.boundary_door_xz==null and w.boundary_door_status=="HOLD_UNKNOWN","unknown boundary door remains distinct")
+	expect(w.approach_status=="CONNECTED_DESIGN" and w.approach_geometry_connected,"explicit named threshold approach remains design connected")
+	expect(w.physical_evidence_status=="HOLD_NO_EVIDENCE" and not w.physical_access_verified,"approach not physical verification")
+	expect(b.threshold_status=="DECLARED_OFF_BOUNDARY" and b.boundary_door_status=="ALIGNED_DESIGN" and b.threshold_door_link_status=="HOLD_DISTINCT_POINTS_NO_LINK" and b.approach_status=="CONNECTED_DESIGN","declared boundary door and threshold independent; no connector inferred")
+	expect(b.physical_evidence_status=="PROVIDED_UNVERIFIED" and b.physical_access_evidence.id=="demo_observation_reference" and not b.physical_access_verified,"supplied external observation reference retained, not verified")
+	expect(h.threshold_status=="DECLARED_ON_BOUNDARY" and h.boundary_door_status=="HOLD_UNKNOWN" and h.approach_geometry_connected and h.approach_status=="HOLD_CANDIDATE_ONLY","threshold on boundary is not an explicitly declared door; candidate road not declared binding")
+	var hr:Array=a.value.roles.filter(func(x):return x.role=="home")
+	var br:Array=a.value.roles.filter(func(x):return x.role=="bakery")
+	expect(hr[0].planned==2 and hr[0].existing_declared==1 and hr[0].geometric_approaches_connected==1 and hr[0].named_approaches_connected==0 and hr[0].aligned_design_boundary_doors==0 and hr[0].physical_access_verified==0,"geometry candidates and named approach counts remain separate")
+	expect(br[0].physical_evidence_supplied==1 and br[0].physical_access_verified==0 and br[0].aligned_design_boundary_doors==1,"reference counts cannot become physical proof")
+	for code in ["BOUNDARY_DOOR_UNKNOWN","PHYSICAL_EVIDENCE_UNKNOWN","PHYSICAL_EVIDENCE_NOT_VERIFIED","THRESHOLD_DOOR_LINK_UNKNOWN","ROAD_BINDING_CANDIDATE_ONLY","ROLE_BOUNDARY_DOOR_GAP","ROLE_NAMED_APPROACH_GAP"]:
+		expect(metric_code(a.value,code),"explicit provenance HOLD "+code)
+	expect(not metric_code(a.value,"DOOR_OFF_FOOTPRINT"),"source threshold never treated as v1 footprint door")
+	var serialized:=M.report_text(a.value)
+	expect(M.audit(src.data,src.sha256,JSON.parse_string(serialized)).ok,"v2 lossless report roundtrip")
+	var tampered:Dictionary=a.value.duplicate(true)
+	tampered.buildings[1].physical_access_verified=true
+	expect(not M.audit(src.data,src.sha256,tampered).ok,"forged physical verification rejected")
+	tampered=a.value.duplicate(true);tampered.buildings[1].physical_access_evidence.sha256="0".repeat(64)
+	expect(not M.audit(src.data,src.sha256,tampered).ok,"tampered evidence reference hash rejected")
+	tampered=a.value.duplicate(true);tampered.buildings[0].threshold_xz[1]=8.0
+	expect(not M.audit(src.data,src.sha256,tampered).ok,"tampered threshold rejected")
+	tampered=a.value.duplicate(true);tampered.source_sha256="0".repeat(64)
+	expect(not M.audit(src.data,src.sha256,tampered).ok,"tampered source SHA rejected")
+	var changed:Dictionary=src.data.duplicate(true)
+	changed.buildings[1].boundary_door_xz=[14,14]
+	var bad:=M.analyze(changed,src.sha256)
+	expect(bad.ok and bad.value.status=="CONFLICT" and metric_code(bad.value,"BOUNDARY_DOOR_OFF_FOOTPRINT") and bad.value.buildings[1].approach_status=="CONNECTED_DESIGN","real declared boundary-door conflict separated from valid threshold approach")
+	changed=src.data.duplicate(true);changed.buildings[0].threshold_xz=null;changed.buildings[0].threshold_ref=null
+	bad=M.analyze(changed,src.sha256)
+	expect(bad.ok and bad.value.buildings[0].approach_status=="HOLD_UNKNOWN" and not bad.value.buildings[0].approach_geometry_connected and metric_code(bad.value,"THRESHOLD_UNKNOWN"),"unknown threshold prevents claimed approach start")
+	changed=src.data.duplicate(true);changed.buildings[1].physical_access_evidence.sha256="not-a-hash"
+	expect(not M.analyze(changed,src.sha256).ok,"invalid evidence digest is malformed input")
+	changed=src.data.duplicate(true);changed.buildings[1].physical_access_evidence.verified=true
+	expect(not M.analyze(changed,src.sha256).ok,"source cannot inject verification flag")
+	changed=src.data.duplicate(true);changed.buildings[2].access.binding="VERIFIED_PHYSICAL"
+	expect(not M.analyze(changed,src.sha256).ok,"unsupported binding authority rejected")
+	changed=src.data.duplicate(true);changed.buildings[2].boundary_door_xz=changed.buildings[2].threshold_xz.duplicate(true);changed.buildings[2].boundary_door_ref="design:home_01/boundary"
+	bad=M.analyze(changed,src.sha256)
+	expect(bad.ok and bad.value.buildings[2].threshold_door_link_status=="COLOCATED_DESIGN_ONLY" and not bad.value.buildings[2].physical_access_verified,"co-located design points still not physical access")

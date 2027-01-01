@@ -1,5 +1,5 @@
 # World Forge · settlement workbench
-**Version 0.8.1 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
+**Version 0.9 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
 
 Generate small, replayable, editable-by-data settlement plans in Godot. This is a layout tool with neutral 3D blockout export: it does not build a continent, simulate residents, generate finished art or claim that a grid plan is a physically playable scene. The demo uses five synthetic kits, colored cells and no downloaded assets.
 
@@ -121,3 +121,14 @@ The neutral existing example has three declared entry-connected buildings, but t
 ### Metric replay precision (0.8.1)
 Fixed serialization of fractional metric reports: measurements and original coordinates now use Godot's full-precision JSON writer, so exact validation of an exported report does not lose floating-point digits. Source bytes, hash and strict replay checks are unchanged. Regenerate metric reports that were exported by 0.8 with fractional coordinates or lengths and cannot be replayed. The synthetic metric.fractional.json exercises this case. No new geometry or economic model is introduced.
  Verified on Godot 4.8 Windows: 544/544 unit checks, all eight bounded native stages; the old precision loss is reproduced by the fractional fixture and exact report replay succeeds with the patch. A tiny edited measurement is still rejected.
+
+## Metric entry provenance (0.9)
+Optional wf.metric_site.v2 keeps a declared design threshold, a separately declared footprint-boundary door, and an external physical observation reference as **different facts**. A threshold can be off the footprint. An exact source approach from it to a named road can be validated geometrically even if the boundary door is unknown. If the approach is only a geometry candidate, it remains HOLD even when it aligns. A separately declared door must meet the old boundary check; a different threshold/door pair does not imply a connecting path. A provided external observation ID and digest is recorded, not opened or independently verified. The tool never grants physical access, service, property rights or actual operation.
+
+```
+godot --headless --path . --script res://cli.gd -- metric res://examples/metric.provenance.json provenance-report.json
+godot --headless --path . --script res://cli.gd -- validate-metric res://examples/metric.provenance.json provenance-report.json
+godot --headless --path . --script res://cli.gd -- metric-preview res://examples/metric.provenance.json provenance.svg
+```
+
+The neutral provenance example has three source thresholds, three geometrically aligned approaches (two with named source road bindings), one separately declared aligned design door, and one illustrative external evidence reference. Zero physical access claims are verified. Gold square: threshold; blue circle: boundary door; green building color: named connected design approach only. Existing wf.metric_site.v1 files and their reports retain their boundary-door contract and exact results; do not automatically promote old source door/threshold fields. Other metric geometry constraints, including simple polygon reserves, explicit road graph and exact IDs, remain unchanged. Unsupported complex source geometry is not flattened.

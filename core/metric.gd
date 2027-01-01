@@ -67,8 +67,9 @@ static func records(v:Variant,limit:int)->bool:
 
 # Strict known source fields; absent source access is explicit null, never inferred.
 static func checked(d:Variant)->Dictionary:
-	if not d is Dictionary or d.size()!=10 or d.get("schema")!="wf.metric_site.v1" or d.get("coordinate_unit")!="m" or not identifier(d.get("id")):
-		return F.issue("Expected wf.metric_site.v1, coordinate_unit=m and a site ID.")
+	if not d is Dictionary or d.size()!=10 or not (d.get("schema") in ["wf.metric_site.v1","wf.metric_site.v2"]) or d.get("coordinate_unit")!="m" or not identifier(d.get("id")):
+		return F.issue("Expected wf.metric_site.v1 or wf.metric_site.v2, coordinate_unit=m and a site ID.")
+	var v2:bool=d.schema=="wf.metric_site.v2"
 	var bounds:Variant=d.get("bounds")
 	if not bounds is Array or bounds.size()!=4:return F.issue("Metric bounds must be [min_x,min_z,max_x,max_z].")
 	for v in bounds:
@@ -101,18 +102,41 @@ static func checked(d:Variant)->Dictionary:
 		reserves[row.id]=packed(row.polygon_xz)
 		ids[row.id]=true
 	for row in d.buildings:
-		if not row is Dictionary or row.size()!=5 or not identifier(row.get("id")) or ids.has(row.id) or not identifier(row.get("role")) or not line_ok(row.get("footprint_xz"),bounds,true) or not row.has("door_xz") or not row.has("access"):
+		if not row is Dictionary or not identifier(row.get("id")) or ids.has(row.id) or not identifier(row.get("role")) or not line_ok(row.get("footprint_xz"),bounds,true):
 			return F.issue("Invalid or duplicate metric building or footprint.")
-		if row.door_xz!=null and not point_ok(row.door_xz,bounds):return F.issue("Building door must be a metric point or null.")
-		if row.access!=null:
-			var a:Variant=row.access
-			if not a is Dictionary or a.size()!=3 or not identifier(a.get("road")) or not roads.has(a.road) or not point_ok(a.get("anchor_xz"),bounds) or not line_ok(a.get("path_xz"),bounds,false):
-				return F.issue("Access must name a declared road, metric anchor and path, or be null.")
+		if v2:
+			if not valid_entry_v2(row,roads,bounds):return F.issue("Invalid v2 threshold, boundary door, approach provenance or physical evidence reference.")
+		else:
+			if row.size()!=5 or not row.has("door_xz") or not row.has("access"):return F.issue("Invalid or duplicate metric building or footprint.")
+			if row.door_xz!=null and not point_ok(row.door_xz,bounds):return F.issue("Building door must be a metric point or null.")
+			if row.access!=null:
+				var a:Variant=row.access
+				if not a is Dictionary or a.size()!=3 or not identifier(a.get("road")) or not roads.has(a.road) or not point_ok(a.get("anchor_xz"),bounds) or not line_ok(a.get("path_xz"),bounds,false):
+					return F.issue("Access must name a declared road, metric anchor and path, or be null.")
 		buildings[row.id]=packed(row.footprint_xz)
 		ids[row.id]=true
 	for role in d.planned_roles:
 		if not identifier(role) or not F.valid_int(d.planned_roles[role],0,128):return F.issue("Planned role count must be 0-128.")
-	return {"ok":true,"nodes":nodes,"roads":roads,"reserves":reserves,"buildings":buildings,"entries":entries}
+	return {"ok":true,"nodes":nodes,"roads":roads,"reserves":reserves,"buildings":buildings,"entries":entries,"v2":v2}
+
+# Opt-in provenance schema. A reference is an opaque source identifier, not a
+# URL/file lookup or permission. A supplied evidence hash is syntax checked only.
+static func point_reference(point:Variant,source_ref:Variant,bounds:Array)->bool:
+	return (point==null and source_ref==null) or (point_ok(point,bounds) and identifier(source_ref))
+
+static func valid_entry_v2(row:Dictionary,roads:Dictionary,bounds:Array)->bool:
+	if row.size()!=9 or not row.has("threshold_xz") or not row.has("threshold_ref") or not row.has("boundary_door_xz") or not row.has("boundary_door_ref") or not row.has("access") or not row.has("physical_access_evidence"):
+		return false
+	if not point_reference(row.threshold_xz,row.threshold_ref,bounds) or not point_reference(row.boundary_door_xz,row.boundary_door_ref,bounds):return false
+	if row.access!=null:
+		var a:Variant=row.access
+		if not a is Dictionary or a.size()!=5 or not identifier(a.get("road")) or not roads.has(a.road) or not point_ok(a.get("anchor_xz"),bounds) or not line_ok(a.get("path_xz"),bounds,false) or not (a.get("binding") in ["NAMED_SOURCE","GEOMETRIC_CANDIDATE"]) or not identifier(a.get("source_ref")):
+			return false
+	if row.physical_access_evidence!=null:
+		var e:Variant=row.physical_access_evidence
+		if not e is Dictionary or e.size()!=4 or not identifier(e.get("id")) or e.get("kind")!="PHYSICAL_ACCESS_OBSERVATION" or not identifier(e.get("source_ref")) or not e.get("sha256") is String or e.sha256.length()!=64 or not e.sha256.is_valid_hex_number():
+			return false
+	return true
 
 static func overlap(a:PackedVector2Array,b:PackedVector2Array)->bool:
 	for part in Geometry2D.intersect_polygons(a,b):
@@ -202,6 +226,8 @@ static func analyze(d:Variant,source_sha:String)->Dictionary:
 		if status=="DISCONNECTED":diagnostic(issues,"ERROR","ROAD_DISCONNECTED",[row.id],"Road has no source graph path to an entry.")
 		road_connected[row.id]=status
 		roads_out.append({"id":row.id,"a":row.a,"b":row.b,"length_m":snappedf(length(ck.roads[row.id]),0.000001),"width_m":row.width_m,"status":status})
+	if ck.v2:
+		return analyze_entry_v2(d,source_sha,ck,issues,blocked_buildings,roads_out,road_connected)
 	var buildings_out:Array=[]
 	var roles:={}
 	for role in d.planned_roles:
@@ -279,6 +305,130 @@ static func analyze(d:Variant,source_sha:String)->Dictionary:
 	for row in d.reserved:reserved_ids.append(row.id)
 	return {"ok":true,"value":{"schema":"wf.metric_site.result.v1","algorithm":"fixed-metric-audit-1","site_id":d.id,"source_sha256":source_sha,"coordinate_unit":"m","bounds":d.bounds.duplicate(true),"position_tolerance_m":EPS,"area_tolerance_m2":AREA_EPS,"status":status,"errors":errors,"holds":holds,"roads":roads_out,"buildings":buildings_out,"roles":role_rows,"reserve_ids":reserved_ids,"diagnostics":issues,"physical_or_service_authority":false,"source_modified":false}}
 
+# This is intentionally separate from v1's boundary-door approach contract.
+# Approach geometry is independent of boundary-door geometry and evidence refs.
+static func building_v2(row:Dictionary,d:Dictionary,ck:Dictionary,issues:Array,blocked_buildings:Dictionary,road_connected:Dictionary)->Dictionary:
+	var id:String=row.id
+	var threshold_status:String="HOLD_UNKNOWN"
+	var door_status:String="HOLD_UNKNOWN"
+	var approach_status:String="HOLD_UNKNOWN"
+	var link_status:String="HOLD_UNKNOWN"
+	var physical_status:String="HOLD_NO_EVIDENCE"
+	var geometric:bool=false
+	var status:String="ERROR" if blocked_buildings.has(id) else "HOLD"
+	var measured:Variant=null
+	var road:Variant=null
+	var binding:Variant=null
+	var access_ref:Variant=null
+	if row.threshold_xz==null:
+		diagnostic(issues,"HOLD","THRESHOLD_UNKNOWN",[id],"No source design threshold.")
+	else:
+		threshold_status="DECLARED_ON_BOUNDARY" if near_line(vec(row.threshold_xz),ck.buildings[id],true) else "DECLARED_OFF_BOUNDARY"
+	if row.boundary_door_xz==null:
+		diagnostic(issues,"HOLD","BOUNDARY_DOOR_UNKNOWN",[id],"No separately declared boundary door; threshold is not a door.")
+	elif near_line(vec(row.boundary_door_xz),ck.buildings[id],true):
+		door_status="ALIGNED_DESIGN"
+	else:
+		door_status="ERROR_OFF_BOUNDARY"
+		diagnostic(issues,"ERROR","BOUNDARY_DOOR_OFF_FOOTPRINT",[id],"Declared boundary door does not lie on its design footprint.")
+		status="ERROR"
+	if row.boundary_door_xz!=null and row.threshold_xz!=null:
+		if vec(row.boundary_door_xz).distance_to(vec(row.threshold_xz))<=EPS:
+			link_status="COLOCATED_DESIGN_ONLY"
+		else:
+			link_status="HOLD_DISTINCT_POINTS_NO_LINK"
+			diagnostic(issues,"HOLD","THRESHOLD_DOOR_LINK_UNKNOWN",[id],"Threshold and boundary door differ; no connecting path is inferred.")
+	if row.access==null:
+		diagnostic(issues,"HOLD","APPROACH_UNKNOWN",[id],"No source path from threshold to road.")
+	else:
+		var a:Dictionary=row.access
+		road=a.road;binding=a.binding;access_ref=a.source_ref
+		var path:=packed(a.path_xz)
+		measured=snappedf(length(path),0.000001)
+		var err:bool=blocked_buildings.has(id)
+		var unknown:bool=row.threshold_xz==null
+		if row.threshold_xz!=null and path[0].distance_to(vec(row.threshold_xz))>EPS:
+			diagnostic(issues,"ERROR","APPROACH_START_MISMATCH",[id],"Approach starts away from declared design threshold.")
+			err=true
+		if path[path.size()-1].distance_to(vec(a.anchor_xz))>EPS:
+			diagnostic(issues,"ERROR","ACCESS_END_MISMATCH",[id,a.road],"Approach ends away from declared road anchor.")
+			err=true
+		if not near_line(vec(a.anchor_xz),ck.roads[a.road],false):
+			diagnostic(issues,"ERROR","ANCHOR_OFF_ROAD",[id,a.road],"Anchor is not on the named road centerline.")
+			err=true
+		for other in d.buildings:
+			if crosses_interior(path,ck.buildings[other.id]):
+				diagnostic(issues,"ERROR","ACCESS_CROSSES_FOOTPRINT",[id,other.id],"Approach crosses footprint interior.")
+				err=true
+		for reserve in d.reserved:
+			if crosses_interior(path,ck.reserves[reserve.id]):
+				diagnostic(issues,"ERROR","ACCESS_CROSSES_RESERVE",[id,reserve.id],"Approach crosses protected reserve interior.")
+				err=true
+		if road_connected[a.road]!="CONNECTED":
+			var level:String="HOLD" if road_connected[a.road]=="HOLD" else "ERROR"
+			diagnostic(issues,level,"ACCESS_ROAD_UNAVAILABLE",[id,a.road],"Referenced road is not entry-connected with valid declared geometry.")
+			if level=="ERROR":err=true
+			else:unknown=true
+		geometric=not err and not unknown
+		if a.binding=="GEOMETRIC_CANDIDATE":
+			diagnostic(issues,"HOLD","ROAD_BINDING_CANDIDATE_ONLY",[id,a.road],"Geometry candidate is not a declared source road assignment.")
+		if err:approach_status="ERROR";status="ERROR"
+		elif unknown:approach_status="HOLD_UNKNOWN"
+		elif a.binding=="GEOMETRIC_CANDIDATE":approach_status="HOLD_CANDIDATE_ONLY"
+		else:approach_status="CONNECTED_DESIGN"
+	if row.physical_access_evidence==null:
+		diagnostic(issues,"HOLD","PHYSICAL_EVIDENCE_UNKNOWN",[id],"Independent physical access observation not provided.")
+	else:
+		physical_status="PROVIDED_UNVERIFIED"
+		diagnostic(issues,"HOLD","PHYSICAL_EVIDENCE_NOT_VERIFIED",[id,row.physical_access_evidence.id],"Opaque evidence reference supplied, not independently opened or verified by the metric audit.")
+	return {"id":id,"role":row.role,"threshold_xz":row.threshold_xz,"threshold_ref":row.threshold_ref,"threshold_status":threshold_status,"boundary_door_xz":row.boundary_door_xz,"boundary_door_ref":row.boundary_door_ref,"boundary_door_status":door_status,"threshold_door_link_status":link_status,
+		"approach_road":road,"approach_binding":binding,"approach_ref":access_ref,"approach_length_m":measured,"approach_geometry_connected":geometric,"approach_status":approach_status,"physical_access_evidence":row.physical_access_evidence,"physical_evidence_status":physical_status,"physical_access_verified":false,"status":status}
+
+static func analyze_entry_v2(d:Dictionary,source_sha:String,ck:Dictionary,issues:Array,blocked_buildings:Dictionary,roads_out:Array,road_connected:Dictionary)->Dictionary:
+	var buildings_out:Array=[]
+	var roles:={}
+	for role in d.planned_roles:
+		roles[role]={"planned":int(d.planned_roles[role]),"existing":0,"geometric":0,"named":0,"doors":0,"evidence":0}
+	for row in d.buildings:
+		var result:=building_v2(row,d,ck,issues,blocked_buildings,road_connected)
+		buildings_out.append(result)
+		if not roles.has(row.role):roles[row.role]={"planned":null,"existing":0,"geometric":0,"named":0,"doors":0,"evidence":0}
+		var role_row:Dictionary=roles[row.role]
+		role_row.existing=int(role_row.existing)+1
+		if result.approach_geometry_connected:role_row.geometric=int(role_row.geometric)+1
+		if result.approach_status=="CONNECTED_DESIGN":role_row.named=int(role_row.named)+1
+		if result.boundary_door_status=="ALIGNED_DESIGN":role_row.doors=int(role_row.doors)+1
+		if result.physical_evidence_status=="PROVIDED_UNVERIFIED":role_row.evidence=int(role_row.evidence)+1
+	var role_rows:Array=[]
+	var names:Array=roles.keys()
+	names.sort()
+	for name in names:
+		var l:Dictionary=roles[name]
+		var planned:Variant=l.planned
+		var missing:Variant=null
+		var approach_gap:Variant=null
+		var door_gap:Variant=null
+		var extra:Variant=null
+		if planned==null:diagnostic(issues,"HOLD","ROLE_TARGET_UNKNOWN",[name],"No planned role quota stated.")
+		else:
+			missing=maxi(0,int(planned)-int(l.existing))
+			approach_gap=maxi(0,int(planned)-int(l.named))
+			door_gap=maxi(0,int(planned)-int(l.doors))
+			extra=maxi(0,int(l.existing)-int(planned))
+			if missing>0:diagnostic(issues,"HOLD","ROLE_COUNT_GAP",[name],"Declared count falls short of planned count.")
+			if approach_gap>0:diagnostic(issues,"HOLD","ROLE_NAMED_APPROACH_GAP",[name],"Declared entry-connected design approaches fall short of planned count.")
+			if door_gap>0:diagnostic(issues,"HOLD","ROLE_BOUNDARY_DOOR_GAP",[name],"Aligned declared design doors fall short of planned count.")
+		role_rows.append({"role":name,"planned":planned,"existing_declared":l.existing,"geometric_approaches_connected":l.geometric,"named_approaches_connected":l.named,"aligned_design_boundary_doors":l.doors,"physical_evidence_supplied":l.evidence,"physical_access_verified":0,"count_gap":missing,"named_approach_gap":approach_gap,"boundary_door_gap":door_gap,"extra_declared":extra})
+	var errors:=0
+	var holds:=0
+	for row in issues:
+		if row.level=="ERROR":errors+=1
+		else:holds+=1
+	var status:String="CONFLICT" if errors>0 else ("HOLD" if holds>0 else "PASS_DESIGN_ONLY")
+	var reserved_ids:Array=[]
+	for row in d.reserved:reserved_ids.append(row.id)
+	return {"ok":true,"value":{"schema":"wf.metric_site.result.v2","algorithm":"fixed-metric-provenance-2","site_id":d.id,"source_sha256":source_sha,"coordinate_unit":"m","bounds":d.bounds.duplicate(true),"position_tolerance_m":EPS,"area_tolerance_m2":AREA_EPS,"status":status,"errors":errors,"holds":holds,"roads":roads_out,"buildings":buildings_out,"roles":role_rows,"reserve_ids":reserved_ids,"diagnostics":issues,"physical_or_service_authority":false,"source_modified":false}}
+
 static func audit(d:Variant,source_sha:String,report:Variant)->Dictionary:
 	var rebuilt:=analyze(d,source_sha)
 	if not rebuilt.ok:return rebuilt
@@ -302,7 +452,10 @@ static func write_report(path:String,report:Dictionary)->Dictionary:
 static func readable(report:Dictionary)->String:
 	var lines:=PackedStringArray(["FIXED METRIC SITE | "+str(report.site_id)+" | "+str(report.status),"Read-only source SHA-256: "+str(report.source_sha256),"Declared existing geometry, not actual operational buildings. No automatic replacement."])
 	for row in report.roles:
-		lines.append("%s: planned=%s existing=%d connected=%d count gap=%s access gap=%s extra=%s"%[row.role,str(row.planned),row.existing_declared,row.connected_design,str(row.count_gap),str(row.access_gap),str(row.extra_declared)])
+		if report.schema=="wf.metric_site.result.v2":
+			lines.append("%s: planned=%s existing=%d geometric approaches=%d named=%d design doors=%d evidence refs=%d physically verified=0"%[row.role,str(row.planned),row.existing_declared,row.geometric_approaches_connected,row.named_approaches_connected,row.aligned_design_boundary_doors,row.physical_evidence_supplied])
+		else:
+			lines.append("%s: planned=%s existing=%d connected=%d count gap=%s access gap=%s extra=%s"%[row.role,str(row.planned),row.existing_declared,row.connected_design,str(row.count_gap),str(row.access_gap),str(row.extra_declared)])
 	for row in report.diagnostics:
 		lines.append("%s %s %s | %s"%[row.level,row.code,JSON.stringify(row.ids),row.detail])
 	return "\n".join(lines)
@@ -323,6 +476,7 @@ static func svg_label(pos:Vector2,text:String,color:String="#e9ece2",size:int=13
 
 static func write_svg(path:String,d:Dictionary,report:Dictionary)->Dictionary:
 	if path.get_extension().to_lower()!="svg":return F.issue("Metric preview requires .svg output.")
+	var v2:bool=d.schema=="wf.metric_site.v2"
 	var scale:=minf(690.0/(float(d.bounds[2])-float(d.bounds[0])),490.0/(float(d.bounds[3])-float(d.bounds[1])))
 	var height:int=maxi(660,280+report.roles.size()*28)
 	var lines:=PackedStringArray(['<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="%d" viewBox="0 0 1120 %d" font-family="sans-serif">'%[height,height],'<rect width="1120" height="%d" fill="#18231f"/>'%height,svg_label(Vector2(36,34),"FIXED METRIC SITE | "+str(d.id),"#f3d39e",22),svg_label(Vector2(36,58),"Source geometry unchanged | design-only diagnostic | "+str(report.status)), '<rect x="36" y="90" width="%.4f" height="%.4f" fill="#dfdfc7"/>'%[(float(d.bounds[2])-float(d.bounds[0]))*scale,(float(d.bounds[3])-float(d.bounds[1]))*scale]])
@@ -336,24 +490,40 @@ static func write_svg(path:String,d:Dictionary,report:Dictionary)->Dictionary:
 	for i in d.buildings.size():
 		var row:Dictionary=d.buildings[i]
 		var status:String=report.buildings[i].status
+		if v2 and status!="ERROR" and report.buildings[i].approach_status=="CONNECTED_DESIGN":status="CONNECTED"
 		var color:String="#5b886e" if status=="CONNECTED" else ("#c98d4d" if status=="HOLD" else "#b64d52")
 		lines.append('<polygon points="%s" fill="%s" stroke="#263a31" stroke-width="1.5"/>'%[svg_points(row.footprint_xz,d.bounds,scale),color])
 		if row.access!=null:lines.append('<polyline points="%s" stroke="#25473f" stroke-width="2" stroke-dasharray="5 3" fill="none"/>'%svg_points(row.access.path_xz,d.bounds,scale))
-		if row.door_xz!=null:
+		if v2:
+			if row.threshold_xz!=null:
+				var point:=screen(row.threshold_xz,d.bounds,scale)
+				lines.append('<rect x="%.4f" y="%.4f" width="8" height="8" fill="#ffe08d" stroke="#263a31"/>'%[point.x-4,point.y-4])
+			if row.boundary_door_xz!=null:
+				var door_point:=screen(row.boundary_door_xz,d.bounds,scale)
+				lines.append('<circle cx="%.4f" cy="%.4f" r="4" fill="#8edbff" stroke="#263a31"/>'%[door_point.x,door_point.y])
+		elif row.door_xz!=null:
 			var dp:=screen(row.door_xz,d.bounds,scale)
 			lines.append('<circle cx="%.4f" cy="%.4f" r="4" fill="#ffe08d" stroke="#263a31"/>'%[dp.x,dp.y])
 		lines.append(svg_label(screen(row.footprint_xz[0],d.bounds,scale)+Vector2(3,13),row.id,"#fff9e0",10))
 	lines.append(svg_label(Vector2(760,100),"ROLE RECONCILIATION","#f3d39e",18))
-	lines.append(svg_label(Vector2(760,126),"ROLE / PLAN / EXISTS / ACCESS"))
+	lines.append(svg_label(Vector2(760,126),"ROLE / PLAN / EXISTS / APPROACH / DOOR" if v2 else "ROLE / PLAN / EXISTS / ACCESS"))
 	for i in report.roles.size():
 		var row:Dictionary=report.roles[i]
-		var gap:bool=row.access_gap!=null and int(row.access_gap)>0
-		lines.append(svg_label(Vector2(760,156+28*i),"%s / %s / %d / %d"%[row.role,str(row.planned),row.existing_declared,row.connected_design],"#ffc47f" if gap else "#e9ece2",14))
+		if v2:
+			var gap:bool=(row.named_approach_gap!=null and int(row.named_approach_gap)>0) or (row.boundary_door_gap!=null and int(row.boundary_door_gap)>0)
+			lines.append(svg_label(Vector2(760,156+28*i),"%s / %s / %d / %d / %d"%[row.role,str(row.planned),row.existing_declared,row.named_approaches_connected,row.aligned_design_boundary_doors],"#ffc47f" if gap else "#e9ece2",14))
+		else:
+			var gap:bool=row.access_gap!=null and int(row.access_gap)>0
+			lines.append(svg_label(Vector2(760,156+28*i),"%s / %s / %d / %d"%[row.role,str(row.planned),row.existing_declared,row.connected_design],"#ffc47f" if gap else "#e9ece2",14))
 	var bottom:int=180+report.roles.size()*28
 	lines.append(svg_label(Vector2(760,bottom),"Errors %d | Unresolved %d"%[report.errors,report.holds],"#ffc47f" if report.errors>0 or report.holds>0 else "#b8dfbd",15))
-	lines.append(svg_label(Vector2(760,bottom+24),"Green: connected design"))
+	lines.append(svg_label(Vector2(760,bottom+24),"Green: named connected approach only" if v2 else "Green: connected design"))
 	lines.append(svg_label(Vector2(760,bottom+44),"Red: conflict / disconnected"))
-	lines.append(svg_label(Vector2(760,bottom+64),"Gold: declared door / unresolved"))
+	lines.append(svg_label(Vector2(760,bottom+64),"Gold square: threshold / blue circle: door" if v2 else "Gold: declared door / unresolved"))
+	if v2:
+		var evidence_refs:=0
+		for row in report.roles:evidence_refs+=int(row.physical_evidence_supplied)
+		lines.append(svg_label(Vector2(760,bottom+84),"Physical references: %d | verified: 0"%evidence_refs,"#ffc47f",12))
 	lines.append(svg_label(Vector2(36,height-22),"No physical navigation, ownership or service permission is inferred."))
 	lines.append("</svg>")
 	var f:=FileAccess.open(path,FileAccess.WRITE)
