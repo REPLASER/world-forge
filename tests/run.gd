@@ -97,6 +97,7 @@ func _initialize():
 	expect(not F.generate(cat,-1,32,20,18).ok,"unsupported seed")
 	verify_edits(cat)
 	verify_blockout_source_api()
+	verify_functional_brief()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -216,3 +217,75 @@ func verify_blockout_source_api():
 		var marker:Marker3D=node.get_node("Door")
 		expect((node.transform*marker.position).distance_to(target)<.0001 and marker.get_meta("street_cell")==anchor+face and node.get_meta("kit_id")==b.kit and node.get_child_count()==kit.cells.size()+1,"actual transformed doorway and kit")
 	block.free()
+
+func verify_functional_brief():
+	var sample:=F.read_json("res://examples/market.plan.json")
+	var prior:=F.read_json("res://examples/market.free.plan.json")
+	var oracle:=F.read_json("res://examples/market.proof.json")
+	expect(sample.ok and prior.ok and oracle.ok,"functional fixtures")
+	if not sample.ok or not prior.ok or not oracle.ok:return
+	var p:Dictionary=sample.value
+	var result:=F.generate_program(p.catalog,int(p.seed),int(p.width),int(p.height),p.program,p.reserved)
+	expect(result.ok and normalized(result.value)==normalized(p),"functional generation matches independent oracle")
+	if not result.ok:return
+	var v:=F.validate(result.value)
+	expect(v.ok and v.program_links.size()==15 and int(v.program_occupied_cells)==71,"actual exact quota area and fifteen links")
+	if not v.ok:return
+	expect(normalized(v.program_links)==normalized(oracle.value),"actual matching equals independent capacity/route proof")
+	var max_path:=0
+	for edge in v.program_links:max_path=maxi(max_path,int(edge.steps))
+	expect(max_path==7,"longest checked street path")
+	var free:=F.generate(p.catalog,int(p.seed),int(p.width),int(p.height),int(p.target),p.reserved)
+	expect(free.ok and normalized(free.value)==normalized(prior.value),"same site freely generated comparison")
+	var missing_mill:=true
+	for b in free.value.buildings:
+		if b.kit=="mill":missing_mill=false
+	expect(missing_mill,"free plan has no mill despite fifteen other roles")
+	var bad:Dictionary=p.program.duplicate(true)
+	bad.links[1].capacity=1
+	expect(not F.generate_program(p.catalog,91,36,24,bad,p.reserved).ok,"aggregate supplier capacity refuses impossible brief")
+	bad=p.program.duplicate(true);bad.max_occupied_cells=70
+	expect(not F.generate_program(p.catalog,91,36,24,bad,p.reserved).ok,"footprint budget refuses impossible brief")
+	bad=p.program.duplicate(true);bad.links.append({"resource":"cycle","supplier":"home","consumer":"grain_store","capacity":1,"max_steps":20})
+	expect(not F.generate_program(p.catalog,91,36,24,bad,p.reserved).ok,"cycle rejected before generation")
+	bad=p.program.duplicate(true);bad.quotas["mill"]=false
+	expect(not F.generate_program(p.catalog,91,36,24,bad,p.reserved).ok,"malformed role count rejected")
+	bad=p.program.duplicate(true);bad.links[0].max_steps=false
+	expect(not F.generate_program(p.catalog,91,36,24,bad,p.reserved).ok,"malformed route limit rejected")
+	var invalid:=p.duplicate(true);invalid.program.links[0].max_steps=0
+	expect(not F.validate(invalid).ok,"route limit validates actual path, not Euclidean guess")
+	invalid=p.duplicate(true);invalid.buildings[0].kit="home"
+	expect(not F.validate(invalid).ok,"invalid role/geometry rejected")
+	var full:=[]
+	for y in 12:
+		for x in 16:full.append([x,y])
+	expect(not F.generate_program(p.catalog,91,16,12,p.program,full).ok,"impossible land mask rejected")
+	var old_bytes:=JSON.stringify(p)
+	expect(not F.edit_building(p,p.buildings[0].id,"delete").ok and JSON.stringify(p)==old_bytes,"quota break refused atomically")
+	var detached:=F.detach_program(p)
+	expect(detached.ok and detached.value.schema=="wf.plan.v2" and detached.value.buildings==p.buildings and detached.value.roads==p.roads and F.validate(detached.value).ok,"explicit detach preserves geometry")
+	if detached.ok:expect(F.edit_building(detached.value,p.buildings[0].id,"delete").ok,"free mode allows removal")
+	# A greedy assignment would fail here; augmenting path must move client 0.
+	var owners:=[-1,-1]
+	expect(F.augment(0,[[0,1],[0]],owners,{}) and F.augment(1,[[0,1],[0]],owners,{}) and owners==[1,0],"matching reassigns capacity instead of rejecting greedy trap")
+	# Independent physically separated suppliers: aggregate capacity = 2, but
+	# both consumers only reach one supplier. Prove actual path capacity fails.
+	var small:={"schema":"wf.catalog.v1","kits":[{"id":"s","name":"Supply","color":"#556677","cells":[[0,0]],"port":[0,0,"S"],"variants":1},{"id":"c","name":"Client","color":"#997766","cells":[[0,0]],"port":[0,0,"S"],"variants":1}]}
+	var roads:=[]
+	for x in range(1,13):roads.append([x,5])
+	var constrained:={"schema":"wf.plan.v3","algorithm":"street-program-1","seed":4,"width":16,"height":12,"target":4,"catalog":small,"roads":roads,"reserved":[],"attempt":0,"program":{"schema":"wf.program.v1","quotas":{"s":2,"c":2},"max_occupied_cells":4,"links":[{"resource":"test","supplier":"s","consumer":"c","capacity":1,"max_steps":3}]},"buildings":[{"id":"S1","kit":"s","door":[2,4],"turns":0,"variant":0},{"id":"S2","kit":"s","door":[10,4],"turns":0,"variant":0},{"id":"C1","kit":"c","door":[1,4],"turns":0,"variant":0},{"id":"C2","kit":"c","door":[3,4],"turns":0,"variant":0}]}
+	var refused:=F.validate(constrained)
+	expect(not refused.ok and str(refused.error).begins_with("Program route/capacity matching failed"),"capacity cannot be claimed when second supplier is too far")
+	constrained.buildings[1].door=[4,4]
+	var accepted:=F.validate(constrained)
+	expect(accepted.ok and accepted.program_links.size()==2,"nearby second supplier satisfies both demand slots")
+	var made:=S.assemble(result.value,2.0)
+	expect(made.ok,"functional blockout assembles")
+	if made.ok:
+		var root_node:Node3D=made.value
+		expect(root_node.has_meta("functional_brief") and normalized(root_node.get_meta("verified_program_links"))==normalized(v.program_links),"portable blockout carries complete verified program")
+		var count:=0
+		for node in root_node.get_node("Buildings").get_children():
+			count+=node.get_meta("verified_program_links").size()
+		expect(count==30,"each relationship appears on both endpoints")
+		root_node.free()
