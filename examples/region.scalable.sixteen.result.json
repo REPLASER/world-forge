@@ -1,0 +1,1111 @@
+{
+  "algorithm": "regional-mass-balance-3",
+  "complete": false,
+  "conserved": true,
+  "mass_balance_g": {
+    "final_consumed_g": 100,
+    "opening_g": 200,
+    "recipe_consumed_g": 0,
+    "recipe_produced_g": 0,
+    "remaining_g": 100
+  },
+  "mass_conserved": true,
+  "period": "illustrative interval",
+  "quantity_unit": "g",
+  "resource_order": [
+    "salt",
+    "grain"
+  ],
+  "route_capacity_ok": true,
+  "routes": [
+    {
+      "a": "n00",
+      "active_capacity": 60,
+      "b": "n01",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_00",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n01",
+      "active_capacity": 60,
+      "b": "n02",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_01",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n02",
+      "active_capacity": 60,
+      "b": "n03",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_02",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n03",
+      "active_capacity": 60,
+      "b": "n04",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_03",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n04",
+      "active_capacity": 60,
+      "b": "n05",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_04",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n05",
+      "active_capacity": 60,
+      "b": "n06",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_05",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n06",
+      "active_capacity": 60,
+      "b": "n07",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_06",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n07",
+      "active_capacity": 60,
+      "b": "n08",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_07",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n08",
+      "active_capacity": 60,
+      "b": "n09",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_08",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n09",
+      "active_capacity": 60,
+      "b": "n10",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_09",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n10",
+      "active_capacity": 60,
+      "b": "n11",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_10",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n11",
+      "active_capacity": 60,
+      "b": "n12",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_11",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n12",
+      "active_capacity": 60,
+      "b": "n13",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_12",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n13",
+      "active_capacity": 60,
+      "b": "n14",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_13",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n14",
+      "active_capacity": 60,
+      "b": "n15",
+      "configured_capacity": 60,
+      "enabled": true,
+      "id": "chain_14",
+      "length": 1,
+      "remaining": 0,
+      "used": 60
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n02",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_17",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n03",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_18",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n04",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_19",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n05",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_20",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n06",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_21",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n07",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_22",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n08",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_23",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n09",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_24",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n11",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_25",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n12",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_26",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n13",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_27",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n14",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_28",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n03",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_29",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n04",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_30",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n05",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_31",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n06",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_32",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n07",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_33",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n08",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_34",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n09",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_35",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n10",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_36",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n11",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_37",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n12",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_38",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n13",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_39",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n14",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_40",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n01",
+      "active_capacity": 0,
+      "b": "n15",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_41",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n02",
+      "active_capacity": 0,
+      "b": "n04",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_42",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n02",
+      "active_capacity": 0,
+      "b": "n05",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_43",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n02",
+      "active_capacity": 0,
+      "b": "n06",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_44",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n02",
+      "active_capacity": 0,
+      "b": "n07",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_45",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n02",
+      "active_capacity": 0,
+      "b": "n08",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_46",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n02",
+      "active_capacity": 0,
+      "b": "n09",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_47",
+      "length": 2,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 0,
+      "b": "n10",
+      "configured_capacity": 100,
+      "enabled": false,
+      "id": "closed_shortcut",
+      "length": 1,
+      "remaining": 0,
+      "used": 0
+    },
+    {
+      "a": "n00",
+      "active_capacity": 40,
+      "b": "n15",
+      "configured_capacity": 40,
+      "enabled": true,
+      "id": "express",
+      "length": 100,
+      "remaining": 0,
+      "used": 40
+    }
+  ],
+  "schema": "wf.region.result.v3",
+  "sites": [
+    {
+      "id": "n00",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 100,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 100
+        },
+        "salt": {
+          "exports": 100,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 100,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n00",
+      "recipes": []
+    },
+    {
+      "id": "n01",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n01",
+      "recipes": []
+    },
+    {
+      "id": "n02",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n02",
+      "recipes": []
+    },
+    {
+      "id": "n03",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n03",
+      "recipes": []
+    },
+    {
+      "id": "n04",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n04",
+      "recipes": []
+    },
+    {
+      "id": "n05",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n05",
+      "recipes": []
+    },
+    {
+      "id": "n06",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n06",
+      "recipes": []
+    },
+    {
+      "id": "n07",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n07",
+      "recipes": []
+    },
+    {
+      "id": "n08",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n08",
+      "recipes": []
+    },
+    {
+      "id": "n09",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n09",
+      "recipes": []
+    },
+    {
+      "id": "n10",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n10",
+      "recipes": []
+    },
+    {
+      "id": "n11",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n11",
+      "recipes": []
+    },
+    {
+      "id": "n12",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n12",
+      "recipes": []
+    },
+    {
+      "id": "n13",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n13",
+      "recipes": []
+    },
+    {
+      "id": "n14",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n14",
+      "recipes": []
+    },
+    {
+      "id": "n15",
+      "ledger": {
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 100,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 100,
+          "unmet": 0
+        },
+        "salt": {
+          "exports": 0,
+          "final_consumed": 100,
+          "final_demand": 100,
+          "imports": 100,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Network site n15",
+      "recipes": []
+    }
+  ],
+  "totals": {
+    "grain": {
+      "exports": 0,
+      "final_consumed": 0,
+      "final_demand": 100,
+      "imports": 0,
+      "opening": 100,
+      "produced": 0,
+      "recipe_consumed": 0,
+      "recipe_input_target": 0,
+      "remaining": 100,
+      "unmet": 100
+    },
+    "salt": {
+      "exports": 100,
+      "final_consumed": 100,
+      "final_demand": 100,
+      "imports": 100,
+      "opening": 100,
+      "produced": 0,
+      "recipe_consumed": 0,
+      "recipe_input_target": 0,
+      "remaining": 0,
+      "unmet": 0
+    }
+  },
+  "transfers": [
+    {
+      "amount": 60,
+      "distance": 15,
+      "from": "n00",
+      "resource": "salt",
+      "route": [
+        "chain_00",
+        "chain_01",
+        "chain_02",
+        "chain_03",
+        "chain_04",
+        "chain_05",
+        "chain_06",
+        "chain_07",
+        "chain_08",
+        "chain_09",
+        "chain_10",
+        "chain_11",
+        "chain_12",
+        "chain_13",
+        "chain_14"
+      ],
+      "to": "n15"
+    },
+    {
+      "amount": 40,
+      "distance": 100,
+      "from": "n00",
+      "resource": "salt",
+      "route": [
+        "express"
+      ],
+      "to": "n15"
+    }
+  ]
+}

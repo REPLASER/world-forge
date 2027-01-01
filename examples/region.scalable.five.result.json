@@ -1,0 +1,757 @@
+{
+  "algorithm": "regional-mass-balance-3",
+  "complete": false,
+  "conserved": true,
+  "mass_balance_g": {
+    "final_consumed_g": 75,
+    "opening_g": 140,
+    "recipe_consumed_g": 190,
+    "recipe_produced_g": 190,
+    "remaining_g": 65
+  },
+  "mass_conserved": true,
+  "period": "illustrative interval",
+  "quantity_unit": "g",
+  "resource_order": [
+    "grain",
+    "water",
+    "fuel",
+    "flour",
+    "bran",
+    "bread",
+    "waste"
+  ],
+  "route_capacity_ok": true,
+  "routes": [
+    {
+      "a": "bakery",
+      "active_capacity": 100,
+      "b": "market",
+      "configured_capacity": 100,
+      "enabled": true,
+      "id": "bake_market",
+      "length": 2,
+      "remaining": 15,
+      "used": 85
+    },
+    {
+      "a": "crossing",
+      "active_capacity": 90,
+      "b": "bakery",
+      "configured_capacity": 90,
+      "enabled": true,
+      "id": "cross_bake",
+      "length": 2,
+      "remaining": 0,
+      "used": 90
+    },
+    {
+      "a": "crossing",
+      "active_capacity": 150,
+      "b": "mill",
+      "configured_capacity": 150,
+      "enabled": true,
+      "id": "cross_mill",
+      "length": 2,
+      "remaining": 0,
+      "used": 150
+    },
+    {
+      "a": "fields",
+      "active_capacity": 120,
+      "b": "crossing",
+      "configured_capacity": 120,
+      "enabled": true,
+      "id": "field_cross",
+      "length": 2,
+      "remaining": 20,
+      "used": 100
+    },
+    {
+      "a": "mill",
+      "active_capacity": 10,
+      "b": "market",
+      "configured_capacity": 10,
+      "enabled": true,
+      "id": "mill_market",
+      "length": 20,
+      "remaining": 0,
+      "used": 10
+    }
+  ],
+  "schema": "wf.region.result.v3",
+  "sites": [
+    {
+      "id": "bakery",
+      "ledger": {
+        "bran": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "bread": {
+          "exports": 75,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 75,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "flour": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 60,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 60,
+          "recipe_input_target": 80,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "fuel": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 20,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 15,
+          "recipe_input_target": 20,
+          "remaining": 5,
+          "unmet": 0
+        },
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "waste": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 15,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 15,
+          "unmet": 0
+        },
+        "water": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 20,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 15,
+          "recipe_input_target": 20,
+          "remaining": 5,
+          "unmet": 0
+        }
+      },
+      "name": "Bakehouse village",
+      "recipes": [
+        {
+          "actual_batches": 3,
+          "available_inputs_g": {
+            "flour": 60,
+            "fuel": 20,
+            "water": 20
+          },
+          "id": "bake",
+          "input_consumed_g": {
+            "flour": 60,
+            "fuel": 15,
+            "water": 15
+          },
+          "input_deficit_g": {
+            "flour": 20,
+            "fuel": 0,
+            "water": 0
+          },
+          "inputs_g": {
+            "flour": 20,
+            "fuel": 5,
+            "water": 5
+          },
+          "limiting_inputs": [
+            "flour"
+          ],
+          "missing_batches": 1,
+          "output_produced_g": {
+            "bread": 75,
+            "waste": 15
+          },
+          "outputs_g": {
+            "bread": 25,
+            "waste": 5
+          },
+          "target_batches": 4
+        }
+      ]
+    },
+    {
+      "id": "crossing",
+      "ledger": {
+        "bran": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "bread": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "flour": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "fuel": {
+          "exports": 20,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 20,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "waste": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "water": {
+          "exports": 20,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 20,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Supply hamlet",
+      "recipes": []
+    },
+    {
+      "id": "fields",
+      "ledger": {
+        "bran": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "bread": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "flour": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "fuel": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "grain": {
+          "exports": 100,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 100,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "waste": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "water": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Field village",
+      "recipes": []
+    },
+    {
+      "id": "market",
+      "ledger": {
+        "bran": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "bread": {
+          "exports": 0,
+          "final_consumed": 75,
+          "final_demand": 100,
+          "imports": 75,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 25
+        },
+        "flour": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "fuel": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "waste": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "water": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Market town",
+      "recipes": []
+    },
+    {
+      "id": "mill",
+      "ledger": {
+        "bran": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 20,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 20,
+          "unmet": 0
+        },
+        "bread": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "flour": {
+          "exports": 60,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 80,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 20,
+          "unmet": 0
+        },
+        "fuel": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "grain": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 100,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 100,
+          "recipe_input_target": 100,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "waste": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        },
+        "water": {
+          "exports": 0,
+          "final_consumed": 0,
+          "final_demand": 0,
+          "imports": 0,
+          "opening": 0,
+          "produced": 0,
+          "recipe_consumed": 0,
+          "recipe_input_target": 0,
+          "remaining": 0,
+          "unmet": 0
+        }
+      },
+      "name": "Milling hamlet",
+      "recipes": [
+        {
+          "actual_batches": 4,
+          "available_inputs_g": {
+            "grain": 100
+          },
+          "id": "grind",
+          "input_consumed_g": {
+            "grain": 100
+          },
+          "input_deficit_g": {
+            "grain": 0
+          },
+          "inputs_g": {
+            "grain": 25
+          },
+          "limiting_inputs": [],
+          "missing_batches": 0,
+          "output_produced_g": {
+            "bran": 20,
+            "flour": 80
+          },
+          "outputs_g": {
+            "bran": 5,
+            "flour": 20
+          },
+          "target_batches": 4
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "bran": {
+      "exports": 0,
+      "final_consumed": 0,
+      "final_demand": 0,
+      "imports": 0,
+      "opening": 0,
+      "produced": 20,
+      "recipe_consumed": 0,
+      "recipe_input_target": 0,
+      "remaining": 20,
+      "unmet": 0
+    },
+    "bread": {
+      "exports": 75,
+      "final_consumed": 75,
+      "final_demand": 100,
+      "imports": 75,
+      "opening": 0,
+      "produced": 75,
+      "recipe_consumed": 0,
+      "recipe_input_target": 0,
+      "remaining": 0,
+      "unmet": 25
+    },
+    "flour": {
+      "exports": 60,
+      "final_consumed": 0,
+      "final_demand": 0,
+      "imports": 60,
+      "opening": 0,
+      "produced": 80,
+      "recipe_consumed": 60,
+      "recipe_input_target": 80,
+      "remaining": 20,
+      "unmet": 0
+    },
+    "fuel": {
+      "exports": 20,
+      "final_consumed": 0,
+      "final_demand": 0,
+      "imports": 20,
+      "opening": 20,
+      "produced": 0,
+      "recipe_consumed": 15,
+      "recipe_input_target": 20,
+      "remaining": 5,
+      "unmet": 0
+    },
+    "grain": {
+      "exports": 100,
+      "final_consumed": 0,
+      "final_demand": 0,
+      "imports": 100,
+      "opening": 100,
+      "produced": 0,
+      "recipe_consumed": 100,
+      "recipe_input_target": 100,
+      "remaining": 0,
+      "unmet": 0
+    },
+    "waste": {
+      "exports": 0,
+      "final_consumed": 0,
+      "final_demand": 0,
+      "imports": 0,
+      "opening": 0,
+      "produced": 15,
+      "recipe_consumed": 0,
+      "recipe_input_target": 0,
+      "remaining": 15,
+      "unmet": 0
+    },
+    "water": {
+      "exports": 20,
+      "final_consumed": 0,
+      "final_demand": 0,
+      "imports": 20,
+      "opening": 20,
+      "produced": 0,
+      "recipe_consumed": 15,
+      "recipe_input_target": 20,
+      "remaining": 5,
+      "unmet": 0
+    }
+  },
+  "transfers": [
+    {
+      "amount": 100,
+      "distance": 4,
+      "from": "fields",
+      "resource": "grain",
+      "route": [
+        "field_cross",
+        "cross_mill"
+      ],
+      "to": "mill"
+    },
+    {
+      "amount": 20,
+      "distance": 2,
+      "from": "crossing",
+      "resource": "water",
+      "route": [
+        "cross_bake"
+      ],
+      "to": "bakery"
+    },
+    {
+      "amount": 20,
+      "distance": 2,
+      "from": "crossing",
+      "resource": "fuel",
+      "route": [
+        "cross_bake"
+      ],
+      "to": "bakery"
+    },
+    {
+      "amount": 50,
+      "distance": 4,
+      "from": "mill",
+      "resource": "flour",
+      "route": [
+        "cross_mill",
+        "cross_bake"
+      ],
+      "to": "bakery"
+    },
+    {
+      "amount": 10,
+      "distance": 22,
+      "from": "mill",
+      "resource": "flour",
+      "route": [
+        "mill_market",
+        "bake_market"
+      ],
+      "to": "bakery"
+    },
+    {
+      "amount": 75,
+      "distance": 2,
+      "from": "bakery",
+      "resource": "bread",
+      "route": [
+        "bake_market"
+      ],
+      "to": "market"
+    }
+  ]
+}

@@ -111,6 +111,7 @@ func _initialize():
 	verify_complex_reserves()
 	verify_source_road_network()
 	verify_atlas_bridge()
+	verify_scalable_region()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -997,3 +998,89 @@ func verify_atlas_bridge():
 	var bare:=A.analyze_source(geo)
 	expect(bare.ok and bare.value.frame.kind=="WGS84_LONLAT" and bare.value.frame.unit=="degree" and bare.value.project_status=="HOLD_CRS" and bare.value.project_report==null and atlas_has_code(bare.value,"CRS_HOLD_FOR_METRIC"),"bare GeoJSON longitude/latitude never treated as metres")
 	expect(not bare.value.projection_performed and Marshalls.base64_to_raw(bare.value.source_document_base64)==geo.raw_bytes,"bare original numeric ID lexeme and every byte preserved")
+
+
+func verify_scalable_region():
+	var five:=F.read_json("res://examples/region.scalable.five.json")
+	var expected_five:=F.read_json("res://examples/region.scalable.five.result.json")
+	var sixteen:=F.read_json("res://examples/region.scalable.sixteen.json")
+	var expected_sixteen:=F.read_json("res://examples/region.scalable.sixteen.result.json")
+	expect(five.ok and expected_five.ok and sixteen.ok and expected_sixteen.ok,"scalable fixtures and independent exhaustive oracle outcomes")
+	if not (five.ok and expected_five.ok and sixteen.ok and expected_sixteen.ok):return
+	var a:=R.solve(five.value)
+	var b:=R.solve(sixteen.value)
+	expect(a.ok and b.ok,"v3 five-site and sixteen-site explicit graph")
+	if not a.ok or not b.ok:return
+	var r:Dictionary=a.value
+	var large:Dictionary=b.value
+	expect(normalized(r)==normalized(expected_five.value) and normalized(large)==normalized(expected_sixteen.value),"both complete ledgers match independent exhaustive simple-path enumeration")
+	expect(r.schema=="wf.region.result.v3" and r.quantity_unit=="g" and r.mass_conserved and r.conserved and r.route_capacity_ok and not r.complete,"larger opt-in mass schema and honest unmet")
+	expect(r.totals.bread.final_consumed==75 and r.totals.bread.unmet==25 and r.mass_balance_g.opening_g==140 and r.mass_balance_g.remaining_g==65,"grain water fuel flour bread and coproducts conserve actual grams")
+	expect(row_by_id(r.routes,"cross_mill").used==150 and row_by_id(r.routes,"cross_bake").used==90 and row_by_id(r.routes,"mill_market").used==10 and row_by_id(r.routes,"bake_market").used==85,"shared across goods and both directions including alternate route")
+	expect(r.transfers[3].route==["cross_mill","cross_bake"] and r.transfers[3].amount==50 and r.transfers[4].route==["mill_market","bake_market"] and r.transfers[4].amount==10,"bottleneck reroutes only through declared remaining-capacity graph")
+	expect(large.sites.size()==16 and large.routes.size()==48 and large.transfers[0].route.size()==15 and large.transfers[0].amount==60 and large.transfers[1].route==["express"] and large.transfers[1].amount==40,"maximum bounded graph and 15-hop transfer")
+	expect(large.totals.salt.final_consumed==100 and large.totals.grain.unmet==100 and large.transfers.size()==2 and large.mass_balance_g.opening_g==200 and large.mass_balance_g.remaining_g==100,"reverse demand cannot reuse saturated capacity")
+	var disabled_ok:=true
+	for route in large.routes:
+		if not route.enabled and (route.used!=0 or route.active_capacity!=0):disabled_ok=false
+	expect(disabled_ok,"all 32 original disabled edges retained with zero active capacity/use")
+	expect(R.audit(five.value,JSON.parse_string(JSON.stringify(r,"",true))).ok and R.audit(sixteen.value,JSON.parse_string(JSON.stringify(large,"",true))).ok,"new report strict source and transfer replay")
+	var edit:Dictionary=five.value.duplicate(true)
+	edit.schema="wf.region.v2"
+	expect(not R.solve(edit).ok,"legacy v2 remains bounded to its old contract")
+	edit=sixteen.value.duplicate(true);edit.settlements.append({"id":"n16","name":"Extra","stock":{},"demand":{},"recipes":[]})
+	expect(not R.solve(edit).ok,"17-site graph refuses rather than silently truncates")
+	edit=sixteen.value.duplicate(true);edit.routes.append(edit.routes[0].duplicate(true))
+	expect(not R.solve(edit).ok,"49-edge graph refuses rather than silently truncates")
+	edit=five.value.duplicate(true);var parallel:Dictionary=edit.routes[0].duplicate(true);parallel.id="parallel";edit.routes.append(parallel)
+	expect(not R.solve(edit).ok,"parallel edge remains invalid")
+	edit=five.value.duplicate(true);edit.settlements.reverse();edit.routes.reverse()
+	var permutation:=R.solve(edit)
+	expect(permutation.ok and normalized(permutation.value)==normalized(r),"site and route input order do not change deterministic v3 result")
+	var fake:Dictionary=r.duplicate(true);fake.transfers[4].amount=11
+	expect(not R.audit(five.value,fake).ok,"over-capacity alternate route refused")
+	fake=large.duplicate(true);fake.transfers[0].route[0]="closed_shortcut"
+	expect(not R.audit(sixteen.value,fake).ok,"disabled or discontinuous invented route refused")
+	fake=large.duplicate(true);fake.transfers[0].route.append("chain_00")
+	expect(not R.audit(sixteen.value,fake).ok,"excess hops/cyclic route refused")
+	fake=r.duplicate(true);fake.totals.bread.unmet=0
+	expect(not R.audit(five.value,fake).ok,"forged totals refused")
+	var closed:Dictionary=five.value.duplicate(true)
+	for e in closed.routes:
+		if e.id=="cross_bake":e.enabled=false
+	var shut:=R.solve(closed)
+	expect(shut.ok and shut.value.totals.bread.final_consumed==0 and shut.value.totals.bread.unmet==100 and shut.value.mass_balance_g.remaining_g==140 and row_by_id(shut.value.routes,"cross_bake").used==0,"closed road yields real shortage, all mass remains")
+	var tie:Dictionary={"schema":"wf.region.v3","quantity_unit":"g","period":"tie","resources":["salt"],"settlements":[{"id":"a","name":"A","stock":{"salt":10},"demand":{},"recipes":[]},{"id":"b","name":"B","stock":{},"demand":{},"recipes":[]},{"id":"c","name":"C","stock":{},"demand":{},"recipes":[]},{"id":"d","name":"D","stock":{},"demand":{"salt":10},"recipes":[]}],"routes":[{"id":"a_first","a":"a","b":"b","length":1,"capacity":5,"enabled":true},{"id":"z_second","a":"b","b":"d","length":1,"capacity":5,"enabled":true},{"id":"b_first","a":"a","b":"c","length":1,"capacity":5,"enabled":true},{"id":"a_second","a":"c","b":"d","length":1,"capacity":5,"enabled":true}]}
+	var tied:=R.solve(tie)
+	expect(tied.ok and tied.value.complete and tied.value.transfers[0].route==["a_first","z_second"] and tied.value.transfers[1].route==["b_first","a_second"],"equal-distance tie uses lexical edge sequence, then residual alternate")
+	if tied.ok:
+		fake=tied.value.duplicate(true);fake.transfers.reverse()
+		expect(not R.audit(tie,fake).ok,"strict v3 rejects reordered otherwise feasible equal-path shipments")
+	var atlas:=A.read_source("res://examples/atlas.scalable.five.json")
+	expect(atlas.ok and normalized(atlas.data.project.region)==normalized(five.value),"five-site atlas embeds exact explicit economic spec")
+	if not atlas.ok:return
+	var solved:=A.analyze_source(atlas)
+	expect(solved.ok and solved.value.project_status=="ANALYZED_DESIGN_ONLY" and solved.value.site_exports.size()==5 and solved.value.route_bindings.size()==5,"five explicit mapped sites and five authored edges reach existing project")
+	if not solved.ok or solved.value.project_report==null:return
+	var rr:Dictionary=solved.value
+	expect(rr.status=="HOLD" and rr.holds==1 and atlas_has_code(rr,"PROJECT_REGIONAL_UNMET") and rr.project_report.all_local_plans_generated and normalized(rr.project_report.region)==normalized(r),"exact v3 balance and generated local plans, outstanding shortage honest")
+	var bakery:Dictionary=row_by_id(rr.project_report.sites,"bakery")
+	var oven:Dictionary={}
+	for item in bakery.derivation:
+		if item.kit=="bakery":oven=item
+	expect(oven.planned_buildings==4 and oven.operational_equivalents==3 and F.validate(bakery.plan).ok,"planned bakehouses separate from actual operational use")
+	expect(A.audit_source(atlas,JSON.parse_string(A.report_text(rr))).ok,"five-site atlas raw bytes and strict regional/local replay")
+	var altered:Dictionary=atlas.data.duplicate(true)
+	for bind in altered.route_bindings:
+		if bind.route_id=="cross_bake":bind.source_state="DISABLED"
+	for feature in altered.feature_collection.features:
+		if feature.id=="cross_bake road original":feature.properties.source_state="DISABLED"
+	altered.project.region=closed
+	var closed_atlas:=A.analyze_source(atlas_source(altered))
+	expect(closed_atlas.ok and closed_atlas.value.project_status=="ANALYZED_DESIGN_ONLY" and closed_atlas.value.project_report.all_local_plans_generated and normalized(closed_atlas.value.project_report.region)==normalized(shut.value),"explicit closed atlas edge keeps plans but records actual loss")
+	if closed_atlas.ok and closed_atlas.value.project_report!=null:
+		var other:Dictionary=row_by_id(closed_atlas.value.project_report.sites,"bakery")
+		var idle:Dictionary={}
+		for item in other.derivation:
+			if item.kit=="bakery":idle=item
+		expect(idle.planned_buildings==4 and idle.operational_equivalents==0 and normalized(other.plan)==normalized(bakery.plan),"no automatic demolition when transport stops")

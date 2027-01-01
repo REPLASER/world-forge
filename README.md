@@ -166,6 +166,24 @@ godot --headless --path . --script res://cli.gd -- atlas-preview res://examples/
 godot --headless --path . --script res://cli.gd -- atlas-site res://examples/atlas.local.json atlas-report.json town town.json
 godot --headless --path . --script res://cli.gd -- atlas-site res://examples/atlas.local.json atlas-report.json town town.tscn
 ```
-The selected scene is local; exact author-supplied XZ origin and cell scale are in the atlas report's site_exports manifest. It is not silently positioned in a full continent or a final game scene. The bridge reuses the actual existing project solver (currently 2–3 sites and at most three regional routes), not a new macro simulator.
+The selected scene is local; exact author-supplied XZ origin and cell scale are in the atlas report's site_exports manifest. It is not silently positioned in a full continent or a final game scene. The bridge reuses the actual existing project solver: v2 remains at 2-3 sites and at most three regional routes; opt-in v3 below supports larger explicit graphs. It is not a new macro simulator.
 Explicit local projected XZ/metres is required for planning. A standard RFC 7946 GeoJSON is longitude/latitude in degrees (see https://www.rfc-editor.org/rfc/rfc7946.html#section-4). Try the separate examples/atlas.geojson: it reports CRS HOLD and a schematic inventory; **no coordinate conversion, metric distance or project activation**. Supply a deliberately projected local game-world source with an explicit frame and mappings; the tool does not guess scale. Missing/candidate/mismatched IDs, endpoints, state, capacity, period, or abstract travel cost block the mapped project rather than alter declared data. Original source bytes are distinct from decoded geometry and included in the atlas JSON report. **Do not share reports of private sources.** Local outputs only; no actual service/rights or terrain generation is implied.
-Planned roadmap (not shipped): 0.14 larger opt-in regional graphs and replay; 0.15 data-driven genre/era profiles; 0.16 portable world bundle and engine adapters; 0.17+ deterministic terrain/hydrology/resource siting with locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
+Planned roadmap (not shipped): 0.15 data-driven genre/era profiles; 0.16 portable world bundle and engine adapters; 0.17+ deterministic terrain/hydrology/resource siting with locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
+
+
+## Larger regional networks (0.14)
+
+Opt-in wf.region.v3 supports 2–16 sites and up to 48 explicit bidirectional routes. Grams, whole multi-input recipes and shared route capacities remain; the new deterministic residual shortest-path search can use up to 15 hops. It reroutes only along declared enabled edges, protects actual mass ledgers, and rejects a different feasible shipment ordering at validation. No global optimization or actual transit simulation. Existing v1/v2 documents and outputs are unchanged.
+
+The neutral five-site valley demonstrates a supply hamlet, field village, mill, bakehouse village and market town. Their routes and stocks are explicit: two bottlenecks leave 25g bread demand unmet despite an alternate path. Closing the supply-to-bakehouse route causes zero modeled bread output but the planned bakehouse premises remain. The separate 16-site max-boundary graph uses 48 declared edges (32 disabled); 60g travels through 15 consecutive links, 40g through a longer explicit route, and reverse freight remains unmet once the shared capacities are spent.
+
+```
+godot --headless --path . --script res://cli.gd -- region res://examples/region.scalable.five.json five.json
+godot --headless --path . --script res://cli.gd -- validate-region res://examples/region.scalable.five.json five.json
+godot --headless --path . --script res://cli.gd -- region res://examples/region.scalable.sixteen.json stress.json
+godot --headless --path . --script res://cli.gd -- atlas res://examples/atlas.scalable.five.json five-atlas.json
+godot --headless --path . --script res://cli.gd -- atlas-preview res://examples/atlas.scalable.five.json five-atlas.svg
+godot --headless --path . --script res://cli.gd -- atlas-site res://examples/atlas.scalable.five.json five-atlas.json bakery bakery.tscn
+```
+
+All five author-mapped sites use the existing local functional plans; the scalable graph stress scenario is not a claim of a fully generated game world. Raw-source privacy, local scene placement and explicit CRS requirements are unchanged. Larger project layouts are still subject to existing report/geometry bounds.
