@@ -1,0 +1,253 @@
+{
+  "bounds": [
+    0,
+    0,
+    40,
+    30
+  ],
+  "buildings": [
+    {
+      "access": {
+        "anchor_xz": [
+          9,
+          10
+        ],
+        "path_xz": [
+          [
+            9,
+            8
+          ],
+          [
+            9,
+            10
+          ]
+        ],
+        "road": "road_main"
+      },
+      "door_xz": [
+        9,
+        8
+      ],
+      "footprint_xz": [
+        [
+          6,
+          3
+        ],
+        [
+          12,
+          3
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          6,
+          8
+        ]
+      ],
+      "id": "store_01",
+      "role": "warehouse"
+    },
+    {
+      "access": {
+        "anchor_xz": [
+          14,
+          10
+        ],
+        "path_xz": [
+          [
+            14,
+            13
+          ],
+          [
+            14,
+            10
+          ]
+        ],
+        "road": "road_main"
+      },
+      "door_xz": [
+        14,
+        13
+      ],
+      "footprint_xz": [
+        [
+          12,
+          13
+        ],
+        [
+          16,
+          13
+        ],
+        [
+          16,
+          17
+        ],
+        [
+          12,
+          17
+        ]
+      ],
+      "id": "bake_01",
+      "role": "bakery"
+    },
+    {
+      "access": {
+        "anchor_xz": [
+          25,
+          10
+        ],
+        "path_xz": [
+          [
+            25,
+            8
+          ],
+          [
+            25,
+            10
+          ]
+        ],
+        "road": "road_east"
+      },
+      "door_xz": [
+        25,
+        8
+      ],
+      "footprint_xz": [
+        [
+          23,
+          4
+        ],
+        [
+          29,
+          4
+        ],
+        [
+          29,
+          8
+        ],
+        [
+          23,
+          8
+        ]
+      ],
+      "id": "home_01",
+      "role": "home"
+    }
+  ],
+  "coordinate_unit": "m",
+  "entry_nodes": [
+    "west"
+  ],
+  "id": "fixed_demo",
+  "nodes": [
+    {
+      "id": "west",
+      "xz": [
+        2,
+        10
+      ]
+    },
+    {
+      "id": "center",
+      "xz": [
+        18,
+        10
+      ]
+    },
+    {
+      "id": "east",
+      "xz": [
+        38,
+        10
+      ]
+    },
+    {
+      "id": "north",
+      "xz": [
+        18,
+        27
+      ]
+    }
+  ],
+  "planned_roles": {
+    "bakery": 1,
+    "home": 2,
+    "warehouse": 1
+  },
+  "reserved": [
+    {
+      "id": "garden",
+      "polygon_xz": [
+        [
+          24,
+          17
+        ],
+        [
+          35,
+          17
+        ],
+        [
+          35,
+          25
+        ],
+        [
+          24,
+          25
+        ]
+      ]
+    }
+  ],
+  "roads": [
+    {
+      "a": "west",
+      "b": "center",
+      "id": "road_main",
+      "points_xz": [
+        [
+          2,
+          10
+        ],
+        [
+          18,
+          10
+        ]
+      ],
+      "width_m": 2
+    },
+    {
+      "a": "center",
+      "b": "east",
+      "id": "road_east",
+      "points_xz": [
+        [
+          18,
+          10
+        ],
+        [
+          38,
+          10
+        ]
+      ],
+      "width_m": 2
+    },
+    {
+      "a": "center",
+      "b": "north",
+      "id": "road_north",
+      "points_xz": [
+        [
+          18,
+          10
+        ],
+        [
+          18,
+          27
+        ]
+      ],
+      "width_m": 2
+    }
+  ],
+  "schema": "wf.metric_site.v1"
+}
