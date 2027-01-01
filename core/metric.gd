@@ -2,6 +2,7 @@ extends RefCounted
 ## Immutable design-site intake. Only explicit source geometry and roles.
 const F=preload("res://core/forge.gd")
 const R=preload("res://core/region.gd")
+const T=preload("res://core/road_topology.gd")
 const EPS:=0.005
 const AREA_EPS:=0.000025
 const MAX_COORD:=10000.0
@@ -70,9 +71,10 @@ static func records(v:Variant,limit:int)->bool:
 
 # Strict known source fields; absent source access is explicit null, never inferred.
 static func checked(d:Variant)->Dictionary:
-	if not d is Dictionary or d.size()!=10 or not (d.get("schema") in ["wf.metric_site.v1","wf.metric_site.v2","wf.metric_site.v3"]) or d.get("coordinate_unit")!="m" or not identifier(d.get("id")):
-		return F.issue("Expected wf.metric_site.v1, wf.metric_site.v2 or wf.metric_site.v3, coordinate_unit=m and a site ID.")
-	var v3:bool=d.schema=="wf.metric_site.v3"
+	if not d is Dictionary or not (d.get("schema") in ["wf.metric_site.v1","wf.metric_site.v2","wf.metric_site.v3","wf.metric_site.v4"]) or d.size()!=(12 if d.get("schema")=="wf.metric_site.v4" else 10) or d.get("coordinate_unit")!="m" or not identifier(d.get("id")):
+		return F.issue("Expected metric site v1-v4, coordinate_unit=m and a site ID.")
+	var v4:bool=d.schema=="wf.metric_site.v4"
+	var v3:bool=d.schema=="wf.metric_site.v3" or v4
 	var v2:bool=d.schema=="wf.metric_site.v2" or v3
 	var bounds:Variant=d.get("bounds")
 	if not bounds is Array or bounds.size()!=4:return F.issue("Metric bounds must be [min_x,min_z,max_x,max_z].")
@@ -83,6 +85,10 @@ static func checked(d:Variant)->Dictionary:
 		return F.issue("Invalid or excessive metric site records.")
 	var nodes:={}
 	var roads:={}
+	var road_sources:={}
+	var road_records:={}
+	var seen_source_roads:={}
+	var used_endpoints:={}
 	var reserves:={}
 	var buildings:={}
 	var ids:={}
@@ -96,10 +102,23 @@ static func checked(d:Variant)->Dictionary:
 		if not n is String or not nodes.has(n) or entries.has(n):return F.issue("Entry node must be unique and declared.")
 		entries[n]=true
 	for row in d.roads:
-		if not row is Dictionary or row.size()!=5 or not identifier(row.get("id")) or ids.has(row.id) or not row.get("a") is String or not row.get("b") is String or row.a==row.b or not nodes.has(row.a) or not nodes.has(row.b) or not number(row.get("width_m")) or float(row.width_m)<0.2 or float(row.width_m)>20.0 or not line_ok(row.get("points_xz"),bounds,false):
+		if not row is Dictionary or row.size()!=(9 if v4 else 5) or not identifier(row.get("id")) or ids.has(row.id) or not row.get("a") is String or not row.get("b") is String or row.a==row.b or not nodes.has(row.a) or not nodes.has(row.b) or not number(row.get("width_m")) or float(row.width_m)<0.2 or float(row.width_m)>20.0 or not line_ok(row.get("points_xz"),bounds,false):
 			return F.issue("Invalid metric road: unique ID, distinct declared endpoints, simple centerline and 0.2-20 m width required.")
+		if v4:
+			if not T.opaque(row.get("source_id")) or seen_source_roads.has(row.source_id) or not T.opaque(row.get("source_ref")) or not row.has("elevation_layer") or (row.elevation_layer!=null and not T.opaque(row.elevation_layer)) or not (row.get("source_state") in ["DECLARED_DESIGN","DISABLED"]):
+				return F.issue("Invalid/duplicate original road identity, layer or source state.")
+			if used_endpoints.has(row.a) or used_endpoints.has(row.b):return F.issue("v4 road endpoints must have distinct local node IDs; declare junctions explicitly.")
+			used_endpoints[row.a]=true;used_endpoints[row.b]=true
+			seen_source_roads[row.source_id]=true
+			road_sources[row.id]=row.source_id
+			road_records[row.id]=row
 		roads[row.id]=packed(row.points_xz)
 		ids[row.id]=true
+	if v4:
+		for entry in d.entry_nodes:
+			if not used_endpoints.has(entry):return F.issue("v4 entry must be a road endpoint node, not an inferred intersection.")
+		var topology_check:=check_source_topology(d,road_records,bounds,ids)
+		if not topology_check.ok:return topology_check
 	var reserve_vertices:=0
 	for row in d.reserved:
 		if not row is Dictionary or row.size()!=2 or not identifier(row.get("id")) or ids.has(row.id):
@@ -118,7 +137,7 @@ static func checked(d:Variant)->Dictionary:
 		if not row is Dictionary or not identifier(row.get("id")) or ids.has(row.id) or not identifier(row.get("role")) or not line_ok(row.get("footprint_xz"),bounds,true):
 			return F.issue("Invalid or duplicate metric building or footprint.")
 		if v2:
-			if not valid_entry_v2(row,roads,bounds):return F.issue("Invalid v2 threshold, boundary door, approach provenance or physical evidence reference.")
+			if not valid_entry_v2(row,roads,bounds,v4,road_sources):return F.issue("Invalid v4 threshold, source road identity/path provenance or physical evidence reference." if v4 else "Invalid v2 threshold, boundary door, approach provenance or physical evidence reference.")
 		else:
 			if row.size()!=5 or not row.has("door_xz") or not row.has("access"):return F.issue("Invalid or duplicate metric building or footprint.")
 			if row.door_xz!=null and not point_ok(row.door_xz,bounds):return F.issue("Building door must be a metric point or null.")
@@ -130,21 +149,55 @@ static func checked(d:Variant)->Dictionary:
 		ids[row.id]=true
 	for role in d.planned_roles:
 		if not identifier(role) or not F.valid_int(d.planned_roles[role],0,128):return F.issue("Planned role count must be 0-128.")
-	return {"ok":true,"nodes":nodes,"roads":roads,"reserves":reserves,"buildings":buildings,"entries":entries,"v2":v2,"v3":v3}
+	return {"ok":true,"nodes":nodes,"roads":roads,"reserves":reserves,"buildings":buildings,"entries":entries,"v2":v2,"v3":v3,"v4":v4}
 
 # Opt-in provenance schema. A reference is an opaque source identifier, not a
 # URL/file lookup or permission. A supplied evidence hash is syntax checked only.
 static func point_reference(point:Variant,source_ref:Variant,bounds:Array)->bool:
 	return (point==null and source_ref==null) or (point_ok(point,bounds) and identifier(source_ref))
 
-static func valid_entry_v2(row:Dictionary,roads:Dictionary,bounds:Array)->bool:
+# Informational source paths may contain repeated points: they are retained
+# but never made graph edges. Active named building approaches still use line_ok.
+static func informational_path_ok(points:Variant,bounds:Array)->bool:
+	if not points is Array or points.size()<2 or points.size()>128:return false
+	for point in points:
+		if not point_ok(point,bounds):return false
+	return true
+
+static func check_source_topology(d:Dictionary,roads:Dictionary,bounds:Array,ids:Dictionary)->Dictionary:
+	if not records(d.get("junctions"),512) or not records(d.get("source_routes"),512):return F.issue("v4 requires bounded junctions and source_routes arrays.")
+	var pairs:Dictionary={}
+	for row in d.junctions:
+		if not row is Dictionary or row.size()!=7 or not identifier(row.get("id")) or ids.has(row.id) or not row.get("road_a") is String or not row.get("road_b") is String or row.road_a==row.road_b or not roads.has(row.road_a) or not roads.has(row.road_b):
+			return F.issue("Invalid v4 junction identity or road pair.")
+		if not F.valid_int(row.get("vertex_a"),0,roads[row.road_a].points_xz.size()-1) or not F.valid_int(row.get("vertex_b"),0,roads[row.road_b].points_xz.size()-1) or not (row.get("binding") in ["DECLARED_SOURCE","GEOMETRIC_CANDIDATE"]) or not T.opaque(row.get("source_ref")):
+			return F.issue("v4 junction requires original vertex indices, explicit binding and opaque source ref.")
+		var key:String="%s|%d|%s|%d"%[row.road_a,row.vertex_a,row.road_b,row.vertex_b] if row.road_a<row.road_b else "%s|%d|%s|%d"%[row.road_b,row.vertex_b,row.road_a,row.vertex_a]
+		if pairs.has(key):return F.issue("Duplicate v4 original vertex pair.")
+		pairs[key]=true;ids[row.id]=true
+	var source_ids:Dictionary={}
+	for row in d.source_routes:
+		if not row is Dictionary or row.size()!=8 or not identifier(row.get("id")) or ids.has(row.id) or not T.opaque(row.get("source_id")) or source_ids.has(row.source_id) or not T.opaque(row.get("source_ref")) or not T.opaque(row.get("source_kind")) or not (row.get("source_state") in ["SOURCE_DESIGN_PATH_NOT_RUNTIME","DISABLED"]) or not informational_path_ok(row.get("points_xz"),bounds):
+			return F.issue("Invalid or duplicate v4 informational source path.")
+		if not row.has("width_m") or not row.has("reported_length_m") or (row.width_m!=null and (not number(row.width_m) or float(row.width_m)<=0.0 or float(row.width_m)>20.0)) or (row.reported_length_m!=null and (not number(row.reported_length_m) or float(row.reported_length_m)<0.0)):
+			return F.issue("v4 source path measurements must be optional explicit metric numbers.")
+		source_ids[row.source_id]=true;ids[row.id]=true
+	return {"ok":true}
+
+static func valid_entry_v2(row:Dictionary,roads:Dictionary,bounds:Array,v4:bool=false,road_sources:Dictionary={})->bool:
 	if row.size()!=9 or not row.has("threshold_xz") or not row.has("threshold_ref") or not row.has("boundary_door_xz") or not row.has("boundary_door_ref") or not row.has("access") or not row.has("physical_access_evidence"):
 		return false
 	if not point_reference(row.threshold_xz,row.threshold_ref,bounds) or not point_reference(row.boundary_door_xz,row.boundary_door_ref,bounds):return false
 	if row.access!=null:
 		var a:Variant=row.access
-		if not a is Dictionary or a.size()!=5 or not identifier(a.get("road")) or not roads.has(a.road) or not point_ok(a.get("anchor_xz"),bounds) or not line_ok(a.get("path_xz"),bounds,false) or not (a.get("binding") in ["NAMED_SOURCE","GEOMETRIC_CANDIDATE"]) or not identifier(a.get("source_ref")):
-			return false
+		if not a is Dictionary or a.size()!=(8 if v4 else 5) or not identifier(a.get("road")) or not roads.has(a.road) or not point_ok(a.get("anchor_xz"),bounds) or not (a.get("binding") in ["NAMED_SOURCE","GEOMETRIC_CANDIDATE"]):return false
+		if v4:
+			if not T.opaque(a.get("source_ref")) or not T.opaque(a.get("source_road_id")) or road_sources[a.road]!=a.source_road_id or not T.opaque(a.get("source_path_id")) or not (a.get("source_state") in ["SOURCE_DESIGN_PATH_NOT_RUNTIME","DISABLED"]):return false
+			if a.source_state=="DISABLED":
+				if not informational_path_ok(a.get("path_xz"),bounds):return false
+			elif not line_ok(a.get("path_xz"),bounds,false):return false
+		else:
+			if not line_ok(a.get("path_xz"),bounds,false) or not identifier(a.get("source_ref")):return false
 	if row.physical_access_evidence!=null:
 		var e:Variant=row.physical_access_evidence
 		if not e is Dictionary or e.size()!=4 or not identifier(e.get("id")) or e.get("kind")!="PHYSICAL_ACCESS_OBSERVATION" or not identifier(e.get("source_ref")) or not e.get("sha256") is String or e.sha256.length()!=64 or not e.sha256.is_valid_hex_number():
@@ -278,29 +331,29 @@ static func read_source(path:String)->Dictionary:
 	var parser:=JSON.new()
 	if not source_sha.is_valid_hex_number() or parser.parse(raw.get_string_from_utf8())!=OK:return F.issue("Invalid metric JSON source.")
 	var source:Dictionary={"ok":true,"data":parser.data,"sha256":source_sha}
-	if parser.data is Dictionary and parser.data.get("schema")=="wf.metric_site.v3":source["raw_bytes"]=raw
+	if parser.data is Dictionary and parser.data.get("schema") in ["wf.metric_site.v3","wf.metric_site.v4"]:source["raw_bytes"]=raw
 	return source
 
 # v3 only: source evidence is original bytes, not the JSON-decoded coordinates.
 # Report read has a separate bounded cap because base64 contains a whole source
 # document. Old metric v1/v2 report reading and all other readers are unchanged.
 static func read_metric_report(path:String,source:Dictionary)->Dictionary:
-	if not source.data is Dictionary or source.data.get("schema")!="wf.metric_site.v3":return F.read_json(path)
+	if not source.data is Dictionary or not (source.data.get("schema") in ["wf.metric_site.v3","wf.metric_site.v4"]):return F.read_json(path)
 	var f:=FileAccess.open(path,FileAccess.READ)
-	if f==null or not v3_report_length_allowed(f.get_length()):return F.issue("Metric v3 report must exist and be 1-8388608 bytes.")
+	if f==null or not v3_report_length_allowed(f.get_length()):return F.issue("Metric v4 report must exist and be 1-8388608 bytes." if source.data.schema=="wf.metric_site.v4" else "Metric v3 report must exist and be 1-8388608 bytes.")
 	var parser:=JSON.new()
-	if parser.parse(f.get_as_text())!=OK:return F.issue("Invalid metric v3 report JSON.")
+	if parser.parse(f.get_as_text())!=OK:return F.issue("Invalid metric v4 report JSON." if source.data.schema=="wf.metric_site.v4" else "Invalid metric v3 report JSON.")
 	return {"ok":true,"value":parser.data}
 
 static func analyze_source(source:Dictionary)->Dictionary:
-	if not source.data is Dictionary or source.data.get("schema")!="wf.metric_site.v3":
+	if not source.data is Dictionary or not (source.data.get("schema") in ["wf.metric_site.v3","wf.metric_site.v4"]):
 		return analyze(source.data,source.sha256)
 	var original:Variant=source.get("raw_bytes")
 	if not original is PackedByteArray or not source_length_allowed(original.size()) or digest(original)!=source.sha256:
-		return F.issue("Metric v3 exact original source bytes with matching SHA-256 required.")
+		return F.issue("Metric v4 exact original source bytes with matching SHA-256 required." if source.data.schema=="wf.metric_site.v4" else "Metric v3 exact original source bytes with matching SHA-256 required.")
 	var parser:=JSON.new()
 	if parser.parse(original.get_string_from_utf8())!=OK or R.normalized(parser.data)!=R.normalized(source.data):
-		return F.issue("Metric v3 byte evidence and parsed source disagree.")
+		return F.issue("Metric v4 byte evidence and parsed source disagree." if source.data.schema=="wf.metric_site.v4" else "Metric v3 byte evidence and parsed source disagree.")
 	var result:=analyze(source.data,source.sha256)
 	if not result.ok:return result
 	result.value["source_fidelity"]="ORIGINAL_SOURCE_BYTES_EMBEDDED_BASE64"
@@ -309,20 +362,20 @@ static func analyze_source(source:Dictionary)->Dictionary:
 	return result
 
 static func audit_source(source:Dictionary,report:Variant)->Dictionary:
-	if not source.data is Dictionary or source.data.get("schema")!="wf.metric_site.v3":
+	if not source.data is Dictionary or not (source.data.get("schema") in ["wf.metric_site.v3","wf.metric_site.v4"]):
 		return audit(source.data,source.sha256,report)
 	var rebuilt:=analyze_source(source)
 	if not rebuilt.ok:return rebuilt
 	if not report is Dictionary or not report.get("source_document_base64") is String:
-		return F.issue("Metric v3 requires exact original-byte evidence.")
+		return F.issue("Metric v4 requires exact original-byte evidence." if source.data.schema=="wf.metric_site.v4" else "Metric v3 requires exact original-byte evidence.")
 	var encoded:String=report.source_document_base64
 	# Fail closed *before* decode: canonical expected base64 is recomputed
 	# from approved original bytes; untrusted oversized/invalid input is not decoded.
 	if encoded.length()>MAX_SOURCE_BASE64_CHARS or encoded!=rebuilt.value.source_document_base64:
-		return F.issue("Metric v3 original-byte evidence differs from source.")
+		return F.issue("Metric v4 original-byte evidence differs from source." if source.data.schema=="wf.metric_site.v4" else "Metric v3 original-byte evidence differs from source.")
 	var restored:=Marshalls.base64_to_raw(encoded)
 	if restored!=source.raw_bytes or digest(restored)!=source.sha256:
-		return F.issue("Metric v3 original-byte evidence fails exact decoding or hash.")
+		return F.issue("Metric v4 original-byte evidence fails exact decoding or hash." if source.data.schema=="wf.metric_site.v4" else "Metric v3 original-byte evidence fails exact decoding or hash.")
 	if R.normalized(rebuilt.value)!=R.normalized(report):
 		return F.issue("Metric report differs from exact source hash or recomputed geometry/roles.")
 	return {"ok":true,"status":rebuilt.value.status,"errors":rebuilt.value.errors,"holds":rebuilt.value.holds,"source_sha256":source.sha256}
@@ -347,6 +400,7 @@ static func analyze(d:Variant,source_sha:String)->Dictionary:
 				diagnostic(issues,"ERROR","BUILDING_RESERVED",[a.id,reserve.id],"Footprint intersects protected reserve or contacts its boundary within 5 mm." if ck.v3 else "Footprint intersects protected reserve.")
 				blocked_buildings[a.id]=true
 	for row in d.roads:
+		if ck.v4 and row.source_state=="DISABLED":continue
 		var path:PackedVector2Array=ck.roads[row.id]
 		if path[0].distance_to(ck.nodes[row.a])>EPS or path[path.size()-1].distance_to(ck.nodes[row.b])>EPS:
 			diagnostic(issues,"ERROR","ROAD_ENDPOINT_MISMATCH",[row.id,row.a,row.b],"Road centerline endpoints differ from declared graph nodes.")
@@ -367,6 +421,9 @@ static func analyze(d:Variant,source_sha:String)->Dictionary:
 					diagnostic(issues,"ERROR","ROAD_RESERVED",[row.id,reserve.id],"Declared road width intersects protected reserve or contacts its boundary within 5 mm." if ck.v3 else "Declared road width intersects protected reserve.")
 					blocked_roads[row.id]=true
 					break
+	if ck.v4:
+		var topology:=T.evaluate(d,ck,issues,blocked_roads)
+		return analyze_entry_v2(d,source_sha,ck,issues,blocked_buildings,topology.roads,topology.road_connected,topology)
 	# Only graph edges with valid declared geometry contribute to design reachability.
 	var reachable:Dictionary=ck.entries.duplicate(true)
 	if reachable.is_empty():diagnostic(issues,"HOLD","ENTRY_UNKNOWN",[],"No source entry nodes declared; reachability is unknown.")
@@ -498,6 +555,11 @@ static func building_v2(row:Dictionary,d:Dictionary,ck:Dictionary,issues:Array,b
 			diagnostic(issues,"HOLD","THRESHOLD_DOOR_LINK_UNKNOWN",[id],"Threshold and boundary door differ; no connecting path is inferred.")
 	if row.access==null:
 		diagnostic(issues,"HOLD","APPROACH_UNKNOWN",[id],"No source path from threshold to road.")
+	elif ck.v4 and row.access.source_state=="DISABLED":
+		road=row.access.road;binding=row.access.binding;access_ref=row.access.source_ref
+		measured=snappedf(length(packed(row.access.path_xz)),0.000001)
+		approach_status="HOLD_SOURCE_DISABLED"
+		diagnostic(issues,"HOLD","APPROACH_SOURCE_DISABLED",[id],"Explicitly disabled source path retained; no entry-connected approach is inferred.")
 	else:
 		var a:Dictionary=row.access
 		road=a.road;binding=a.binding;access_ref=a.source_ref
@@ -523,7 +585,7 @@ static func building_v2(row:Dictionary,d:Dictionary,ck:Dictionary,issues:Array,b
 				diagnostic(issues,"ERROR","ACCESS_CROSSES_RESERVE",[id,reserve.id],"Approach crosses protected reserve or contacts its boundary within 5 mm." if ck.v3 else "Approach crosses protected reserve interior.")
 				err=true
 		if road_connected[a.road]!="CONNECTED":
-			var level:String="HOLD" if road_connected[a.road]=="HOLD" else "ERROR"
+			var level:String="HOLD" if road_connected[a.road]=="HOLD" or (ck.v4 and (str(road_connected[a.road]).begins_with("HOLD") or road_connected[a.road]=="DISABLED")) else "ERROR"
 			diagnostic(issues,level,"ACCESS_ROAD_UNAVAILABLE",[id,a.road],"Referenced road is not entry-connected with valid declared geometry.")
 			if level=="ERROR":err=true
 			else:unknown=true
@@ -539,10 +601,13 @@ static func building_v2(row:Dictionary,d:Dictionary,ck:Dictionary,issues:Array,b
 	else:
 		physical_status="PROVIDED_UNVERIFIED"
 		diagnostic(issues,"HOLD","PHYSICAL_EVIDENCE_NOT_VERIFIED",[id,row.physical_access_evidence.id],"Opaque evidence reference supplied, not independently opened or verified by the metric audit.")
-	return {"id":id,"role":row.role,"threshold_xz":row.threshold_xz,"threshold_ref":row.threshold_ref,"threshold_status":threshold_status,"boundary_door_xz":row.boundary_door_xz,"boundary_door_ref":row.boundary_door_ref,"boundary_door_status":door_status,"threshold_door_link_status":link_status,
+	var entry_result:Dictionary={"id":id,"role":row.role,"threshold_xz":row.threshold_xz,"threshold_ref":row.threshold_ref,"threshold_status":threshold_status,"boundary_door_xz":row.boundary_door_xz,"boundary_door_ref":row.boundary_door_ref,"boundary_door_status":door_status,"threshold_door_link_status":link_status,
 		"approach_road":road,"approach_binding":binding,"approach_ref":access_ref,"approach_length_m":measured,"approach_geometry_connected":geometric,"approach_status":approach_status,"physical_access_evidence":row.physical_access_evidence,"physical_evidence_status":physical_status,"physical_access_verified":false,"status":status}
+	if ck.v4:
+		entry_result["source_access"]=row.access.duplicate(true) if row.access!=null else null
+	return entry_result
 
-static func analyze_entry_v2(d:Dictionary,source_sha:String,ck:Dictionary,issues:Array,blocked_buildings:Dictionary,roads_out:Array,road_connected:Dictionary)->Dictionary:
+static func analyze_entry_v2(d:Dictionary,source_sha:String,ck:Dictionary,issues:Array,blocked_buildings:Dictionary,roads_out:Array,road_connected:Dictionary,topology:Dictionary={})->Dictionary:
 	var buildings_out:Array=[]
 	var roles:={}
 	for role in d.planned_roles:
@@ -589,6 +654,11 @@ static func analyze_entry_v2(d:Dictionary,source_sha:String,ck:Dictionary,issues
 	if ck.v3:
 		report_value["reserve_geometry_parsed"]=d.reserved.duplicate(true)
 		report_value["source_fidelity"]="PARSED_ONLY_NO_ORIGINAL_BYTES"
+	if ck.v4:
+		report_value["schema"]="wf.metric_site.result.v4"
+		report_value["algorithm"]="fixed-metric-source-graph-4"
+		report_value["junctions"]=topology.junctions
+		report_value["source_routes"]=topology.source_routes
 	return {"ok":true,"value":report_value}
 
 static func audit(d:Variant,source_sha:String,report:Variant)->Dictionary:
@@ -606,8 +676,8 @@ static func report_text(report:Dictionary)->String:
 static func write_report(path:String,report:Dictionary)->Dictionary:
 	if path.get_extension().to_lower()!="json":return F.issue("Metric report requires .json output.")
 	var serialized:=report_text(report)
-	if report.schema=="wf.metric_site.result.v3" and not v3_report_length_allowed(serialized.to_utf8_buffer().size()):
-		return F.issue("Metric v3 report exceeds 8 MiB.")
+	if report.schema in ["wf.metric_site.result.v3","wf.metric_site.result.v4"] and not v3_report_length_allowed(serialized.to_utf8_buffer().size()):
+		return F.issue("Metric v4 report exceeds 8 MiB." if report.schema=="wf.metric_site.result.v4" else "Metric v3 report exceeds 8 MiB.")
 	var f:=FileAccess.open(path,FileAccess.WRITE)
 	if f==null:return F.issue("Cannot write metric report.")
 	f.store_string(serialized)
@@ -617,13 +687,15 @@ static func write_report(path:String,report:Dictionary)->Dictionary:
 static func readable(report:Dictionary)->String:
 	var lines:=PackedStringArray(["FIXED METRIC SITE | "+str(report.site_id)+" | "+str(report.status),"Read-only source SHA-256: "+str(report.source_sha256),"Declared existing geometry, not actual operational buildings. No automatic replacement."])
 	for row in report.roles:
-		if report.schema in ["wf.metric_site.result.v2","wf.metric_site.result.v3"]:
+		if report.schema in ["wf.metric_site.result.v2","wf.metric_site.result.v3","wf.metric_site.result.v4"]:
 			lines.append("%s: planned=%s existing=%d geometric approaches=%d named=%d design doors=%d evidence refs=%d physically verified=0"%[row.role,str(row.planned),row.existing_declared,row.geometric_approaches_connected,row.named_approaches_connected,row.aligned_design_boundary_doors,row.physical_evidence_supplied])
 		else:
 			lines.append("%s: planned=%s existing=%d connected=%d count gap=%s access gap=%s extra=%s"%[row.role,str(row.planned),row.existing_declared,row.connected_design,str(row.count_gap),str(row.access_gap),str(row.extra_declared)])
-	if report.schema=="wf.metric_site.result.v3":
+	if report.schema in ["wf.metric_site.result.v3","wf.metric_site.result.v4"]:
 		lines.append("Numeric geometry is parsed by Godot; source fidelity: "+str(report.source_fidelity))
 		if report.has("source_document_base64"):lines.append("This report includes the complete original source bytes. Do not share reports of private inputs.")
+	if report.schema=="wf.metric_site.result.v4":
+		lines.append("Source road identities: %d | declared junction graph edges: %d | standalone source routes (not graph edges): %d"%[report.roads.size(),report.junctions.filter(func(j):return j.graph_edge).size(),report.source_routes.size()])
 	for row in report.diagnostics:
 		lines.append("%s %s %s | %s"%[row.level,row.code,JSON.stringify(row.ids),row.detail])
 	return "\n".join(lines)
@@ -643,7 +715,8 @@ static func svg_label(pos:Vector2,text:String,color:String="#e9ece2",size:int=13
 	return '<text x="%.3f" y="%.3f" font-size="%d" fill="%s">%s</text>'%[pos.x,pos.y,size,color,text.xml_escape()]
 
 static func svg_text(d:Dictionary,report:Dictionary)->String:
-	var v3:bool=d.schema=="wf.metric_site.v3"
+	var v4:bool=d.schema=="wf.metric_site.v4"
+	var v3:bool=d.schema=="wf.metric_site.v3" or v4
 	var v2:bool=d.schema=="wf.metric_site.v2" or v3
 	var scale:=minf(690.0/(float(d.bounds[2])-float(d.bounds[0])),490.0/(float(d.bounds[3])-float(d.bounds[1])))
 	var height:int=maxi(660,280+report.roles.size()*28)
@@ -668,7 +741,22 @@ static func svg_text(d:Dictionary,report:Dictionary)->String:
 	for i in d.roads.size():
 		var row:Dictionary=d.roads[i]
 		var color:String="#a68b65" if report.roads[i].status=="CONNECTED" else "#b64d52"
+		if v4 and str(report.roads[i].status).begins_with("HOLD"):color="#d8ad63"
+		if v4 and report.roads[i].status=="DISABLED":color="#81908a"
 		lines.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="%.4f" stroke-linejoin="bevel" stroke-linecap="butt"/>'%[svg_points(row.points_xz,d.bounds,scale),color,float(row.width_m)*scale])
+	if v4:
+		for row in report.source_routes:
+			lines.append('<polyline points="%s" fill="none" stroke="#73827d" stroke-width="2" stroke-dasharray="3 4"/>'%svg_points(row.points_xz,d.bounds,scale))
+		# Draw declared dots first, then unresolved rings. A co-located
+		# unresolved candidate cannot hide an independently declared join.
+		for j in report.junctions:
+			if j.graph_edge:
+				var dot:=screen(j.point_a_xz,d.bounds,scale)
+				lines.append('<circle cx="%.4f" cy="%.4f" r="4" fill="#77c7a3" stroke="#263a31"/>'%[dot.x,dot.y])
+		for j in report.junctions:
+			if not j.graph_edge:
+				var ring:=screen(j.point_a_xz,d.bounds,scale)
+				lines.append('<circle cx="%.4f" cy="%.4f" r="7" fill="none" stroke="#e9a953" stroke-width="2"/>'%[ring.x,ring.y])
 	for i in d.buildings.size():
 		var row:Dictionary=d.buildings[i]
 		var status:String=report.buildings[i].status
@@ -706,6 +794,7 @@ static func svg_text(d:Dictionary,report:Dictionary)->String:
 		var evidence_refs:=0
 		for row in report.roles:evidence_refs+=int(row.physical_evidence_supplied)
 		lines.append(svg_label(Vector2(760,bottom+84),"Physical references: %d | verified: 0"%evidence_refs,"#ffc47f",12))
+	if v4:lines.append(svg_label(Vector2(36,height-42),"Green junction = declared; amber ring = unresolved. Dashed paths are informational, not graph edges.","#f3d39e",12))
 	lines.append(svg_label(Vector2(36,height-22),"No physical navigation, ownership or service permission is inferred."))
 	lines.append("</svg>")
 	return "\n".join(lines)+"\n"
