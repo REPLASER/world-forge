@@ -5,6 +5,7 @@ const R=preload("res://core/region.gd")
 const P=preload("res://core/project.gd")
 const M=preload("res://core/metric.gd")
 const A=preload("res://core/atlas.gd")
+const G=preload("res://core/profile.gd")
 var checks:=0
 var failures:=0
 
@@ -112,6 +113,7 @@ func _initialize():
 	verify_source_road_network()
 	verify_atlas_bridge()
 	verify_scalable_region()
+	verify_game_profiles()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -1084,3 +1086,87 @@ func verify_scalable_region():
 		for item in other.derivation:
 			if item.kit=="bakery":idle=item
 		expect(idle.planned_buildings==4 and idle.operational_equivalents==0 and normalized(other.plan)==normalized(bakery.plan),"no automatic demolition when transport stops")
+
+
+func profile_site(rows:Array,id:String)->Dictionary:
+	for row in rows:
+		if row.id==id:return row
+	return {}
+
+func profile_role(rows:Array,kit:String)->Dictionary:
+	for row in rows:
+		if row.kit==kit:return row
+	return {}
+
+func verify_game_profiles():
+	var fp:=F.read_json("res://examples/profile.fantasy.json")
+	var fs:=F.read_json("res://examples/profile.fantasy.scenario.json")
+	var sp:=F.read_json("res://examples/profile.survival.json")
+	var ss:=F.read_json("res://examples/profile.survival.scenario.json")
+	var original:=A.read_source("res://examples/atlas.scalable.five.json")
+	expect(fp.ok and fs.ok and sp.ok and ss.ok and original.ok,"two independent data profiles and explicit scenario inputs")
+	if not (fp.ok and fs.ok and sp.ok and ss.ok and original.ok):return
+	var before_profile:String=JSON.stringify(fp.value,"",true,true)
+	var before_scenario:String=JSON.stringify(fs.value,"",true,true)
+	var fantasy:=G.compile(fp.value,fs.value)
+	var survival:=G.compile(sp.value,ss.value)
+	expect(fantasy.ok and survival.ok,"neutral profiles compile via same data-only expansion")
+	if not fantasy.ok or not survival.ok:return
+	expect(normalized(fantasy.value)==normalized(original.data.project),"fantasy data profile reproduces exact existing five-site project")
+	expect(JSON.stringify(fp.value,"",true,true)==before_profile and JSON.stringify(fs.value,"",true,true)==before_scenario,"source data unchanged by expansion")
+	expect(G.audit(fp.value,fs.value,JSON.parse_string(JSON.stringify(fantasy.value,"",true))).ok and G.audit(sp.value,ss.value,survival.value).ok,"strict profile/scenario/project expansion replay")
+	expect(survival.value.region.resources==["raw_water","filter_media","filtered_water","spent_media"] and survival.value.region.quantity_unit=="g" and survival.value.catalog!=fantasy.value.catalog and survival.value.sites.size()==3,"independent resource order, kit vocabulary, site archetypes and mass contract")
+	var alt:=P.solve(survival.value)
+	expect(alt.ok and alt.value.all_local_plans_generated,"alternate survival profile reaches existing project solver with valid plans")
+	if not alt.ok:return
+	var ar:Dictionary=alt.value
+	expect(ar.region.mass_conserved and ar.region.mass_balance_g.opening_g==70 and ar.region.mass_balance_g.remaining_g==30 and ar.region.totals.filtered_water.final_consumed==40 and ar.region.totals.filtered_water.unmet==20,"actual mass and deficit, no invented treatment stock or quality")
+	var station:Dictionary=profile_site(ar.sites,"station")
+	var camp:Dictionary=profile_site(ar.sites,"camp")
+	expect(profile_role(station.derivation,"process_station").planned_buildings==3 and profile_role(station.derivation,"process_station").operational_equivalents==2 and station.planned_building_total==9 and camp.planned_building_total==7 and F.validate(station.plan).ok,"different genre roles drive actual existing planned blockout")
+	var atlas_data:Dictionary=original.data.duplicate(true);atlas_data.project=fantasy.value
+	var mapped:=A.analyze_source(atlas_source(atlas_data))
+	expect(mapped.ok and mapped.value.project_status=="ANALYZED_DESIGN_ONLY" and mapped.value.site_exports.size()==5 and mapped.value.project_report.all_local_plans_generated,"compiled fantasy profile integrates with explicit existing atlas and five local scenes")
+	var altered:Dictionary=ss.value.duplicate(true);profile_site(altered.sites,"station").stock.filter_media=15
+	var changed:=G.compile(sp.value,altered)
+	var changed_project:Dictionary=P.solve(changed.value) if changed.ok else {"ok":false}
+	expect(changed_project.ok and changed_project.value.region.totals.filtered_water.produced==60 and changed_project.value.region.totals.filtered_water.final_consumed==40 and changed_project.value.region.totals.filtered_water.unmet==20 and normalized(profile_site(changed_project.value.sites,"station").plan)==normalized(station.plan),"explicit additional input improves actual throughput, route cap remains and premises do not change")
+	altered=ss.value.duplicate(true);profile_site(altered.sites,"camp").demand.filtered_water=90
+	changed=G.compile(sp.value,altered);changed_project=P.solve(changed.value) if changed.ok else {"ok":false}
+	expect(changed_project.ok and changed_project.value.region.totals.filtered_water.unmet==50 and profile_role(profile_site(changed_project.value.sites,"camp").derivation,"service_point").planned_buildings==3 and profile_site(changed_project.value.sites,"camp").layout_status=="blocked","demand grows quota, but insufficient receiving premises block planning and cannot invent supply")
+	profile_site(altered.sites,"camp").provisioning_targets.receiving_tank=90
+	changed=G.compile(sp.value,altered);changed_project=P.solve(changed.value) if changed.ok else {"ok":false}
+	expect(changed_project.ok and changed_project.value.all_local_plans_generated and profile_site(changed_project.value.sites,"camp").planned_building_total==9 and changed_project.value.region.totals.filtered_water.unmet==50,"explicit matching provisioning target restores premises, not material supply")
+	altered=ss.value.duplicate(true)
+	var second:Dictionary=profile_site(altered.sites,"spring").duplicate(true);second.id="spring_two";second.name="Second source";second.stock.raw_water=0;second.provisioning_targets.water_tank=0;second.provisioning_targets.dispatch_pad=0;second.base_quotas.shelter=1
+	altered.sites.append(second)
+	changed=G.compile(sp.value,altered);changed_project=P.solve(changed.value) if changed.ok else {"ok":false}
+	expect(changed_project.ok and changed.value.region.routes.size()==2 and changed.value.sites.size()==4 and profile_site(changed_project.value.sites,"spring_two").planned_building_total==1 and profile_site(changed_project.value.region.sites,"spring_two").ledger.raw_water.opening==0,"one archetype reused with explicit zero stock and targets; no inferred route")
+	var bad:Dictionary=ss.value.duplicate(true);bad.profile_id="unknown"
+	expect(not G.compile(sp.value,bad).ok,"wrong profile ID refused")
+	bad=ss.value.duplicate(true);profile_site(bad.sites,"spring").stock.erase("raw_water")
+	expect(not G.compile(sp.value,bad).ok,"missing explicit stock even when zero not defaulted")
+	bad=ss.value.duplicate(true);profile_site(bad.sites,"camp").demand["raw_water"]=1
+	expect(not G.compile(sp.value,bad).ok,"demand resource outside archetype refused")
+	bad=ss.value.duplicate(true);profile_site(bad.sites,"station").recipe_targets.erase("process")
+	expect(not G.compile(sp.value,bad).ok,"missing whole-batch target refused")
+	bad=ss.value.duplicate(true);profile_site(bad.sites,"spring").provisioning_targets.erase("water_tank")
+	expect(not G.compile(sp.value,bad).ok,"missing planned provisioning target refused")
+	bad=ss.value.duplicate(true);profile_site(bad.sites,"spring").base_quotas.erase("shelter")
+	expect(not G.compile(sp.value,bad).ok,"missing explicit base role target refused")
+	bad=ss.value.duplicate(true);profile_site(bad.sites,"station").archetype="unknown"
+	expect(not G.compile(sp.value,bad).ok,"unknown archetype refused")
+	bad=ss.value.duplicate(true);bad.routes[0].b="made_up"
+	expect(not G.compile(sp.value,bad).ok,"route endpoint cannot be inferred")
+	bad=sp.value.duplicate(true);bad.quantity_unit="kg"
+	expect(not G.compile(bad,ss.value).ok,"unsupported unit not silently converted")
+	bad=sp.value.duplicate(true);profile_site(bad.archetypes,"station_role").recipes[0].outputs_g.filtered_water=100
+	expect(not G.compile(bad,ss.value).ok,"non-conserving recipe template refused")
+	bad=sp.value.duplicate(true);var unused:Dictionary=profile_site(bad.archetypes,"station_role").duplicate(true);unused.id="unused";unused.recipes[0].inputs_g.raw_water=0;bad.archetypes.append(unused)
+	expect(not G.compile(bad,ss.value).ok,"unused invalid archetype refused too")
+	bad=sp.value.duplicate(true);bad.archetypes.append(bad.archetypes[0].duplicate(true))
+	expect(not G.compile(bad,ss.value).ok,"duplicate archetype ID refused")
+	bad=sp.value.duplicate(true);profile_site(bad.archetypes,"station_role").links[0].resource="unknown"
+	expect(not G.compile(bad,ss.value).ok,"unknown functional resource refused")
+	bad=survival.value.duplicate(true);profile_site(bad.region.settlements,"spring").stock.raw_water=61
+	expect(not G.audit(sp.value,ss.value,bad).ok,"tampered compiled stock not accepted as source expansion")
