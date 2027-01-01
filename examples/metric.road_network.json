@@ -1,0 +1,532 @@
+{
+  "bounds": [
+    0,
+    0,
+    70,
+    50
+  ],
+  "buildings": [
+    {
+      "access": {
+        "anchor_xz": [
+          20,
+          30
+        ],
+        "binding": "NAMED_SOURCE",
+        "path_xz": [
+          [
+            24,
+            30
+          ],
+          [
+            20,
+            30
+          ]
+        ],
+        "road": "branch",
+        "source_path_id": "shop original approach",
+        "source_ref": "example:shop:approach",
+        "source_road_id": "Market lane north",
+        "source_state": "SOURCE_DESIGN_PATH_NOT_RUNTIME"
+      },
+      "boundary_door_ref": "shop:door",
+      "boundary_door_xz": [
+        24,
+        30
+      ],
+      "footprint_xz": [
+        [
+          24,
+          28
+        ],
+        [
+          28,
+          28
+        ],
+        [
+          28,
+          32
+        ],
+        [
+          24,
+          32
+        ]
+      ],
+      "id": "shop",
+      "physical_access_evidence": null,
+      "role": "workshop",
+      "threshold_ref": "shop:threshold",
+      "threshold_xz": [
+        24,
+        30
+      ]
+    },
+    {
+      "access": {
+        "anchor_xz": [
+          35,
+          30
+        ],
+        "binding": "NAMED_SOURCE",
+        "path_xz": [
+          [
+            33,
+            30
+          ],
+          [
+            35,
+            30
+          ]
+        ],
+        "road": "candidate_left",
+        "source_path_id": "home original approach",
+        "source_ref": "example:home:approach",
+        "source_road_id": "Market_lane_north",
+        "source_state": "SOURCE_DESIGN_PATH_NOT_RUNTIME"
+      },
+      "boundary_door_ref": "home:door",
+      "boundary_door_xz": [
+        33,
+        30
+      ],
+      "footprint_xz": [
+        [
+          30,
+          28
+        ],
+        [
+          33,
+          28
+        ],
+        [
+          33,
+          32
+        ],
+        [
+          30,
+          32
+        ]
+      ],
+      "id": "home",
+      "physical_access_evidence": null,
+      "role": "home",
+      "threshold_ref": "home:threshold",
+      "threshold_xz": [
+        33,
+        30
+      ]
+    },
+    {
+      "access": {
+        "anchor_xz": [
+          7.5,
+          20
+        ],
+        "binding": "NAMED_SOURCE",
+        "path_xz": [
+          [
+            7.5,
+            25
+          ],
+          [
+            7.5,
+            20
+          ]
+        ],
+        "road": "main",
+        "source_path_id": "hut original approach",
+        "source_ref": "example:hut:approach",
+        "source_road_id": "Main market street",
+        "source_state": "DISABLED"
+      },
+      "boundary_door_ref": "hut:door",
+      "boundary_door_xz": [
+        7.5,
+        25
+      ],
+      "footprint_xz": [
+        [
+          6,
+          25
+        ],
+        [
+          8.5,
+          25
+        ],
+        [
+          8.5,
+          28
+        ],
+        [
+          6,
+          28
+        ]
+      ],
+      "id": "hut",
+      "physical_access_evidence": null,
+      "role": "hut",
+      "threshold_ref": "hut:threshold",
+      "threshold_xz": [
+        7.5,
+        25
+      ]
+    }
+  ],
+  "coordinate_unit": "m",
+  "entry_nodes": [
+    "main_start"
+  ],
+  "id": "road_graph_demo",
+  "junctions": [
+    {
+      "binding": "DECLARED_SOURCE",
+      "id": "declared_branch",
+      "road_a": "main",
+      "road_b": "branch",
+      "source_ref": "example:declared_branch",
+      "vertex_a": 1,
+      "vertex_b": 0
+    },
+    {
+      "binding": "GEOMETRIC_CANDIDATE",
+      "id": "left_candidate",
+      "road_a": "main",
+      "road_b": "candidate_left",
+      "source_ref": "example:left_candidate",
+      "vertex_a": 2,
+      "vertex_b": 0
+    },
+    {
+      "binding": "GEOMETRIC_CANDIDATE",
+      "id": "right_candidate",
+      "road_a": "main",
+      "road_b": "candidate_right",
+      "source_ref": "example:right_candidate",
+      "vertex_a": 2,
+      "vertex_b": 0
+    },
+    {
+      "binding": "DECLARED_SOURCE",
+      "id": "layer_hold",
+      "road_a": "main",
+      "road_b": "upper",
+      "source_ref": "example:layer_hold",
+      "vertex_a": 1,
+      "vertex_b": 0
+    },
+    {
+      "binding": "DECLARED_SOURCE",
+      "id": "disabled_join",
+      "road_a": "main",
+      "road_b": "disabled",
+      "source_ref": "example:disabled_join",
+      "vertex_a": 3,
+      "vertex_b": 0
+    }
+  ],
+  "nodes": [
+    {
+      "id": "main_start",
+      "xz": [
+        5,
+        20
+      ]
+    },
+    {
+      "id": "main_end",
+      "xz": [
+        50,
+        20
+      ]
+    },
+    {
+      "id": "branch_start",
+      "xz": [
+        20,
+        20
+      ]
+    },
+    {
+      "id": "branch_end",
+      "xz": [
+        20,
+        40
+      ]
+    },
+    {
+      "id": "candidate_left_start",
+      "xz": [
+        35,
+        20
+      ]
+    },
+    {
+      "id": "candidate_left_end",
+      "xz": [
+        35,
+        30
+      ]
+    },
+    {
+      "id": "candidate_right_start",
+      "xz": [
+        35,
+        20
+      ]
+    },
+    {
+      "id": "candidate_right_end",
+      "xz": [
+        42,
+        31
+      ]
+    },
+    {
+      "id": "upper_start",
+      "xz": [
+        20,
+        20
+      ]
+    },
+    {
+      "id": "upper_end",
+      "xz": [
+        27,
+        9
+      ]
+    },
+    {
+      "id": "disabled_start",
+      "xz": [
+        50,
+        20
+      ]
+    },
+    {
+      "id": "disabled_end",
+      "xz": [
+        62,
+        20
+      ]
+    },
+    {
+      "id": "crossing_start",
+      "xz": [
+        10,
+        10
+      ]
+    },
+    {
+      "id": "crossing_end",
+      "xz": [
+        10,
+        30
+      ]
+    }
+  ],
+  "planned_roles": {
+    "home": 1,
+    "hut": 1,
+    "workshop": 1
+  },
+  "reserved": [],
+  "roads": [
+    {
+      "a": "main_start",
+      "b": "main_end",
+      "elevation_layer": "ground",
+      "id": "main",
+      "points_xz": [
+        [
+          5,
+          20
+        ],
+        [
+          20,
+          20
+        ],
+        [
+          35,
+          20
+        ],
+        [
+          50,
+          20
+        ]
+      ],
+      "source_id": "Main market street",
+      "source_ref": "authored:main",
+      "source_state": "DECLARED_DESIGN",
+      "width_m": 1.4
+    },
+    {
+      "a": "branch_start",
+      "b": "branch_end",
+      "elevation_layer": "ground",
+      "id": "branch",
+      "points_xz": [
+        [
+          20,
+          20
+        ],
+        [
+          20,
+          30
+        ],
+        [
+          20,
+          40
+        ]
+      ],
+      "source_id": "Market lane north",
+      "source_ref": "authored:branch",
+      "source_state": "DECLARED_DESIGN",
+      "width_m": 1.4
+    },
+    {
+      "a": "candidate_left_start",
+      "b": "candidate_left_end",
+      "elevation_layer": "ground",
+      "id": "candidate_left",
+      "points_xz": [
+        [
+          35,
+          20
+        ],
+        [
+          35,
+          30
+        ]
+      ],
+      "source_id": "Market_lane_north",
+      "source_ref": "authored:candidate_left",
+      "source_state": "DECLARED_DESIGN",
+      "width_m": 1.4
+    },
+    {
+      "a": "candidate_right_start",
+      "b": "candidate_right_end",
+      "elevation_layer": "ground",
+      "id": "candidate_right",
+      "points_xz": [
+        [
+          35,
+          20
+        ],
+        [
+          42,
+          31
+        ]
+      ],
+      "source_id": "Canal corner",
+      "source_ref": "authored:candidate_right",
+      "source_state": "DECLARED_DESIGN",
+      "width_m": 1.4
+    },
+    {
+      "a": "upper_start",
+      "b": "upper_end",
+      "elevation_layer": "upper",
+      "id": "upper",
+      "points_xz": [
+        [
+          20,
+          20
+        ],
+        [
+          27,
+          9
+        ]
+      ],
+      "source_id": "Upper landing",
+      "source_ref": "authored:upper",
+      "source_state": "DECLARED_DESIGN",
+      "width_m": 1.4
+    },
+    {
+      "a": "disabled_start",
+      "b": "disabled_end",
+      "elevation_layer": "ground",
+      "id": "disabled",
+      "points_xz": [
+        [
+          50,
+          20
+        ],
+        [
+          62,
+          20
+        ]
+      ],
+      "source_id": "Flood bypass",
+      "source_ref": "authored:disabled",
+      "source_state": "DISABLED",
+      "width_m": 1.4
+    },
+    {
+      "a": "crossing_start",
+      "b": "crossing_end",
+      "elevation_layer": "ground",
+      "id": "crossing",
+      "points_xz": [
+        [
+          10,
+          10
+        ],
+        [
+          10,
+          30
+        ]
+      ],
+      "source_id": "Crossing without junction",
+      "source_ref": "authored:crossing",
+      "source_state": "DECLARED_DESIGN",
+      "width_m": 1.4
+    }
+  ],
+  "schema": "wf.metric_site.v4",
+  "source_routes": [
+    {
+      "id": "old_ferry",
+      "points_xz": [
+        [
+          52,
+          24
+        ],
+        [
+          58,
+          27
+        ],
+        [
+          66,
+          27
+        ]
+      ],
+      "reported_length_m": 14.7082039325,
+      "source_id": "Former ferry service route",
+      "source_kind": "DISABLED_EXAMPLE",
+      "source_ref": "example:former_ferry_service",
+      "source_state": "DISABLED",
+      "width_m": null
+    },
+    {
+      "id": "lane_sketch",
+      "points_xz": [
+        [
+          52,
+          30
+        ],
+        [
+          55,
+          33
+        ]
+      ],
+      "reported_length_m": null,
+      "source_id": "Old lane sketch",
+      "source_kind": "SOURCE_SKETCH",
+      "source_ref": "example:lane_sketch",
+      "source_state": "SOURCE_DESIGN_PATH_NOT_RUNTIME",
+      "width_m": null
+    }
+  ]
+}
