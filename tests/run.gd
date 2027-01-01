@@ -10,6 +10,7 @@ const B=preload("res://core/bundle.gd")
 const T=preload("res://core/terrain.gd")
 const Q=preload("res://core/siting.gd")
 const C=preload("res://core/corridor.gd")
+const W=preload("res://core/studio.gd")
 var checks:=0
 var failures:=0
 
@@ -122,6 +123,7 @@ func _initialize():
 	verify_terrain_generator()
 	verify_candidate_sites()
 	verify_corridor_routes()
+	verify_world_studio()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -1520,3 +1522,19 @@ func verify_corridor_routes():
 	expect(C.shortest(flat,3,5,costs,pads,river,true,0).is_empty(),"grade constraint blocks remaining route without terrain grading")
 	pads[4]=0;costs[4]=0
 	expect(C.shortest(flat,3,5,costs,pads,river,true,0).is_empty(),"explicit biome blocking cannot be silently relaxed")
+
+
+func verify_world_studio():
+	var preset:=F.read_json("res://examples/world.continent.json")
+	var alt:=F.read_json("res://examples/world.islands.json")
+	expect(preset.ok and alt.ok,"two standalone composite presets")
+	if not preset.ok or not alt.ok:return
+	var built:=W.prepare(preset.value)
+	expect(built.ok,"world studio exact integrated preparation")
+	if not built.ok:return
+	expect(built.files.size()==10 and built.manifest.files.size()==9 and built.manifest.siting_summary.valid_candidates==5 and built.manifest.corridor_summary.geometric_candidates==4,"one preset yields nine exact artifacts and final manifest")
+	expect(built.manifest.candidate_only and not built.manifest.physical_or_economic_authority and built.manifest.contains_preset_source_data,"studio provenance and privacy explicit")
+	var atlas:Dictionary=JSON.parse_string(built.files["candidate-atlas.json"].get_string_from_utf8())
+	expect(atlas.project==null and atlas.site_bindings.is_empty() and atlas.route_bindings.is_empty(),"studio scaffold cannot activate project")
+	var bad:Dictionary=preset.value.duplicate(true);bad.extra=true
+	expect(not W.generate(bad).ok,"invalid composite preset refused")

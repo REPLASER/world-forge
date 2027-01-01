@@ -5,6 +5,7 @@ const P = preload("res://core/project.gd")
 const R = preload("res://core/region.gd")
 const MapCanvas = preload("res://ui/plan_canvas.gd")
 const MetricAudit = preload("res://ui/metric_audit.gd")
+const WorldStudio = preload("res://ui/world_studio.gd")
 var ru := true
 var plan := {}
 var catalog := {}
@@ -38,6 +39,8 @@ var project_save: Button
 var main_panel: MarginContainer
 var metric_audit
 var metric_button: Button
+var world_button: Button
+var world_studio
 
 func _ready():
 	var full := MarginContainer.new()
@@ -57,6 +60,7 @@ func _ready():
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mast.add_child(title)
 	metric_button=button(mast,"Проверить карту","Metric audit",_open_metric_audit)
+	world_button=button(mast,"Студия мира","World studio",_open_world_studio)
 	lang = Button.new()
 	mast.add_child(lang)
 	lang.pressed.connect(_language)
@@ -176,6 +180,19 @@ func _ready():
 	metric_audit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	metric_audit.hide()
 	metric_audit.close_requested.connect(_close_metric_audit)
+	world_studio=WorldStudio.new()
+	add_child(world_studio)
+	world_studio.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	world_studio.hide()
+	world_studio.close_requested.connect(_close_world_studio)
+
+func _open_world_studio():
+	main_panel.hide()
+	world_studio.open_screen(ru)
+
+func _close_world_studio():
+	main_panel.show()
+
 
 func _open_metric_audit():
 	main_panel.hide()
