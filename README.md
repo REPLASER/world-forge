@@ -1,5 +1,5 @@
 # World Forge · settlement workbench
-**Version 0.9 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
+**Version 0.10 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
 
 Generate small, replayable, editable-by-data settlement plans in Godot. This is a layout tool with neutral 3D blockout export: it does not build a continent, simulate residents, generate finished art or claim that a grid plan is a physically playable scene. The demo uses five synthetic kits, colored cells and no downloaded assets.
 
@@ -132,3 +132,12 @@ godot --headless --path . --script res://cli.gd -- metric-preview res://examples
 ```
 
 The neutral provenance example has three source thresholds, three geometrically aligned approaches (two with named source road bindings), one separately declared aligned design door, and one illustrative external evidence reference. Zero physical access claims are verified. Gold square: threshold; blue circle: boundary door; green building color: named connected design approach only. Existing wf.metric_site.v1 files and their reports retain their boundary-door contract and exact results; do not automatically promote old source door/threshold fields. Other metric geometry constraints, including simple polygon reserves, explicit road graph and exact IDs, remain unchanged. Unsupported complex source geometry is not flattened.
+
+## Preserve holes and separate reserve parcels (0.10)
+Use optional wf.metric_site.v3 to audit an existing layout containing Polygon holes or MultiPolygon reserve components in metres. A reserve can contain deliberate unprotected gaps; those gaps are not filled in or silently unioned. Buildings, road-width corridors and approaches may be geometrically clear wholly in an explicit hole, but any occupied interior intersection or <=5 mm boundary contact is a design conflict. This conservative rule includes tangency; unsupported touching or malformed rings are refused rather than repaired automatically. Physical access and service rights still are not verified.
+```
+godot --headless --path . --script res://cli.gd -- metric res://examples/metric.complex_reserves.json reserves.json
+godot --headless --path . --script res://cli.gd -- validate-metric res://examples/metric.complex_reserves.json reserves.json
+godot --headless --path . --script res://cli.gd -- metric-preview res://examples/metric.complex_reserves.json reserves.svg
+```
+The neutral example contains one reserve with two holes and two additional separate protected components. One building and road lie inside a declared hole, one building in the gap between components. The diagnostic overlay distinguishes reserve area and holes. Parsed design rings are kept separately from a base64 copy of the entire original source file; this preserves every original byte, including fractional coordinate lexemes, even when engine numeric parsing rounds differently. **Do not share reports of private inputs: the v3 JSON report contains the complete original source.** File-backed replay verifies the exact decoded bytes, original SHA-256 and all parsed diagnostics; in-memory analysis with no source bytes is explicitly marked parsed-only. Source cap 2 MiB, v3 report cap 8 MiB; older readers unchanged. No automatic construction, topology repair, permissions or physical proof. Existing v1/v2 outputs keep their original contracts. See FORMAT.md for strict topology limits.

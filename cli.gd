@@ -11,14 +11,14 @@ func _initialize():
 		var source:=M.read_source(args[1])
 		if not source.ok:fail(source.error);return
 		if args[0]=="validate-metric":
-			var proof:=F.read_json(args[2])
+			var proof:=M.read_metric_report(args[2],source)
 			if not proof.ok:fail(proof.error);return
-			var verified:=M.audit(source.data,source.sha256,proof.value)
+			var verified:=M.audit_source(source,proof.value)
 			if not verified.ok:fail(verified.error);return
 			print(JSON.stringify(verified))
 			quit(0);return
 		if FileAccess.file_exists(args[2]):fail("Output exists. Choose a new file.");return
-		var result:=M.analyze(source.data,source.sha256)
+		var result:=M.analyze_source(source)
 		if not result.ok:fail(result.error);return
 		var saved:Dictionary=M.write_svg(args[2],source.data,result.value) if args[0]=="metric-preview" else M.write_report(args[2],result.value)
 		if not saved.ok:fail(saved.error);return
