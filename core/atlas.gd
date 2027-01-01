@@ -85,9 +85,10 @@ static func read_source(path:String)->Dictionary:
 static func read_report(path:String)->Dictionary:
 	var f:=FileAccess.open(path,FileAccess.READ)
 	if f==null or not M.v3_report_length_allowed(f.get_length()):return F.issue("Atlas report must exist and be 1-8388608 bytes.")
+	var raw:=f.get_buffer(f.get_length())
 	var parser:=JSON.new()
-	if parser.parse(f.get_as_text())!=OK:return F.issue("Invalid atlas report JSON.")
-	return {"ok":true,"value":parser.data}
+	if parser.parse(raw.get_string_from_utf8())!=OK:return F.issue("Invalid atlas report JSON.")
+	return {"ok":true,"value":parser.data,"raw_bytes":raw}
 
 static func feature_kind(g:Dictionary)->String:
 	var p:Variant=g.get("properties")
@@ -302,7 +303,7 @@ static func analyze_source(source:Dictionary)->Dictionary:
 	for key in project:result[key]=project[key]
 	return {"ok":true,"value":result}
 
-static func audit_source(source:Dictionary,report:Variant)->Dictionary:
+static func audit_source(source:Dictionary,report:Variant,report_bytes:PackedByteArray=PackedByteArray())->Dictionary:
 	var rebuilt:=analyze_source(source)
 	if not rebuilt.ok:return rebuilt
 	if not report is Dictionary or not report.get("source_document_base64") is String:return F.issue("Atlas requires exact original byte evidence.")
@@ -310,11 +311,24 @@ static func audit_source(source:Dictionary,report:Variant)->Dictionary:
 	if encoded.length()>M.MAX_SOURCE_BASE64_CHARS or encoded!=rebuilt.value.source_document_base64:return F.issue("Atlas original-byte evidence differs.")
 	var decoded:=Marshalls.base64_to_raw(encoded)
 	if decoded!=source.raw_bytes or M.digest(decoded)!=source.sha256:return F.issue("Atlas byte evidence failed exact hash/decoding.")
-	if R.normalized(rebuilt.value)!=R.normalized(report):return F.issue("Atlas report differs from exact source or recomputed bindings/project.")
+	# File bytes must decode to exactly the supplied report. Some engine JSON
+	# decoders round a freshly serialized derived floating-point distance by
+	# one representable value. Never use a tolerance: where parsed semantic
+	# comparison fails, only the exact canonical file bytes can prove replay.
+	if not report_bytes.is_empty():
+		if not M.v3_report_length_allowed(report_bytes.size()):return F.issue("Atlas report bytes exceed the bounded format.")
+		var raw_report:=JSON.new()
+		if raw_report.parse(report_bytes.get_string_from_utf8())!=OK or raw_report.data!=report:return F.issue("Atlas report value does not correspond to supplied file bytes.")
+	var canonical_file_replay:=false
+	if R.normalized(rebuilt.value)!=R.normalized(report):
+		if report_bytes.is_empty() or report_bytes!=report_text(rebuilt.value).to_utf8_buffer():return F.issue("Atlas report differs from exact source or recomputed bindings/project.")
+		canonical_file_replay=true
 	if rebuilt.value.project_report!=null:
 		var verified:=P.audit(source.data.project,report.project_report)
 		if not verified.ok:return verified
-	return {"ok":true,"status":rebuilt.value.status,"project_status":rebuilt.value.project_status,"source_sha256":source.sha256}
+	var result:Dictionary={"ok":true,"status":rebuilt.value.status,"project_status":rebuilt.value.project_status,"source_sha256":source.sha256}
+	if canonical_file_replay:result["canonical_file_replay"]=true
+	return result
 
 static func report_text(report:Dictionary)->String:
 	return JSON.stringify(report,"\t",true,true)+"\n"
@@ -327,12 +341,19 @@ static func write_report(path:String,report:Dictionary)->Dictionary:
 	f.store_string(body);f.flush()
 	return {"ok":true} if f.get_error()==OK else F.issue("Atlas report write failed.")
 
-static func project_site(source:Dictionary,report:Variant,id:String,path:String)->Dictionary:
+static func project_site(source:Dictionary,report:Variant,id:String,path:String,report_bytes:PackedByteArray=PackedByteArray())->Dictionary:
 	if FileAccess.file_exists(path):return F.issue("Output exists. Choose a new file.")
-	var valid:=audit_source(source,report)
+	var valid:=audit_source(source,report,report_bytes)
 	if not valid.ok:return valid
 	if report.project_report==null:return F.issue("Atlas project is HOLD; no site export.")
-	for row in report.site_exports:
+	var exports:Array=report.site_exports
+	if valid.get("canonical_file_replay",false):
+		var fresh:=analyze_source(source)
+		if not fresh.ok:return fresh
+		# Retain P's independently audited original plan serialization. For
+		# file-decoder disagreements only, use canonical authored transforms.
+		exports=fresh.value.site_exports
+	for row in exports:
 		if row.site_id!=id:continue
 		var extracted:=P.extract(report.project_report,id)
 		if not extracted.ok:return extracted
