@@ -168,7 +168,7 @@ godot --headless --path . --script res://cli.gd -- atlas-site res://examples/atl
 ```
 The selected scene is local; exact author-supplied XZ origin and cell scale are in the atlas report's site_exports manifest. It is not silently positioned in a full continent or a final game scene. The bridge reuses the actual existing project solver: v2 remains at 2-3 sites and at most three regional routes; opt-in v3 below supports larger explicit graphs. It is not a new macro simulator.
 Explicit local projected XZ/metres is required for planning. A standard RFC 7946 GeoJSON is longitude/latitude in degrees (see https://www.rfc-editor.org/rfc/rfc7946.html#section-4). Try the separate examples/atlas.geojson: it reports CRS HOLD and a schematic inventory; **no coordinate conversion, metric distance or project activation**. Supply a deliberately projected local game-world source with an explicit frame and mappings; the tool does not guess scale. Missing/candidate/mismatched IDs, endpoints, state, capacity, period, or abstract travel cost block the mapped project rather than alter declared data. Original source bytes are distinct from decoded geometry and included in the atlas JSON report. **Do not share reports of private sources.** Local outputs only; no actual service/rights or terrain generation is implied.
-Planned roadmap (not shipped): 0.17+ deterministic terrain/hydrology/resource siting with locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
+Planned roadmap (not shipped): 0.18+ terrain-aware site candidates, explicit profile/atlas integration, wider author locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
 
 
 ## Larger regional networks (0.14)
@@ -225,3 +225,22 @@ Use a **new folder** in an existing parent. Manifest lists `world.json` with aut
 The standalone Python consumer needs no Godot; it checks file hashes and the portable geometry/marker arithmetic. Existing Godot blockout path uses the bundled plan; other engine plugins, whole-world terrain and finished graphics are not claimed. See FORMAT.md. No new GUI.
 
 Atlas replay uses exact original source evidence. For file-backed reports, an engine JSON decoder's differing representable derived value is accepted only when the supplied parsed data matches those file bytes and the actual entire report file exactly equals freshly regenerated canonical bytes; there is no numeric tolerance.
+
+
+## Seeded geography: terrain, biomes and drainage (0.17)
+
+The first original terrain generator creates a heightfield from user-selected integer seed, sample dimensions/spacing, landform bias, relief, sea threshold, warmth/wetness indices, river catchment threshold and optional exact authored height locks. Continent and archipelago are actual distinct shape inputs, not static maps or guaranteed island counts. Re-running the same source recreates identical arrays, SVG and portable height mesh. Land/water and schematic biomes are derived from elevations and parameters. Rivers follow strictly lower adjacent samples, preserving all abstract contributing land sample counts, with internal closed sinks retained. This is an original **design-time schematic**, not real climate, water volume, playable map or automatic settlement creation.
+
+```
+godot --headless --path . --script res://cli.gd -- terrain-generate res://examples/terrain.continent.json continent.json
+godot --headless --path . --script res://cli.gd -- terrain-preview res://examples/terrain.continent.json continent.svg
+godot --headless --path . --script res://cli.gd -- validate-terrain res://examples/terrain.continent.json continent.json
+godot --headless --path . --script res://cli.gd -- terrain-mesh res://examples/terrain.continent.json continent.json continent.obj
+python tools/read_terrain.py continent.json continent.obj
+godot --headless --path . --script res://cli.gd -- terrain-generate res://examples/terrain.islands.json islands.json
+godot --headless --path . --script res://cli.gd -- terrain-preview res://examples/terrain.islands.json islands.svg
+```
+
+Example maps 96×64 samples (250m spacing) intentionally contrast one large connected cooler continent and a warmer archipelago generated from five bias centers. The actual number of separated land masses is measured, not injected. Explicit height locks stay exact when seed changes; hydrology and biomes update from the new terrain. SVG depicts colored actual samples, coastline, derived drainage and locks; the neutral OBJ is only a sampled elevation mesh (no water surface, trees, buildings, road generation or finished terrain materials). Independent standard-library consumer verifies geometry and drainage consistency. See FORMAT.md for editable fields and bounds. No new GUI.
+
+Godot precision note: for exact large-world sample coordinates enable **Force Disable Mesh Compression** in OBJ Import settings and reimport ([official ResourceImporterOBJ reference](https://docs.godotengine.org/en/stable/classes/class_resourceimporterobj.html#class-resourceimporterobj-property-force-disable-mesh-compression)). Default compressed import in our 23.75×15.75 km example retained topology but introduced sub-metre vertex quantization; configured uncompressed import preserved every original integer-metre position and face exactly. The neutral OBJ itself was unchanged.
