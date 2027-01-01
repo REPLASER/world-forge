@@ -276,3 +276,20 @@ godot --headless --path . --script res://cli.gd -- atlas corridor-atlas.json cor
 
 
 The continent example finds four sample-level geometry candidates and one held 20 km path with four drainage-contact samples. The mill remains disconnected in the candidate graph. In the islands example, only one requested route is a geometry candidate, one is disconnected and two have unavailable endpoint slots. No route is invented across sea. Explicit requested pairs only; shared samples between paths are marked HOLD, not automatically connected intersections. The report and SVG are reproducible; the scaffold contains actual generated points and available/held path LineStrings, no invented road bindings or project. Inspect and author the next profile/stock/transport decisions separately. This is not physical route clearance or a construction/navmesh simulation. New local files only, no GUI yet. See FORMAT.md.
+
+
+## World Studio: authoring workspace (0.20)
+
+Open the ordinary World Forge workbench and choose **World studio** in the header. Pick Continent or Islands, edit seed, terrain form/size/spacing, relief, sea level, climate indices, drainage threshold and road constraints, then **Generate world**. The three stage views show the actual enlarged terrain, numbered site markers and corridor candidates with matching endpoint numbers and measured counts/HOLD reasons below. Studio uses the available wide window while preserving proportions and restores the previous aspect on return. The original settlement workbench remains independent. Use **All parameters JSON** to edit the complete preset including role counts, pad/spacing constraints, authored locks and endpoint pairs. Open/Save preset use user-selected local JSON; advanced edits are validated before adoption. Parameter changes clear the old preview and disable save/export until generation succeeds.
+
+**Export folder** asks for the name of a new folder (in an existing parent), not an existing directory. It writes the canonical preset, exact terrain/site/corridor reports, actual previews, neutral OBJ, candidate atlas and final checksummed manifest. **Validate folder** replays the current preset and compares every byte and file name. No overwrite, no external uploads, no economic/physical approval. The folder contains the full authoring preset and derived names/coordinates; do not share private input accidentally. Terrain OBJ precision notes from 0.17 still apply.
+
+Equivalent headless workflow:
+
+```
+godot --headless --path . --script res://cli.gd -- world-build res://examples/world.continent.json generated-continent
+godot --headless --path . --script res://cli.gd -- validate-world res://examples/world.continent.json generated-continent
+godot --headless --path . --script res://cli.gd -- atlas generated-continent/candidate-atlas.json candidate-inventory.json
+```
+
+The generated atlas has no site/route bindings or project. Explicit candidate adoption and separately supplied profile and transport data are required before economics can run; the existing profile/atlas workflows remain available. The workspace currently generates macrogeography, candidate pads and routes; it does not produce a final playable world or actual buildings across the terrain.
