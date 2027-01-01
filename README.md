@@ -1,5 +1,5 @@
 # World Forge · settlement workbench
-**Version 0.3 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
+**Version 0.4 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
 
 Generate small, replayable, editable-by-data settlement plans in Godot. This is a layout tool with neutral 3D blockout export: it does not build a continent, simulate residents, generate finished art or claim that a grid plan is a physically playable scene. The demo uses five synthetic kits, colored cells and no downloaded assets.
 
@@ -9,11 +9,11 @@ Use [Godot 4.8](https://godotengine.org/download/archive/) (the standard build; 
 Verified on Windows with Godot 4.8 stable / Compatibility rendering. The project uses standard cross-platform Godot APIs, but Linux, macOS, mobile and web export have not been tested. This is source, not an installer or bundled executable.
 
 ## Use it
-1. Run the project as above.
-2. Start with seed **42**, 28 × 18, target **25**, with a small reserved woodlot. Press **EN** for English. Gold marks show the public door of each building. Click a building for kit, rotation, variant and door position.
-3. Change the site size/count and choose **Rebuild plan**. **Next seed** produces a different street layout. If fewer kits fit, the workbench shows the actual count instead of inserting blocked buildings.
+1. Run the project as above. The default Functional Brief example shows exact role quotas and verified street links. Use Other example to browse the two neutral plans and the same settlement generated without functional constraints.
+2. For the traditional placement demo, choose the woodlot example (seed **42**, 28 × 18, target **25**, reserved woodlot). Press **EN** for English. Gold marks show the public door of each building. Click a building for kit, rotation, variant and door position.
+3. Change the site size/count and choose **Rebuild plan**. **Next seed** produces a different street layout. In free layout, if fewer kits fit, the workbench shows the actual count instead of inserting blocked buildings. Functional briefs instead reject incomplete results.
 4. Switch on **Reserve brush** and drag over empty cells to protect land. A stroke starting on a reserved cell erases reserve instead. Existing roads and buildings cannot be covered; rejected edits leave the layout untouched. **Rebuild plan** asks before replacing the current layout, keeps the mask and routes streets around it. Resize only into dimensions containing the existing mask, or clear the mask first.
-5. Switch the brush off, select a building, and replace the kit (same doorway and world-facing direction), rotate 90 degrees or remove it. If a new footprint intersects another building or mask, or its door does not reach a street, the edit is rejected. **Undo** restores the previous plan. **Other example** opens a second synthetic layout with a wetland reserve; the examples are generic masks, not simulated terrain.
+5. Switch the brush off, select a building, and replace the kit (same doorway and world-facing direction), rotate 90 degrees or remove it. If a new footprint intersects another building or mask, or its door does not reach a street, the edit is rejected. **Undo** restores the previous plan. **Other example** cycles through the original layouts, the free comparison and the functional plan; masks are generic exclusion areas, not simulated terrain.
 6. **Save plan JSON** exports a portable snapshot including its catalog. **Open plan** verifies it before replacing the view. **Open catalog** accepts a custom kit library, then regenerates with the current parameters. No account, internet access, plugin, Python, textures or editor import scripts are required.
 
 ## Build integration
@@ -47,3 +47,18 @@ A completely masked site is rejected. If a reserve splits all free land, generat
 
 ## License
 This project, including the synthetic examples, is available under the [MIT License](LICENSE). Godot itself is not included and is separately licensed.
+
+## Functional Brief: plan the purpose before the buildings
+Use `examples/market.catalog.json` and `examples/market.program.json`. A brief declares exact building quotas, a maximum footprint-cell budget and directed resource/service relationships. Each relationship specifies a supplier role, a consumer role, supplier capacity (number of assigned clients) and maximum shortest-path steps on the actual street network. The generator places suppliers first and clients near an available source; it returns only a complete validated programme. If the bounded search cannot find one, it explains the shortage instead of silently reducing quotas. All assignments are independently rechecked with bipartite capacity matching.
+
+For a repeatable comparison (same seed, mask, catalog and 16 buildings):
+```
+godot --headless --path . --script res://cli.gd -- generate res://examples/market.catalog.json 91 36 24 16 before.json res://examples/wetland.mask.json
+godot --headless --path . --script res://cli.gd -- program res://examples/market.catalog.json 91 36 24 res://examples/market.program.json after.json res://examples/wetland.mask.json
+godot --headless --path . --script res://cli.gd -- validate after.json
+```
+The unconstrained fixture has 3 grain stores, no mill, 4 bakehouses, 3 markets and 6 homes. The functional reference has exactly 1, 1, 2, 2 and 10 respectively, 71 footprint cells under the 80-cell budget, 15 verified supply/service assignments, longest road path 7 cells. In the UI, select a functional building to see and trace its assigned routes. Load a custom compatible catalog and brief to regenerate; **Free layout** explicitly detaches the brief while preserving the geometry. Existing v1/v2 plans remain readable. Functional TSCN exports embed the brief and verified relationship metadata at root and building nodes.
+
+This is a design-time capacity/route contract, not a simulation of production, inventory, wages, demand quantities or prices. Each consumer needs one slot per declared relationship. Resources are labels, not kilograms. Supplier graphs must be acyclic; search is bounded and failure is not proof that no globally feasible arrangement exists.
+
+Verified in Godot 4.8 on Windows: 403/403 unit checks and 2455 checks in an independent consumer project.
