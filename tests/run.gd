@@ -108,6 +108,7 @@ func _initialize():
 	verify_metric_precision()
 	verify_metric_provenance()
 	verify_complex_reserves()
+	verify_source_road_network()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -824,3 +825,81 @@ func verify_complex_reserves():
 	expect(not M.analyze(t,src.sha256).ok,"component count bounded")
 	t=src.data.duplicate(true);t.schema="wf.metric_site.v2"
 	expect(not M.analyze(t,src.sha256).ok,"v3 reserves cannot silently alter v2 contract")
+
+func row_by_id(rows:Array,id:String)->Dictionary:
+	for row in rows:
+		if row.id==id:return row
+	return {}
+
+func verify_source_road_network():
+	var source:=M.read_source("res://examples/metric.road_network.json")
+	expect(source.ok,"v4 neutral road network source loads")
+	if not source.ok:return
+	var original:=JSON.stringify(source.data,"",true,true)
+	var result:=M.analyze_source(source)
+	expect(result.ok,"v4 source road/junction/path schema accepted")
+	if not result.ok:return
+	var report:Dictionary=result.value
+	expect(report.schema=="wf.metric_site.result.v4" and report.errors==0 and report.status=="HOLD","source graph audit honestly incomplete")
+	expect(report.source_fidelity=="ORIGINAL_SOURCE_BYTES_EMBEDDED_BASE64" and Marshalls.base64_to_raw(report.source_document_base64)==source.raw_bytes and JSON.stringify(source.data,"",true,true)==original,"v4 exact original bytes, source unchanged")
+	expect(report.source_sha256==source.sha256 and not report.physical_or_service_authority,"v4 no physical or service authority")
+	var main:Dictionary=row_by_id(report.roads,"main")
+	var branch:Dictionary=row_by_id(report.roads,"branch")
+	var left:Dictionary=row_by_id(report.roads,"candidate_left")
+	var right:Dictionary=row_by_id(report.roads,"candidate_right")
+	var high:Dictionary=row_by_id(report.roads,"upper")
+	var inactive:Dictionary=row_by_id(report.roads,"disabled")
+	var crossing:Dictionary=row_by_id(report.roads,"crossing")
+	expect(main.source_id=="Main market street" and branch.source_id=="Market lane north" and left.source_id=="Market_lane_north","opaque IDs preserved, no sanitized alias collision")
+	expect(main.status=="CONNECTED" and branch.status=="CONNECTED","explicit endpoint to original interior vertex design connection")
+	expect(left.status=="HOLD_CANDIDATE" and right.status=="HOLD_CANDIDATE","multiple exact candidate targets do not imply connection")
+	expect(high.status=="HOLD_CANDIDATE" and row_by_id(report.junctions,"layer_hold").status=="HOLD_DIFFERENT_LAYER","declared different known layers remain unresolved")
+	expect(inactive.status=="DISABLED" and not row_by_id(report.junctions,"disabled_join").graph_edge,"disabled source road unconnected")
+	expect(crossing.status=="HOLD_UNRESOLVED","geometric line intersection alone never connects roads")
+	expect(main.points_xz==source.data.roads[0].points_xz and main.segment_lineage.size()==2 and main.segment_lineage[0].first_vertex_index==0 and main.segment_lineage[0].last_vertex_index==1 and main.segment_lineage[1].first_vertex_index==1 and main.segment_lineage[1].last_vertex_index==3,"original source vertex ranges follow only declared graph join; no new point")
+	expect(main.segment_lineage[0].source_id==main.source_id and main.segment_lineage[1].source_id==main.source_id,"source lineage uses exact opaque ID")
+	var declared:Dictionary=row_by_id(report.junctions,"declared_branch")
+	expect(declared.graph_edge and declared.source_road_a=="Main market street" and declared.source_road_b=="Market lane north" and declared.vertex_a==1 and declared.point_a_xz==source.data.roads[0].points_xz[1],"explicit source pair and exact original point retained")
+	expect(not row_by_id(report.junctions,"left_candidate").graph_edge and not row_by_id(report.junctions,"right_candidate").graph_edge,"candidate nodes excluded from graph")
+	var route:Dictionary=row_by_id(report.source_routes,"old_ferry")
+	expect(route.source_id=="Former ferry service route" and route.source_state=="DISABLED" and route.points_xz==source.data.source_routes[0].points_xz and route.width_m==null and not route.graph_contribution,"disabled standalone path preserved and no graph edge")
+	expect(not row_by_id(report.source_routes,"lane_sketch").graph_contribution,"standalone design sketch never becomes a graph connection")
+	var good:Dictionary=row_by_id(report.buildings,"shop")
+	var weak:Dictionary=row_by_id(report.buildings,"home")
+	var disabled:Dictionary=row_by_id(report.buildings,"hut")
+	expect(good.approach_status=="CONNECTED_DESIGN" and good.source_access.source_road_id=="Market lane north" and good.source_access.source_path_id=="shop original approach" and not good.physical_access_verified,"authored named source approach design-only")
+	expect(weak.approach_status=="HOLD_UNKNOWN" and not weak.approach_geometry_connected,"building cannot use unresolved candidate road")
+	expect(disabled.approach_status=="HOLD_SOURCE_DISABLED" and disabled.source_access.source_state=="DISABLED" and not disabled.approach_geometry_connected,"disabled approach not activated even on connected road")
+	expect(metric_code(report,"JUNCTION_CANDIDATE_ONLY") and metric_code(report,"JUNCTION_DIFFERENT_LAYER") and metric_code(report,"ROAD_SOURCE_DISABLED") and metric_code(report,"SOURCE_ROUTE_DISABLED"),"explicit unresolved source diagnoses")
+	expect(M.audit_source(source,JSON.parse_string(M.report_text(report))).ok,"v4 exact file-backed raw source and parsed topology replay")
+	var fake:Dictionary=report.duplicate(true);fake.roads[0].source_id="Main_market_street"
+	expect(not M.audit_source(source,fake).ok,"tampered original source ID rejected")
+	fake=report.duplicate(true);fake.junctions[1].graph_edge=true
+	expect(not M.audit_source(source,fake).ok,"fabricated junction graph edge rejected")
+	fake=report.duplicate(true);fake.source_routes[0].graph_contribution=true
+	expect(not M.audit_source(source,fake).ok,"tampered disabled source route activation rejected")
+	fake=report.duplicate(true);fake.roads[0].segment_lineage[0].last_vertex_index=2
+	expect(not M.audit_source(source,fake).ok,"tampered segment lineage rejected")
+	var edited:Dictionary=source.data.duplicate(true)
+	edited.roads[2].source_id=edited.roads[1].source_id
+	expect(not M.analyze(edited,source.sha256).ok,"duplicate original road identity refused")
+	edited=source.data.duplicate(true);edited.buildings[0].access.source_road_id="Market_lane_north"
+	expect(not M.analyze(edited,source.sha256).ok,"approach local road alias must match exact original source road ID")
+	edited=source.data.duplicate(true);edited.roads[1].a=edited.roads[0].a
+	expect(not M.analyze(edited,source.sha256).ok,"shared endpoint node cannot bypass explicit source junction")
+	edited=source.data.duplicate(true);edited.junctions[0].vertex_a=99
+	expect(not M.analyze(edited,source.sha256).ok,"original vertex index out of range refused")
+	edited=source.data.duplicate(true)
+	edited.junctions.append({"id":"duplicate_pair","road_a":"branch","vertex_a":0,"road_b":"main","vertex_b":1,"binding":"GEOMETRIC_CANDIDATE","source_ref":"example:dup"})
+	expect(not M.analyze(edited,source.sha256).ok,"duplicate reverse original vertex pair refused")
+	edited=source.data.duplicate(true);edited.junctions[0].vertex_a=0
+	var changed:=M.analyze(edited,source.sha256)
+	expect(changed.ok and metric_code(changed.value,"JUNCTION_VERTEX_MISMATCH") and not row_by_id(changed.value.junctions,"declared_branch").graph_edge and row_by_id(changed.value.roads,"branch").status.begins_with("HOLD"),"mismatched authored vertex coordinates cannot snap/connect")
+	edited=source.data.duplicate(true);edited.junctions[1].binding="DECLARED_SOURCE"
+	changed=M.analyze(edited,source.sha256)
+	expect(changed.ok and row_by_id(changed.value.roads,"candidate_left").status=="CONNECTED" and row_by_id(changed.value.roads,"candidate_right").status=="HOLD_CANDIDATE" and row_by_id(changed.value.roads,"main").segment_lineage.size()==3,"only explicit new author declaration joins one candidate and adds original range")
+	edited=source.data.duplicate(true);edited.roads[1].elevation_layer=null
+	changed=M.analyze(edited,source.sha256)
+	expect(changed.ok and row_by_id(changed.value.junctions,"declared_branch").graph_edge and metric_code(changed.value,"JUNCTION_ELEVATION_UNKNOWN") and not changed.value.physical_or_service_authority,"declared design join with unknown elevation explicit HOLD, never physical")
+	edited=source.data.duplicate(true);edited.schema="wf.metric_site.v3"
+	expect(not M.analyze(edited,source.sha256).ok,"v4 graph fields do not silently alter v3 input contract")

@@ -2,6 +2,7 @@ extends SceneTree
 ## Local synthetic workflow smoke. Run in a normal Godot window to also render the audit.
 const M=preload("res://core/metric.gd")
 const MAIN=preload("res://ui/main.tscn")
+const V4:="res://examples/metric.road_network.json"
 const V3:="res://examples/metric.complex_reserves.json"
 const V2:="res://examples/metric.provenance.json"
 const V1:="res://examples/metric.existing.json"
@@ -143,6 +144,28 @@ func _run():
 	await process_frame
 	_pick(modal,ProjectSettings.globalize_path(V2))
 	expect(modal.report.schema=="wf.metric_site.result.v2" and modal.details.text.contains("Threshold-door") and modal.details.text.contains("not verified"),"v2 separate provenance shown without proof claim")
+	modal.road_demo_button.pressed.emit()
+	await process_frame
+	expect(modal.report.schema=="wf.metric_site.result.v4" and modal.details.text.contains("Market lane north") and modal.details.text.contains("HOLD_DIFFERENT_LAYER") and modal.notice.text.contains("v4 JSON"),"v4 neutral source IDs and unresolved junctions in local GUI")
+	expect(modal.preview.texture!=null,"v4 junction geometry rendered")
+	if capture:
+		await RenderingServer.frame_post_draw
+		expect(_capture(destination.path_join("metric_audit_roads.png")),"real v4 road demo frame")
+	modal.report_button.pressed.emit()
+	await process_frame
+	expect(modal.warning.visible and modal.warning.dialog_text.contains("v4 JSON report"),"v4 raw-source privacy warning required")
+	modal.warning.get_ok_button().pressed.emit()
+	await process_frame
+	var v4out:=destination.path_join("gui_v4.json")
+	_pick(modal,v4out)
+	var v4source:=M.read_source(V4);var v4proof:=M.read_metric_report(v4out,v4source)
+	expect(v4proof.ok and M.audit_source(v4source,v4proof.value).ok,"v4 GUI exact source-backed report replay")
+	modal.svg_button.pressed.emit()
+	await process_frame
+	var v4svg:=destination.path_join("gui_v4.svg")
+	_pick(modal,v4svg)
+	expect(FileAccess.file_exists(v4svg),"v4 GUI diagnostic SVG saved locally")
+
 	var invalid_path:=destination.path_join("gui_invalid.json")
 	var f:=FileAccess.open(invalid_path,FileAccess.WRITE)
 	f.store_string("{}");f.close()
@@ -172,7 +195,7 @@ func _run():
 	expect(M.read_source(V3).sha256==original.sha256,"fixture original unchanged after local workflow")
 	# Delete only files created by this test when not asked to retain QA evidence.
 	if owned:
-		for file in [report_path,svg_path,v1out,invalid_path,stale_path]:
+		for file in [report_path,svg_path,v1out,v4out,v4svg,invalid_path,stale_path]:
 			if FileAccess.file_exists(file):DirAccess.remove_absolute(file)
 		DirAccess.remove_absolute(destination)
 	print("METRIC_UI ",checks-failures,"/",checks,"; failures=",failures)

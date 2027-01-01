@@ -3,6 +3,7 @@ extends PanelContainer
 signal close_requested
 const M=preload("res://core/metric.gd")
 const DEMO:="res://examples/metric.complex_reserves.json"
+const ROAD_DEMO:="res://examples/metric.road_network.json"
 var ru:=true
 var active_path:=""
 var source:Dictionary={}
@@ -18,6 +19,7 @@ var details:RichTextLabel
 var preview:TextureRect
 var open_button:Button
 var demo_button:Button
+var road_demo_button:Button
 var report_button:Button
 var svg_button:Button
 var language_button:Button
@@ -49,6 +51,7 @@ func _ready():
 	layout.add_child(actions)
 	open_button=make_button(actions,_open_file)
 	demo_button=make_button(actions,load_metric.bind(DEMO))
+	road_demo_button=make_button(actions,load_metric.bind(ROAD_DEMO))
 	var gap:=Control.new()
 	gap.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	actions.add_child(gap)
@@ -139,6 +142,7 @@ func _apply_language():
 	title_label.text=say("ПРОВЕРКА ПЛАНИРОВКИ","METRIC SITE AUDIT")
 	open_button.text=say("Открыть JSON","Open JSON")
 	demo_button.text=say("Демо: резервы","Demo: reserves")
+	road_demo_button.text=say("Демо: дороги","Demo: roads")
 	report_button.text=say("Сохранить отчёт","Save report")
 	svg_button.text=say("Сохранить SVG","Save SVG")
 	language_button.text="EN" if ru else "RU"
@@ -149,9 +153,15 @@ func _apply_language():
 		"Local design audit only. Physical access, rights and operating services are not verified.")
 	if report.is_empty():
 		file_label.text=say("Выбери исходный метрический JSON.","Choose a metric source JSON.")
-	if not report.is_empty() and report.schema=="wf.metric_site.result.v3":
-		notice.text=say("Внимание: JSON-отчёт v3 включает полный исходный файл. Не публикуй отчёт приватной карты.",
-			"Privacy: v3 JSON report includes the complete original source. Do not share a report of private input.")
+	if not report.is_empty() and report.schema in ["wf.metric_site.result.v3","wf.metric_site.result.v4"]:
+		var tag:String="v4" if report.schema=="wf.metric_site.result.v4" else "v3"
+		notice.text=say("Внимание: JSON-отчёт %s включает полный исходный файл. Не публикуй отчёт приватной карты.","Privacy: %s JSON report includes the complete original source. Do not share a report of private input.")%tag
+		if source.data.schema=="wf.metric_site.v4":
+			caption.text=say("Зелёная точка — заданная связь; янтарное кольцо — HOLD; пунктирный исходный путь не ребро графа.","Green dot: declared junction; amber ring: HOLD; dashed source paths are not graph edges.")
+
+
+func has_original_bytes()->bool:
+	return not report.is_empty() and source.data.schema in ["wf.metric_site.v3","wf.metric_site.v4"]
 
 func _set_exports():
 	report_button.disabled=report.is_empty()
@@ -207,9 +217,11 @@ func _render_details():
 	var lines:=PackedStringArray([say("ИСХОДНИК · без изменений","SOURCE · unchanged"),
 		"SHA-256: "+str(report.source_sha256),say("Физический доступ / права / услуги: не подтверждены.","Physical access / rights / service: not verified.")])
 	var provenance:bool=source.data.schema!="wf.metric_site.v1"
-	if source.data.schema=="wf.metric_site.v3":
+	if has_original_bytes():
 		lines.append(say("Кольца в отчёте: разобранная Godot геометрия; исходные байты сохранены отдельно.","Report rings: Godot-parsed geometry; original bytes preserved separately."))
 	if not provenance:lines.append(say("v1: заявленная дверь; формат не различает порог и отдельное доказательство.","v1: declared door; this schema does not distinguish threshold and independent evidence."))
+	if source.data.schema=="wf.metric_site.v4":
+		lines.append(say("Дороги: %d · явные связи: %d · исходные пути вне графа: %d","Roads: %d · declared graph joins: %d · source paths outside graph: %d")%[report.roads.size(),report.junctions.filter(func(j):return j.graph_edge).size(),report.source_routes.size()])
 	lines.append("")
 	lines.append(say("РОЛИ · план / есть / подход / дверь","ROLES · planned / existing / approach / door"))
 	for row in report.roles:
@@ -226,6 +238,15 @@ func _render_details():
 		lines.append("%s  %s  %s"%[row.level,row.code,", ".join(PackedStringArray(row.ids))])
 		lines.append("  "+str(row.detail))
 	if report.diagnostics.size()>shown:lines.append(say("Остальные диагностики — в полном JSON-отчёте.","Remaining diagnostics are in the full JSON report."))
+	if source.data.schema=="wf.metric_site.v4":
+		lines.append("")
+		lines.append(say("ИСХОДНЫЕ ДОРОГИ · ID / статус / слой","SOURCE ROADS · ID / status / layer"))
+		for row in report.roads:
+			lines.append(str(row.source_id)+" · "+str(row.status)+" · "+str(row.elevation_layer))
+		lines.append(say("Связи и исходные пути","Junctions and source paths"))
+		for j in report.junctions:
+			lines.append("%s [%d] → %s [%d] · %s"%[j.source_road_a,j.vertex_a,j.source_road_b,j.vertex_b,j.status])
+		for row in report.source_routes:lines.append(str(row.source_id)+" · "+str(row.status))
 	lines.append("")
 	lines.append(say("ПОСТРОЙКИ И ДОСТУП","BUILDINGS AND ACCESS"))
 	shown=0
@@ -237,6 +258,8 @@ func _render_details():
 			lines.append("  "+say("Порог: ","Threshold: ")+_state(str(row.threshold_status))+"  |  "+say("Дверь: ","Door: ")+_state(str(row.boundary_door_status)))
 			lines.append("  "+say("Подход: ","Approach: ")+_state(str(row.approach_status))+"  |  "+say("Связь порог-дверь: ","Threshold-door: ")+_state(str(row.threshold_door_link_status)))
 			lines.append("  "+say("Физическое наблюдение: ","Physical observation: ")+_state(str(row.physical_evidence_status))+"  |  "+say("не проверено","not verified"))
+			if source.data.schema=="wf.metric_site.v4" and row.source_access!=null:
+				lines.append("  "+say("Исходная дорога / путь: ","Source road / path: ")+str(row.source_access.source_road_id)+" / "+str(row.source_access.source_path_id)+" · "+str(row.source_access.source_state))
 		else:lines.append("  "+say("Проектная дорога: ","Design road: ")+str(row.road))
 	if report.buildings.size()>shown:lines.append(say("Остальные записи — в полном JSON-отчёте.","Remaining buildings are in the full JSON report."))
 	details.text="\n".join(lines)
@@ -264,17 +287,18 @@ func _open_file():
 func _request_report():
 	if report.is_empty():return
 	confirmed_hash=""
-	if source.data.schema=="wf.metric_site.v3":
+	if has_original_bytes():
+		var tag:String="v4" if source.data.schema=="wf.metric_site.v4" else "v3"
 		warning.title=say("Отчёт содержит полный исходник","Full source is included")
-		warning.dialog_text=say("JSON-отчёт v3 хранит точную копию всех байтов исходной карты, включая приватные координаты. Не делись им без проверки содержимого. Сохранить локально?",
-			"The v3 JSON report contains an exact copy of all original map bytes, including private coordinates. Do not share it without checking its contents. Save locally?")
+		warning.dialog_text=say("JSON-отчёт %s хранит точную копию всех байтов исходной карты, включая приватные координаты. Не делись им без проверки содержимого. Сохранить локально?",
+			"The %s JSON report contains an exact copy of all original map bytes, including private coordinates. Do not share it without checking its contents. Save locally?")%tag
 		warning.ok_button_text=say("Сохранить локально","Save locally")
 		warning.cancel_button_text=say("Отмена","Cancel")
 		warning.popup_centered(Vector2i(520,230))
 	else:_choose_save("report")
 
 func _confirm_report():
-	if report.is_empty() or source.data.schema!="wf.metric_site.v3":return
+	if not has_original_bytes():return
 	confirmed_hash=source.sha256
 	_choose_save("report")
 
@@ -284,7 +308,7 @@ func _warning_cancelled():
 
 func _choose_save(kind:String):
 	if report.is_empty():return
-	if kind=="report" and source.data.schema=="wf.metric_site.v3" and confirmed_hash!=source.sha256:return
+	if kind=="report" and has_original_bytes() and confirmed_hash!=source.sha256:return
 	action=kind
 	dialog.file_mode=FileDialog.FILE_MODE_SAVE_FILE
 	dialog.title=say("Сохранить локально без перезаписи","Save locally without replacing files")
@@ -304,8 +328,9 @@ func _file_selected(path:String):
 
 func save_output(path:String,kind:String)->bool:
 	if report.is_empty() or not (kind in ["report","svg"]):return false
-	if kind=="report" and source.data.schema=="wf.metric_site.v3" and confirmed_hash!=source.sha256:
-		_error_text(say("Для JSON v3 требуется подтверждение копии исходника.","Confirm the embedded-source warning before saving v3 JSON."))
+	if kind=="report" and has_original_bytes() and confirmed_hash!=source.sha256:
+		var tag:String="v4" if source.data.schema=="wf.metric_site.v4" else "v3"
+		_error_text(say("Для JSON %s требуется подтверждение копии исходника.","Confirm the embedded-source warning before saving %s JSON.")%tag)
 		return false
 	confirmed_hash=""
 	if FileAccess.file_exists(path):
