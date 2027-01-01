@@ -1,5 +1,5 @@
 # World Forge · settlement workbench
-**Version 0.4 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
+**Version 0.6 (development preview). MIT licensed.** [Русская инструкция](README.ru.md)
 
 Generate small, replayable, editable-by-data settlement plans in Godot. This is a layout tool with neutral 3D blockout export: it does not build a continent, simulate residents, generate finished art or claim that a grid plan is a physically playable scene. The demo uses five synthetic kits, colored cells and no downloaded assets.
 
@@ -61,4 +61,32 @@ The unconstrained fixture has 3 grain stores, no mill, 4 bakehouses, 3 markets a
 
 This is a design-time capacity/route contract, not a simulation of production, inventory, wages, demand quantities or prices. Each consumer needs one slot per declared relationship. Resources are labels, not kilograms. Supplier graphs must be acyclic; search is bounded and failure is not proof that no globally feasible arrangement exists.
 
-Verified in Godot 4.8 on Windows: 403/403 unit checks and 2455 checks in an independent consumer project.
+Verified in Godot 4.8 on Windows: 450/450 unit checks in 0.6, including regional and integrated project scenarios; three independent project scene exports passed 1478 additional consumer checks.
+
+## Regional balance: connect settlement briefs without inventing goods
+A `wf.region.v1` document describes 2–3 settlements, ordered resources, initial stocks, final demands, simple one-input/one-output recipes with integer batch targets, and routes with length, enabled flag and capacity shared by **all resources and both directions**. This is a small, deterministic design-time balance for one planning period; not a time simulation. The tool reserves local needs, sends surplus along a shortest currently usable road path, serves actual local final demand, and only then converts remaining input into feasible whole recipe batches. Resource order determines shipment priority. The greedy multi-resource allocator is deliberately bounded, not an optimizer; unmet needs and stranded surplus stay explicit.
+
+```
+godot --headless --path . --script res://cli.gd -- region res://examples/region.grain.json region-result.json
+godot --headless --path . --script res://cli.gd -- validate-region res://examples/region.grain.json region-result.json
+godot --headless --path . --script res://cli.gd -- region res://examples/region.closed.json closed-result.json
+```
+In the example, the field village starts with 18 grain. A road limited to 14 units conveys 14 grain to the mill; seven actual batches produce seven flour, and the second road carries seven flour to town. Seven batches produce fourteen bread. Town uses ten, four remain there and five bread needs in other settlements are unmet because both roads are already full. Disable the mill–town route and seven flour stays at the mill, no bread is produced, all fifteen bread needs remain unmet. No stock, production or capacity is invented. The JSON and human-readable CLI report record exports/imports, recipes, unmet demand, leftovers and shared route use. `validate-region` replays the shipments and independently reconstructs stock, production and capacity accounts. A valid incomplete plan exits 0; invalid data or an inconsistent replay exits 2. See the expected fixtures and [FORMAT.md](FORMAT.md). Local building briefs may inform user-entered regional quantities; the planner does not infer production from building count.
+
+## Integrated regional project: economic targets to local blueprints
+`wf.project.v1` combines a regional specification, shared modular catalog and one local planning specification per settlement. Each site defines its grid/mask/seed, area budget, explicit base quotas (such as homes, not inferred people), capacity profiles and local links. Profiles map:
+- recipe target/actual batches to capacity per building;
+- final demand/actual consumption to service capacity per building;
+- explicit provisioning target units to realized imports, exports, opening/remaining stocks or production.
+
+Planned building quota = ceil(target units / unit capacity); actual-use building equivalents = ceil(realized units / unit capacity). Planned buildings do not vanish if a road closes. Actual-use equivalents, idle planned equivalents, shortfall and above-planned capacity are separate report columns, not claims about actual individual worker occupancy. The project generates each existing Functional Brief from the planned quotas, checks its links/footprint/routes, and preserves a blocker if a planned consumer lacks a supplier. A regional deficit can coexist with valid local blueprint layouts; the report distinguishes them.
+
+```
+godot --headless --path . --script res://cli.gd -- project res://examples/project.open.json project-report.json
+godot --headless --path . --script res://cli.gd -- validate-project res://examples/project.open.json project-report.json
+godot --headless --path . --script res://cli.gd -- project-site project-report.json town town-plan.json
+godot --headless --path . --script res://cli.gd -- scene town-plan.json 2.0 town.tscn
+```
+The included open/closed projects plan 10 buildings in each village/hamlet and 14 in town. Closing the road retains these exact three geometries and the three planned bakehouses/two planned markets; realized baking and market-service equivalents become zero, regional bread deficit increases from 5 to 15. This avoids phantom demolition or fabricated delivery. Change a profile's capacity to derive a different quota (e.g. town bakery four target batches per building gives two planned bakeries instead of three). The report can extract each validated plan for use in Godot and capture a TSCN separately.
+
+In the existing GUI choose **Open regional project**, select `examples/project.open.json` (or the closed scenario) and use the site picker near the map. Status distinguishes planned count, operational equivalents and regional unmet demand. **Save project report** stores the replay-verified unified report; map edits are local copies, not edits to the project report. The CLI can audit a report against its actual specification; project-site extraction separately validates local geometry. This remains design-time, not ongoing population/economic simulation.
