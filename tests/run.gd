@@ -126,6 +126,7 @@ func _initialize():
 	verify_corridor_routes()
 	verify_world_studio()
 	verify_author_adoption()
+	verify_organic_terrain()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -1562,3 +1563,50 @@ func verify_author_adoption():
 	var sites:=D.lookup(region.sites,"id")
 	expect(region.mass_conserved and region.route_capacity_ok and region.mass_balance_g.opening_g==70 and region.mass_balance_g.remaining_g==70 and region.mass_balance_g.final_consumed_g==0,"mass conserved through actual design chain; no imaginary final consumption")
 	expect(sites.station.recipes[0].actual_batches==2 and sites.station.ledger.filtered_water.remaining==40 and sites.camp.ledger.filtered_water.unmet==60,"explicit inputs and disconnected camp create actual deficit")
+
+
+func verify_organic_terrain():
+	var expected:Dictionary={"continent":[2036,280,[2036]],"islands":[1797,490,[662,477,246,229,171,12]],"alternate":[2427,306,[2426,1]]}
+	var all_heights:Array=[]
+	for label in ["continent","islands","alternate"]:
+		var input:=F.read_json("res://examples/world.organic."+label+".json")
+		expect(input.ok,"organic fixture "+label)
+		if not input.ok:return
+		var q:Dictionary=input.value.terrain
+		var built:=T.generate(q)
+		expect(built.ok,"organic generator "+label+" "+str(built.get("error","")))
+		if not built.ok:return
+		var t:Dictionary=built.value
+		var s:Dictionary=t.summary
+		expect(t.schema=="wf.terrain.result.v2" and t.algorithm=="integer-organic-terrain-2" and t.parameters.schema=="wf.terrain_params.v2","versioned organic result")
+		expect(s.land_samples==expected[label][0] and s.coast_edges_cardinal==expected[label][1] and s.land_component_samples_desc==expected[label][2],"independent integer geography oracle "+label)
+		expect(s.runoff_to_sea_cells+s.runoff_to_internal_sink_cells==s.land_samples and s.runoff_conserved and not t.scope.physical_or_service_authority,"conserved downhill graph/no service proof")
+		expect(t.landform_bias_centers.size()==(4 if q.landform=="CONTINENT" else q.island_centers),"explicit seeded lobe biases, not component guarantee")
+		var locks_ok:=true
+		for lock in q.height_locks:
+			if t.height_m[int(lock.z)*int(q.width)+int(lock.x)]!=int(lock.height_m):locks_ok=false
+		expect(locks_ok,"all authored height locks exact")
+		expect(T.audit(q,t).ok,"exact deterministic organic replay")
+		var tampered:Dictionary=t.duplicate(true);tampered.height_m[0]+=1
+		expect(not T.audit(q,tampered).ok,"changed height even by 1m refused")
+		var svg:String=T.svg_text(t)
+		expect(svg.contains("organic v2, hillshade") and svg.contains("Coast: %d sample edges"%s.coast_edges_cardinal) and svg.contains("not water volume"),"actual v2 preview labels its presentation layer")
+		all_heights.append(t.height_m)
+		var bad:Dictionary=q.duplicate(true);bad.erase("coast_warp_permille")
+		expect(not T.checked(bad).ok,"missing v2 parameter refused")
+		bad=q.duplicate(true);bad.coast_detail_permille=1001
+		expect(not T.checked(bad).ok,"out of bounds v2 detail refused")
+		bad=q.duplicate(true);bad.ridge_strength_permille=3.5
+		expect(not T.checked(bad).ok,"fractional v2 value refused")
+		bad=q.duplicate(true);bad.schema="wf.terrain_params.v1"
+		expect(not T.checked(bad).ok,"classic source cannot silently acquire optional fields")
+	expect(all_heights.size()==3 and all_heights[0]!=all_heights[1] and all_heights[0]!=all_heights[2],"alternate seed and distinct landform are real geometry changes")
+	var base:Dictionary=F.read_json("res://examples/world.organic.islands.json").value.terrain
+	base.width=32;base.height=32;base.height_locks=[]
+	var a:=T.generate(base)
+	expect(a.ok,"small organic control baseline")
+	if not a.ok:return
+	for key in T.ORGANIC_KEYS:
+		var changed:Dictionary=base.duplicate(true);changed[key]=0
+		var b:=T.generate(changed)
+		expect(b.ok and b.value.height_m!=a.value.height_m,"explicit optional control changes actual heights: "+key)
