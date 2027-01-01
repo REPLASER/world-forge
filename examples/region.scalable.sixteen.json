@@ -1,0 +1,517 @@
+{
+  "period": "illustrative interval",
+  "quantity_unit": "g",
+  "resources": [
+    "salt",
+    "grain"
+  ],
+  "routes": [
+    {
+      "a": "n00",
+      "b": "n01",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_00",
+      "length": 1
+    },
+    {
+      "a": "n01",
+      "b": "n02",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_01",
+      "length": 1
+    },
+    {
+      "a": "n02",
+      "b": "n03",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_02",
+      "length": 1
+    },
+    {
+      "a": "n03",
+      "b": "n04",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_03",
+      "length": 1
+    },
+    {
+      "a": "n04",
+      "b": "n05",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_04",
+      "length": 1
+    },
+    {
+      "a": "n05",
+      "b": "n06",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_05",
+      "length": 1
+    },
+    {
+      "a": "n06",
+      "b": "n07",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_06",
+      "length": 1
+    },
+    {
+      "a": "n07",
+      "b": "n08",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_07",
+      "length": 1
+    },
+    {
+      "a": "n08",
+      "b": "n09",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_08",
+      "length": 1
+    },
+    {
+      "a": "n09",
+      "b": "n10",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_09",
+      "length": 1
+    },
+    {
+      "a": "n10",
+      "b": "n11",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_10",
+      "length": 1
+    },
+    {
+      "a": "n11",
+      "b": "n12",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_11",
+      "length": 1
+    },
+    {
+      "a": "n12",
+      "b": "n13",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_12",
+      "length": 1
+    },
+    {
+      "a": "n13",
+      "b": "n14",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_13",
+      "length": 1
+    },
+    {
+      "a": "n14",
+      "b": "n15",
+      "capacity": 60,
+      "enabled": true,
+      "id": "chain_14",
+      "length": 1
+    },
+    {
+      "a": "n00",
+      "b": "n15",
+      "capacity": 40,
+      "enabled": true,
+      "id": "express",
+      "length": 100
+    },
+    {
+      "a": "n00",
+      "b": "n10",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_shortcut",
+      "length": 1
+    },
+    {
+      "a": "n00",
+      "b": "n02",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_17",
+      "length": 2
+    },
+    {
+      "a": "n00",
+      "b": "n03",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_18",
+      "length": 2
+    },
+    {
+      "a": "n00",
+      "b": "n04",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_19",
+      "length": 2
+    },
+    {
+      "a": "n00",
+      "b": "n05",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_20",
+      "length": 2
+    },
+    {
+      "a": "n00",
+      "b": "n06",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_21",
+      "length": 2
+    },
+    {
+      "a": "n00",
+      "b": "n07",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_22",
+      "length": 2
+    },
+    {
+      "a": "n00",
+      "b": "n08",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_23",
+      "length": 2
+    },
+    {
+      "a": "n00",
+      "b": "n09",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_24",
+      "length": 2
+    },
+    {
+      "a": "n00",
+      "b": "n11",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_25",
+      "length": 2
+    },
+    {
+      "a": "n00",
+      "b": "n12",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_26",
+      "length": 2
+    },
+    {
+      "a": "n00",
+      "b": "n13",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_27",
+      "length": 2
+    },
+    {
+      "a": "n00",
+      "b": "n14",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_28",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n03",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_29",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n04",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_30",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n05",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_31",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n06",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_32",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n07",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_33",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n08",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_34",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n09",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_35",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n10",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_36",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n11",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_37",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n12",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_38",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n13",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_39",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n14",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_40",
+      "length": 2
+    },
+    {
+      "a": "n01",
+      "b": "n15",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_41",
+      "length": 2
+    },
+    {
+      "a": "n02",
+      "b": "n04",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_42",
+      "length": 2
+    },
+    {
+      "a": "n02",
+      "b": "n05",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_43",
+      "length": 2
+    },
+    {
+      "a": "n02",
+      "b": "n06",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_44",
+      "length": 2
+    },
+    {
+      "a": "n02",
+      "b": "n07",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_45",
+      "length": 2
+    },
+    {
+      "a": "n02",
+      "b": "n08",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_46",
+      "length": 2
+    },
+    {
+      "a": "n02",
+      "b": "n09",
+      "capacity": 100,
+      "enabled": false,
+      "id": "closed_47",
+      "length": 2
+    }
+  ],
+  "schema": "wf.region.v3",
+  "settlements": [
+    {
+      "demand": {
+        "grain": 100
+      },
+      "id": "n00",
+      "name": "Network site n00",
+      "recipes": [],
+      "stock": {
+        "salt": 100
+      }
+    },
+    {
+      "demand": {},
+      "id": "n01",
+      "name": "Network site n01",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n02",
+      "name": "Network site n02",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n03",
+      "name": "Network site n03",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n04",
+      "name": "Network site n04",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n05",
+      "name": "Network site n05",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n06",
+      "name": "Network site n06",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n07",
+      "name": "Network site n07",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n08",
+      "name": "Network site n08",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n09",
+      "name": "Network site n09",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n10",
+      "name": "Network site n10",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n11",
+      "name": "Network site n11",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n12",
+      "name": "Network site n12",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n13",
+      "name": "Network site n13",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "n14",
+      "name": "Network site n14",
+      "recipes": [],
+      "stock": {}
+    },
+    {
+      "demand": {
+        "salt": 100
+      },
+      "id": "n15",
+      "name": "Network site n15",
+      "recipes": [],
+      "stock": {
+        "grain": 100
+      }
+    }
+  ]
+}

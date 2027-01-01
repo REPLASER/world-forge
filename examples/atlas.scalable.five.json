@@ -1,0 +1,1031 @@
+{
+  "feature_collection": {
+    "features": [
+      {
+        "geometry": {
+          "coordinates": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                19000,
+                0
+              ],
+              [
+                19000,
+                10000
+              ],
+              [
+                0,
+                10000
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          ],
+          "type": "Polygon"
+        },
+        "id": "plain original",
+        "properties": {
+          "kind": "region",
+          "label": "Neutral valley"
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            2000,
+            4500
+          ],
+          "type": "Point"
+        },
+        "id": "fields original",
+        "properties": {
+          "kind": "settlement",
+          "label": "Field village"
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            7800,
+            2000
+          ],
+          "type": "Point"
+        },
+        "id": "mill original",
+        "properties": {
+          "kind": "settlement",
+          "label": "Milling hamlet"
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            6500,
+            4500
+          ],
+          "type": "Point"
+        },
+        "id": "crossing original",
+        "properties": {
+          "kind": "settlement",
+          "label": "Supply hamlet"
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            11300,
+            6500
+          ],
+          "type": "Point"
+        },
+        "id": "bakery original",
+        "properties": {
+          "kind": "settlement",
+          "label": "Bakehouse village"
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            16200,
+            4000
+          ],
+          "type": "Point"
+        },
+        "id": "market original",
+        "properties": {
+          "kind": "settlement",
+          "label": "Market town"
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            [
+              2000,
+              4500
+            ],
+            [
+              4250,
+              4650
+            ],
+            [
+              6500,
+              4500
+            ]
+          ],
+          "type": "LineString"
+        },
+        "id": "field_cross road original",
+        "properties": {
+          "kind": "route",
+          "label": "Field Cross",
+          "source_state": "DECLARED_DESIGN"
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            [
+              6500,
+              4500
+            ],
+            [
+              7150,
+              3400
+            ],
+            [
+              7800,
+              2000
+            ]
+          ],
+          "type": "LineString"
+        },
+        "id": "cross_mill road original",
+        "properties": {
+          "kind": "route",
+          "label": "Cross Mill",
+          "source_state": "DECLARED_DESIGN"
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            [
+              6500,
+              4500
+            ],
+            [
+              8900,
+              5650
+            ],
+            [
+              11300,
+              6500
+            ]
+          ],
+          "type": "LineString"
+        },
+        "id": "cross_bake road original",
+        "properties": {
+          "kind": "route",
+          "label": "Cross Bake",
+          "source_state": "DECLARED_DESIGN"
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            [
+              11300,
+              6500
+            ],
+            [
+              13750,
+              5400
+            ],
+            [
+              16200,
+              4000
+            ]
+          ],
+          "type": "LineString"
+        },
+        "id": "bake_market road original",
+        "properties": {
+          "kind": "route",
+          "label": "Bake Market",
+          "source_state": "DECLARED_DESIGN"
+        },
+        "type": "Feature"
+      },
+      {
+        "geometry": {
+          "coordinates": [
+            [
+              7800,
+              2000
+            ],
+            [
+              12000,
+              3150
+            ],
+            [
+              16200,
+              4000
+            ]
+          ],
+          "type": "LineString"
+        },
+        "id": "mill_market road original",
+        "properties": {
+          "kind": "route",
+          "label": "Mill Market",
+          "source_state": "DECLARED_DESIGN"
+        },
+        "type": "Feature"
+      }
+    ],
+    "type": "FeatureCollection"
+  },
+  "frame": {
+    "axes": "xz",
+    "bounds": [
+      0,
+      0,
+      19000,
+      10000
+    ],
+    "id": "neutral_local",
+    "kind": "LOCAL_PROJECTED_XZ",
+    "source_ref": "author:local_frame",
+    "unit": "m"
+  },
+  "id": "neutral_five_site",
+  "profile_id": "illustrative_mass_network",
+  "project": {
+    "catalog": {
+      "kits": [
+        {
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "color": "#B86A52",
+          "id": "home",
+          "name": "Home",
+          "port": [
+            0,
+            1,
+            "S"
+          ],
+          "variants": 4
+        },
+        {
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "color": "#68895B",
+          "id": "grain_store",
+          "name": "Grain store",
+          "port": [
+            0,
+            1,
+            "S"
+          ],
+          "variants": 4
+        },
+        {
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "color": "#517F94",
+          "id": "receiving",
+          "name": "Receiving depot",
+          "port": [
+            0,
+            1,
+            "S"
+          ],
+          "variants": 4
+        },
+        {
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "color": "#84845A",
+          "id": "outbound",
+          "name": "Freight yard",
+          "port": [
+            0,
+            1,
+            "S"
+          ],
+          "variants": 4
+        },
+        {
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "color": "#78ACAA",
+          "id": "food_depot",
+          "name": "Food depot",
+          "port": [
+            0,
+            1,
+            "S"
+          ],
+          "variants": 4
+        },
+        {
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "color": "#647CB2",
+          "id": "mill",
+          "name": "Mill",
+          "port": [
+            0,
+            1,
+            "S"
+          ],
+          "variants": 4
+        },
+        {
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "color": "#C68B47",
+          "id": "bakery",
+          "name": "Bakehouse",
+          "port": [
+            0,
+            1,
+            "S"
+          ],
+          "variants": 4
+        },
+        {
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "color": "#9079A7",
+          "id": "market",
+          "name": "Market",
+          "port": [
+            0,
+            1,
+            "S"
+          ],
+          "variants": 4
+        }
+      ],
+      "schema": "wf.catalog.v1"
+    },
+    "region": {
+      "period": "illustrative interval",
+      "quantity_unit": "g",
+      "resources": [
+        "grain",
+        "water",
+        "fuel",
+        "flour",
+        "bran",
+        "bread",
+        "waste"
+      ],
+      "routes": [
+        {
+          "a": "fields",
+          "b": "crossing",
+          "capacity": 120,
+          "enabled": true,
+          "id": "field_cross",
+          "length": 2
+        },
+        {
+          "a": "crossing",
+          "b": "mill",
+          "capacity": 150,
+          "enabled": true,
+          "id": "cross_mill",
+          "length": 2
+        },
+        {
+          "a": "crossing",
+          "b": "bakery",
+          "capacity": 90,
+          "enabled": true,
+          "id": "cross_bake",
+          "length": 2
+        },
+        {
+          "a": "bakery",
+          "b": "market",
+          "capacity": 100,
+          "enabled": true,
+          "id": "bake_market",
+          "length": 2
+        },
+        {
+          "a": "mill",
+          "b": "market",
+          "capacity": 10,
+          "enabled": true,
+          "id": "mill_market",
+          "length": 20
+        }
+      ],
+      "schema": "wf.region.v3",
+      "settlements": [
+        {
+          "demand": {},
+          "id": "fields",
+          "name": "Field village",
+          "recipes": [],
+          "stock": {
+            "grain": 100
+          }
+        },
+        {
+          "demand": {},
+          "id": "mill",
+          "name": "Milling hamlet",
+          "recipes": [
+            {
+              "id": "grind",
+              "inputs_g": {
+                "grain": 25
+              },
+              "max_batches": 4,
+              "outputs_g": {
+                "bran": 5,
+                "flour": 20
+              }
+            }
+          ],
+          "stock": {}
+        },
+        {
+          "demand": {},
+          "id": "crossing",
+          "name": "Supply hamlet",
+          "recipes": [],
+          "stock": {
+            "fuel": 20,
+            "water": 20
+          }
+        },
+        {
+          "demand": {},
+          "id": "bakery",
+          "name": "Bakehouse village",
+          "recipes": [
+            {
+              "id": "bake",
+              "inputs_g": {
+                "flour": 20,
+                "fuel": 5,
+                "water": 5
+              },
+              "max_batches": 4,
+              "outputs_g": {
+                "bread": 25,
+                "waste": 5
+              }
+            }
+          ],
+          "stock": {}
+        },
+        {
+          "demand": {
+            "bread": 100
+          },
+          "id": "market",
+          "name": "Market town",
+          "recipes": [],
+          "stock": {}
+        }
+      ]
+    },
+    "schema": "wf.project.v1",
+    "sites": [
+      {
+        "base_quotas": {
+          "home": 3
+        },
+        "height": 24,
+        "id": "fields",
+        "links": [
+          {
+            "capacity": 1,
+            "consumer": "outbound",
+            "max_steps": 24,
+            "resource": "grain",
+            "supplier": "grain_store"
+          }
+        ],
+        "max_occupied_cells": 160,
+        "profiles": [
+          {
+            "capacity": 50,
+            "kind": "provisioning",
+            "kit": "grain_store",
+            "metric": "opening",
+            "planned_units": 100,
+            "resource": "grain"
+          },
+          {
+            "capacity": 50,
+            "kind": "provisioning",
+            "kit": "outbound",
+            "metric": "exports",
+            "planned_units": 100,
+            "resource": "grain"
+          }
+        ],
+        "reserved": [],
+        "seed": 42,
+        "width": 36
+      },
+      {
+        "base_quotas": {
+          "home": 3
+        },
+        "height": 24,
+        "id": "mill",
+        "links": [
+          {
+            "capacity": 2,
+            "consumer": "mill",
+            "max_steps": 24,
+            "resource": "grain",
+            "supplier": "receiving"
+          },
+          {
+            "capacity": 1,
+            "consumer": "outbound",
+            "max_steps": 24,
+            "resource": "flour",
+            "supplier": "mill"
+          }
+        ],
+        "max_occupied_cells": 160,
+        "profiles": [
+          {
+            "capacity": 50,
+            "kind": "provisioning",
+            "kit": "receiving",
+            "metric": "imports",
+            "planned_units": 100,
+            "resource": "grain"
+          },
+          {
+            "capacity": 1,
+            "kind": "recipe_batches",
+            "kit": "mill",
+            "recipe": "grind"
+          },
+          {
+            "capacity": 40,
+            "kind": "provisioning",
+            "kit": "outbound",
+            "metric": "exports",
+            "planned_units": 80,
+            "resource": "flour"
+          }
+        ],
+        "reserved": [],
+        "seed": 44,
+        "width": 36
+      },
+      {
+        "base_quotas": {
+          "home": 2
+        },
+        "height": 24,
+        "id": "crossing",
+        "links": [],
+        "max_occupied_cells": 160,
+        "profiles": [
+          {
+            "capacity": 20,
+            "kind": "provisioning",
+            "kit": "food_depot",
+            "metric": "opening",
+            "planned_units": 20,
+            "resource": "water"
+          },
+          {
+            "capacity": 10,
+            "kind": "provisioning",
+            "kit": "outbound",
+            "metric": "exports",
+            "planned_units": 20,
+            "resource": "fuel"
+          }
+        ],
+        "reserved": [],
+        "seed": 53,
+        "width": 36
+      },
+      {
+        "base_quotas": {
+          "home": 3
+        },
+        "height": 24,
+        "id": "bakery",
+        "links": [
+          {
+            "capacity": 2,
+            "consumer": "bakery",
+            "max_steps": 24,
+            "resource": "flour",
+            "supplier": "receiving"
+          },
+          {
+            "capacity": 1,
+            "consumer": "outbound",
+            "max_steps": 24,
+            "resource": "bread",
+            "supplier": "bakery"
+          }
+        ],
+        "max_occupied_cells": 160,
+        "profiles": [
+          {
+            "capacity": 40,
+            "kind": "provisioning",
+            "kit": "receiving",
+            "metric": "imports",
+            "planned_units": 80,
+            "resource": "flour"
+          },
+          {
+            "capacity": 1,
+            "kind": "recipe_batches",
+            "kit": "bakery",
+            "recipe": "bake"
+          },
+          {
+            "capacity": 50,
+            "kind": "provisioning",
+            "kit": "outbound",
+            "metric": "exports",
+            "planned_units": 100,
+            "resource": "bread"
+          }
+        ],
+        "reserved": [],
+        "seed": 91,
+        "width": 36
+      },
+      {
+        "base_quotas": {
+          "home": 4
+        },
+        "height": 24,
+        "id": "market",
+        "links": [
+          {
+            "capacity": 1,
+            "consumer": "market",
+            "max_steps": 24,
+            "resource": "bread",
+            "supplier": "receiving"
+          }
+        ],
+        "max_occupied_cells": 160,
+        "profiles": [
+          {
+            "capacity": 50,
+            "kind": "provisioning",
+            "kit": "receiving",
+            "metric": "imports",
+            "planned_units": 100,
+            "resource": "bread"
+          },
+          {
+            "capacity": 50,
+            "kind": "final_service",
+            "kit": "market",
+            "resource": "bread"
+          }
+        ],
+        "reserved": [],
+        "seed": 67,
+        "width": 36
+      }
+    ]
+  },
+  "route_bindings": [
+    {
+      "binding": "DECLARED_SOURCE",
+      "capacity": {
+        "period": "illustrative interval",
+        "source_ref": "author:capacity:field_cross",
+        "unit": "g",
+        "value": 120
+      },
+      "feature_id": "field_cross road original",
+      "from_feature_id": "fields original",
+      "route_id": "field_cross",
+      "source_ref": "author:route:field_cross",
+      "source_state": "DECLARED_DESIGN",
+      "to_feature_id": "crossing original",
+      "travel_cost": {
+        "source_ref": "author:cost:field_cross",
+        "unit": "PROJECT_LENGTH_UNITS",
+        "value": 2
+      }
+    },
+    {
+      "binding": "DECLARED_SOURCE",
+      "capacity": {
+        "period": "illustrative interval",
+        "source_ref": "author:capacity:cross_mill",
+        "unit": "g",
+        "value": 150
+      },
+      "feature_id": "cross_mill road original",
+      "from_feature_id": "crossing original",
+      "route_id": "cross_mill",
+      "source_ref": "author:route:cross_mill",
+      "source_state": "DECLARED_DESIGN",
+      "to_feature_id": "mill original",
+      "travel_cost": {
+        "source_ref": "author:cost:cross_mill",
+        "unit": "PROJECT_LENGTH_UNITS",
+        "value": 2
+      }
+    },
+    {
+      "binding": "DECLARED_SOURCE",
+      "capacity": {
+        "period": "illustrative interval",
+        "source_ref": "author:capacity:cross_bake",
+        "unit": "g",
+        "value": 90
+      },
+      "feature_id": "cross_bake road original",
+      "from_feature_id": "crossing original",
+      "route_id": "cross_bake",
+      "source_ref": "author:route:cross_bake",
+      "source_state": "DECLARED_DESIGN",
+      "to_feature_id": "bakery original",
+      "travel_cost": {
+        "source_ref": "author:cost:cross_bake",
+        "unit": "PROJECT_LENGTH_UNITS",
+        "value": 2
+      }
+    },
+    {
+      "binding": "DECLARED_SOURCE",
+      "capacity": {
+        "period": "illustrative interval",
+        "source_ref": "author:capacity:bake_market",
+        "unit": "g",
+        "value": 100
+      },
+      "feature_id": "bake_market road original",
+      "from_feature_id": "bakery original",
+      "route_id": "bake_market",
+      "source_ref": "author:route:bake_market",
+      "source_state": "DECLARED_DESIGN",
+      "to_feature_id": "market original",
+      "travel_cost": {
+        "source_ref": "author:cost:bake_market",
+        "unit": "PROJECT_LENGTH_UNITS",
+        "value": 2
+      }
+    },
+    {
+      "binding": "DECLARED_SOURCE",
+      "capacity": {
+        "period": "illustrative interval",
+        "source_ref": "author:capacity:mill_market",
+        "unit": "g",
+        "value": 10
+      },
+      "feature_id": "mill_market road original",
+      "from_feature_id": "mill original",
+      "route_id": "mill_market",
+      "source_ref": "author:route:mill_market",
+      "source_state": "DECLARED_DESIGN",
+      "to_feature_id": "market original",
+      "travel_cost": {
+        "source_ref": "author:cost:mill_market",
+        "unit": "PROJECT_LENGTH_UNITS",
+        "value": 20
+      }
+    }
+  ],
+  "schema": "wf.atlas_bridge.v1",
+  "site_bindings": [
+    {
+      "cell_m": 2,
+      "feature_id": "fields original",
+      "origin_xz": [
+        2000,
+        4500
+      ],
+      "site_id": "fields",
+      "source_ref": "author:site:fields"
+    },
+    {
+      "cell_m": 2,
+      "feature_id": "mill original",
+      "origin_xz": [
+        7800,
+        2000
+      ],
+      "site_id": "mill",
+      "source_ref": "author:site:mill"
+    },
+    {
+      "cell_m": 2,
+      "feature_id": "crossing original",
+      "origin_xz": [
+        6500,
+        4500
+      ],
+      "site_id": "crossing",
+      "source_ref": "author:site:crossing"
+    },
+    {
+      "cell_m": 2,
+      "feature_id": "bakery original",
+      "origin_xz": [
+        11300,
+        6500
+      ],
+      "site_id": "bakery",
+      "source_ref": "author:site:bakery"
+    },
+    {
+      "cell_m": 2,
+      "feature_id": "market original",
+      "origin_xz": [
+        16200,
+        4000
+      ],
+      "site_id": "market",
+      "source_ref": "author:site:market"
+    }
+  ]
+}

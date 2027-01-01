@@ -1,0 +1,126 @@
+{
+  "period": "illustrative interval",
+  "quantity_unit": "g",
+  "resources": [
+    "grain",
+    "water",
+    "fuel",
+    "flour",
+    "bran",
+    "bread",
+    "waste"
+  ],
+  "routes": [
+    {
+      "a": "fields",
+      "b": "crossing",
+      "capacity": 120,
+      "enabled": true,
+      "id": "field_cross",
+      "length": 2
+    },
+    {
+      "a": "crossing",
+      "b": "mill",
+      "capacity": 150,
+      "enabled": true,
+      "id": "cross_mill",
+      "length": 2
+    },
+    {
+      "a": "crossing",
+      "b": "bakery",
+      "capacity": 90,
+      "enabled": true,
+      "id": "cross_bake",
+      "length": 2
+    },
+    {
+      "a": "bakery",
+      "b": "market",
+      "capacity": 100,
+      "enabled": true,
+      "id": "bake_market",
+      "length": 2
+    },
+    {
+      "a": "mill",
+      "b": "market",
+      "capacity": 10,
+      "enabled": true,
+      "id": "mill_market",
+      "length": 20
+    }
+  ],
+  "schema": "wf.region.v3",
+  "settlements": [
+    {
+      "demand": {},
+      "id": "fields",
+      "name": "Field village",
+      "recipes": [],
+      "stock": {
+        "grain": 100
+      }
+    },
+    {
+      "demand": {},
+      "id": "mill",
+      "name": "Milling hamlet",
+      "recipes": [
+        {
+          "id": "grind",
+          "inputs_g": {
+            "grain": 25
+          },
+          "max_batches": 4,
+          "outputs_g": {
+            "bran": 5,
+            "flour": 20
+          }
+        }
+      ],
+      "stock": {}
+    },
+    {
+      "demand": {},
+      "id": "crossing",
+      "name": "Supply hamlet",
+      "recipes": [],
+      "stock": {
+        "fuel": 20,
+        "water": 20
+      }
+    },
+    {
+      "demand": {},
+      "id": "bakery",
+      "name": "Bakehouse village",
+      "recipes": [
+        {
+          "id": "bake",
+          "inputs_g": {
+            "flour": 20,
+            "fuel": 5,
+            "water": 5
+          },
+          "max_batches": 4,
+          "outputs_g": {
+            "bread": 25,
+            "waste": 5
+          }
+        }
+      ],
+      "stock": {}
+    },
+    {
+      "demand": {
+        "bread": 100
+      },
+      "id": "market",
+      "name": "Market town",
+      "recipes": [],
+      "stock": {}
+    }
+  ]
+}
