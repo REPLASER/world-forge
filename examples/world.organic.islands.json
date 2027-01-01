@@ -1,0 +1,126 @@
+{
+  "corridors": {
+    "biome_costs": {
+      "coast": 2,
+      "dryland": 2,
+      "grassland": 1,
+      "mountain": 5,
+      "snow": null,
+      "woodland": 2
+    },
+    "drainage_mode": "REVIEW",
+    "id": "islands_corridors",
+    "max_grade_permille": 300,
+    "routes": [
+      {
+        "from_site_id": "spring_role_02",
+        "route_id": "spring_station",
+        "to_site_id": "station_role_01"
+      },
+      {
+        "from_site_id": "station_role_01",
+        "route_id": "station_camp",
+        "to_site_id": "camp_role_01"
+      },
+      {
+        "from_site_id": "spring_role_01",
+        "route_id": "held_spring",
+        "to_site_id": "station_role_01"
+      },
+      {
+        "from_site_id": "station_role_01",
+        "route_id": "missing_camp",
+        "to_site_id": "camp_role_02"
+      }
+    ],
+    "schema": "wf.corridor_params.v1"
+  },
+  "id": "organic_islands_studio",
+  "schema": "wf.world_studio.v1",
+  "siting": {
+    "display_min_catchment": 24,
+    "id": "candidate_islands",
+    "locks": [
+      {
+        "site_id": "spring_role_01",
+        "x": 5,
+        "z": 5
+      }
+    ],
+    "min_spacing_cells": 7,
+    "profile_id": "neutral_survival",
+    "requests": [
+      {
+        "allowed_biomes": [
+          "coast",
+          "grassland",
+          "woodland"
+        ],
+        "count": 2,
+        "max_slope_permille": 300,
+        "min_height_above_sea_m": 5,
+        "pad_radius_cells": 1,
+        "role_id": "spring_role",
+        "water": {
+          "kind": "EITHER",
+          "max_distance_cells": 4
+        }
+      },
+      {
+        "allowed_biomes": [
+          "grassland",
+          "woodland",
+          "coast"
+        ],
+        "count": 1,
+        "max_slope_permille": 300,
+        "min_height_above_sea_m": 15,
+        "pad_radius_cells": 1,
+        "role_id": "station_role",
+        "water": {
+          "kind": "SEA",
+          "max_distance_cells": 4
+        }
+      },
+      {
+        "allowed_biomes": [
+          "grassland",
+          "woodland",
+          "coast"
+        ],
+        "count": 2,
+        "max_slope_permille": 300,
+        "min_height_above_sea_m": 10,
+        "pad_radius_cells": 1,
+        "role_id": "camp_role",
+        "water": {
+          "kind": "NONE",
+          "max_distance_cells": null
+        }
+      }
+    ],
+    "schema": "wf.siting_params.v1",
+    "seed": 7704
+  },
+  "terrain": {
+    "cell_m": 250,
+    "coast_detail_permille": 520,
+    "coast_warp_permille": 340,
+    "height": 64,
+    "height_locks": [],
+    "id": "organic_islands",
+    "island_centers": 5,
+    "island_size_spread_permille": 900,
+    "land_bias_permille": 100,
+    "landform": "ARCHIPELAGO",
+    "relief_m": 1000,
+    "ridge_strength_permille": 740,
+    "river_min_catchment": 12,
+    "schema": "wf.terrain_params.v2",
+    "sea_level_m": 0,
+    "seed": 2801,
+    "warmth_permille": 800,
+    "wetness_permille": 600,
+    "width": 96
+  }
+}
