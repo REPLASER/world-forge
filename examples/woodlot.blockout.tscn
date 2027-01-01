@@ -1,0 +1,1942 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ds1ry"]
+albedo_color = Color(0.6784314, 0.7176471, 0.5568628, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_54och"]
+material = SubResource("StandardMaterial3D_ds1ry")
+size = Vector3(56, 0.12, 36)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x40tt"]
+albedo_color = Color(0.6039216, 0.50980395, 0.3882353, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_1qph7"]
+material = SubResource("StandardMaterial3D_x40tt")
+size = Vector3(2, 0.08, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i7fas"]
+albedo_color = Color(0.3647059, 0.5803922, 0.49019608, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_a5kpq"]
+material = SubResource("StandardMaterial3D_i7fas")
+size = Vector3(2, 0.08, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fto47"]
+albedo_color = Color(0.4396, 0.57878435, 0.63006276, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_idea1"]
+material = SubResource("StandardMaterial3D_fto47")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t8spb"]
+albedo_color = Color(0.9529412, 0.8352941, 0.54509807, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_pg13a"]
+material = SubResource("StandardMaterial3D_t8spb")
+size = Vector3(0.76, 0.06, 0.18)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3r3s0"]
+albedo_color = Color(0.58431375, 0.47843137, 0.60784316, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_tl66s"]
+material = SubResource("StandardMaterial3D_3r3s0")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8efyd"]
+albedo_color = Color(0.73628235, 0.43593726, 0.32971767, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_txinb"]
+material = SubResource("StandardMaterial3D_8efyd")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_r3pki"]
+albedo_color = Color(0.46305883, 0.5320941, 0.36717647, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_xa322"]
+material = SubResource("StandardMaterial3D_r3pki")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_72vy6"]
+albedo_color = Color(0.77755296, 0.54743534, 0.27896473, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_yabcu"]
+material = SubResource("StandardMaterial3D_72vy6")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1i3rh"]
+albedo_color = Color(0.4509804, 0.52156866, 0.3529412, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_ekv76"]
+material = SubResource("StandardMaterial3D_1i3rh")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_152fa"]
+albedo_color = Color(0.41320002, 0.5589412, 0.6126353, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_n34im"]
+material = SubResource("StandardMaterial3D_152fa")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g1k1j"]
+albedo_color = Color(0.47513726, 0.54261965, 0.38141176, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_qkflo"]
+material = SubResource("StandardMaterial3D_g1k1j")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jo6es"]
+albedo_color = Color(0.7487059, 0.4625098, 0.36129415, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_4v14a"]
+material = SubResource("StandardMaterial3D_jo6es")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_duu0f"]
+albedo_color = Color(0.7825569, 0.5576157, 0.2951843, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_h807n"]
+material = SubResource("StandardMaterial3D_duu0f")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nhbsj"]
+albedo_color = Color(0.7176471, 0.39607844, 0.28235295, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_b0jaf"]
+material = SubResource("StandardMaterial3D_nhbsj")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6umkh"]
+albedo_color = Color(0.7424941, 0.44922352, 0.3455059, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_den8a"]
+material = SubResource("StandardMaterial3D_6umkh")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cjrtg"]
+albedo_color = Color(0.7875608, 0.5677961, 0.31140393, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_734y6"]
+material = SubResource("StandardMaterial3D_cjrtg")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lm40u"]
+albedo_color = Color(0.4, 0.54901963, 0.6039216, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_np57c"]
+material = SubResource("StandardMaterial3D_lm40u")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wd03j"]
+albedo_color = Color(0.7925647, 0.57797647, 0.32762355, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_efvrr"]
+material = SubResource("StandardMaterial3D_wd03j")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wkmrs"]
+albedo_color = Color(0.72385883, 0.4093647, 0.29814118, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_pirpx"]
+material = SubResource("StandardMaterial3D_wkmrs")
+size = Vector3(2, 2.3, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pw0iv"]
+albedo_color = Color(0.59345883, 0.4899059, 0.61647063, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_lwk3a"]
+material = SubResource("StandardMaterial3D_pw0iv")
+size = Vector3(2, 2.3, 2)
+
+[node name="WorldForgeBlockout" type="Node3D" unique_id=1066611999]
+metadata/format = "wf.blockout.v1"
+metadata/source_plan_schema = "wf.plan.v2"
+metadata/source_seed = 42
+metadata/grid_width = 28
+metadata/grid_height = 18
+metadata/cell_size_m = 2.0
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=705446413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, -0.14, 18)
+mesh = SubResource("BoxMesh_54och")
+
+[node name="Roads" type="Node3D" parent="." unique_id=1736495393]
+
+[node name="Road_19_3" type="MeshInstance3D" parent="Roads" unique_id=892121542]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, -0.04, 7)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(19, 3)
+
+[node name="Road_19_4" type="MeshInstance3D" parent="Roads" unique_id=2072055413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, -0.04, 9)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(19, 4)
+
+[node name="Road_19_5" type="MeshInstance3D" parent="Roads" unique_id=638630136]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, -0.04, 11)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(19, 5)
+
+[node name="Road_19_6" type="MeshInstance3D" parent="Roads" unique_id=1126487937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, -0.04, 13)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(19, 6)
+
+[node name="Road_19_7" type="MeshInstance3D" parent="Roads" unique_id=37025926]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, -0.04, 15)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(19, 7)
+
+[node name="Road_19_8" type="MeshInstance3D" parent="Roads" unique_id=419880013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, -0.04, 17)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(19, 8)
+
+[node name="Road_0_9" type="MeshInstance3D" parent="Roads" unique_id=1826519267]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(0, 9)
+
+[node name="Road_1_9" type="MeshInstance3D" parent="Roads" unique_id=735438959]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(1, 9)
+
+[node name="Road_2_9" type="MeshInstance3D" parent="Roads" unique_id=1111939085]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(2, 9)
+
+[node name="Road_3_9" type="MeshInstance3D" parent="Roads" unique_id=657650383]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(3, 9)
+
+[node name="Road_4_9" type="MeshInstance3D" parent="Roads" unique_id=1864269632]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(4, 9)
+
+[node name="Road_10_9" type="MeshInstance3D" parent="Roads" unique_id=261359705]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(10, 9)
+
+[node name="Road_11_9" type="MeshInstance3D" parent="Roads" unique_id=1104912171]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(11, 9)
+
+[node name="Road_12_9" type="MeshInstance3D" parent="Roads" unique_id=723487887]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(12, 9)
+
+[node name="Road_13_9" type="MeshInstance3D" parent="Roads" unique_id=30799966]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(13, 9)
+
+[node name="Road_14_9" type="MeshInstance3D" parent="Roads" unique_id=1127609744]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(14, 9)
+
+[node name="Road_15_9" type="MeshInstance3D" parent="Roads" unique_id=767543252]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(15, 9)
+
+[node name="Road_19_9" type="MeshInstance3D" parent="Roads" unique_id=102304048]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, -0.04, 19)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(19, 9)
+
+[node name="Road_4_10" type="MeshInstance3D" parent="Roads" unique_id=1305948181]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(4, 10)
+
+[node name="Road_5_10" type="MeshInstance3D" parent="Roads" unique_id=146316973]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(5, 10)
+
+[node name="Road_6_10" type="MeshInstance3D" parent="Roads" unique_id=982597820]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(6, 10)
+
+[node name="Road_7_10" type="MeshInstance3D" parent="Roads" unique_id=738695145]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(7, 10)
+
+[node name="Road_8_10" type="MeshInstance3D" parent="Roads" unique_id=767715167]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(8, 10)
+
+[node name="Road_9_10" type="MeshInstance3D" parent="Roads" unique_id=1945089749]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(9, 10)
+
+[node name="Road_10_10" type="MeshInstance3D" parent="Roads" unique_id=1368345861]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(10, 10)
+
+[node name="Road_13_10" type="MeshInstance3D" parent="Roads" unique_id=1174984683]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(13, 10)
+
+[node name="Road_15_10" type="MeshInstance3D" parent="Roads" unique_id=28128744]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(15, 10)
+
+[node name="Road_16_10" type="MeshInstance3D" parent="Roads" unique_id=212526975]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(16, 10)
+
+[node name="Road_17_10" type="MeshInstance3D" parent="Roads" unique_id=2132853284]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(17, 10)
+
+[node name="Road_18_10" type="MeshInstance3D" parent="Roads" unique_id=77021981]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(18, 10)
+
+[node name="Road_19_10" type="MeshInstance3D" parent="Roads" unique_id=316081706]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(19, 10)
+
+[node name="Road_20_10" type="MeshInstance3D" parent="Roads" unique_id=182439069]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, -0.04, 21)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(20, 10)
+
+[node name="Road_4_11" type="MeshInstance3D" parent="Roads" unique_id=386694064]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 23)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(4, 11)
+
+[node name="Road_13_11" type="MeshInstance3D" parent="Roads" unique_id=1419748673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, -0.04, 23)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(13, 11)
+
+[node name="Road_20_11" type="MeshInstance3D" parent="Roads" unique_id=1502869757]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, -0.04, 23)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(20, 11)
+
+[node name="Road_21_11" type="MeshInstance3D" parent="Roads" unique_id=2141141158]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, -0.04, 23)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(21, 11)
+
+[node name="Road_22_11" type="MeshInstance3D" parent="Roads" unique_id=582911727]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, -0.04, 23)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(22, 11)
+
+[node name="Road_23_11" type="MeshInstance3D" parent="Roads" unique_id=1573237692]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, -0.04, 23)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(23, 11)
+
+[node name="Road_24_11" type="MeshInstance3D" parent="Roads" unique_id=614442146]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, -0.04, 23)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(24, 11)
+
+[node name="Road_25_11" type="MeshInstance3D" parent="Roads" unique_id=1642399015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, -0.04, 23)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(25, 11)
+
+[node name="Road_26_11" type="MeshInstance3D" parent="Roads" unique_id=1236475847]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, -0.04, 23)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(26, 11)
+
+[node name="Road_27_11" type="MeshInstance3D" parent="Roads" unique_id=1625224684]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, -0.04, 23)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(27, 11)
+
+[node name="Road_4_12" type="MeshInstance3D" parent="Roads" unique_id=304822382]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 25)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(4, 12)
+
+[node name="Road_13_12" type="MeshInstance3D" parent="Roads" unique_id=1050471581]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, -0.04, 25)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(13, 12)
+
+[node name="Road_4_13" type="MeshInstance3D" parent="Roads" unique_id=2045687803]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 27)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(4, 13)
+
+[node name="Road_13_13" type="MeshInstance3D" parent="Roads" unique_id=254915808]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, -0.04, 27)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(13, 13)
+
+[node name="Road_4_14" type="MeshInstance3D" parent="Roads" unique_id=2010846520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 29)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(4, 14)
+
+[node name="Road_13_14" type="MeshInstance3D" parent="Roads" unique_id=1716120376]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, -0.04, 29)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(13, 14)
+
+[node name="Road_4_15" type="MeshInstance3D" parent="Roads" unique_id=1501773824]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 31)
+mesh = SubResource("BoxMesh_1qph7")
+metadata/grid_cell = Vector2i(4, 15)
+
+[node name="Reserve" type="Node3D" parent="." unique_id=1609678135]
+
+[node name="Reserve_0_0" type="MeshInstance3D" parent="Reserve" unique_id=1460202327]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.04, 1)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(0, 0)
+
+[node name="Reserve_0_1" type="MeshInstance3D" parent="Reserve" unique_id=56604483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.04, 3)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(0, 1)
+
+[node name="Reserve_1_1" type="MeshInstance3D" parent="Reserve" unique_id=1297418065]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -0.04, 3)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(1, 1)
+
+[node name="Reserve_2_1" type="MeshInstance3D" parent="Reserve" unique_id=1568767758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, -0.04, 3)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(2, 1)
+
+[node name="Reserve_5_1" type="MeshInstance3D" parent="Reserve" unique_id=1421608037]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.04, 3)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(5, 1)
+
+[node name="Reserve_6_1" type="MeshInstance3D" parent="Reserve" unique_id=1726633126]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.04, 3)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(6, 1)
+
+[node name="Reserve_7_1" type="MeshInstance3D" parent="Reserve" unique_id=1425164941]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.04, 3)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(7, 1)
+
+[node name="Reserve_8_1" type="MeshInstance3D" parent="Reserve" unique_id=818078405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.04, 3)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(8, 1)
+
+[node name="Reserve_9_1" type="MeshInstance3D" parent="Reserve" unique_id=743954249]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.04, 3)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(9, 1)
+
+[node name="Reserve_0_2" type="MeshInstance3D" parent="Reserve" unique_id=2064615162]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.04, 5)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(0, 2)
+
+[node name="Reserve_1_2" type="MeshInstance3D" parent="Reserve" unique_id=2002369898]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -0.04, 5)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(1, 2)
+
+[node name="Reserve_2_2" type="MeshInstance3D" parent="Reserve" unique_id=1691184496]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, -0.04, 5)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(2, 2)
+
+[node name="Reserve_3_2" type="MeshInstance3D" parent="Reserve" unique_id=1991329097]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, -0.04, 5)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(3, 2)
+
+[node name="Reserve_4_2" type="MeshInstance3D" parent="Reserve" unique_id=1602159672]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 5)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(4, 2)
+
+[node name="Reserve_5_2" type="MeshInstance3D" parent="Reserve" unique_id=2111784730]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.04, 5)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(5, 2)
+
+[node name="Reserve_6_2" type="MeshInstance3D" parent="Reserve" unique_id=228537665]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.04, 5)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(6, 2)
+
+[node name="Reserve_7_2" type="MeshInstance3D" parent="Reserve" unique_id=1927119109]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.04, 5)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(7, 2)
+
+[node name="Reserve_8_2" type="MeshInstance3D" parent="Reserve" unique_id=108015418]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.04, 5)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(8, 2)
+
+[node name="Reserve_9_2" type="MeshInstance3D" parent="Reserve" unique_id=1315629104]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.04, 5)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(9, 2)
+
+[node name="Reserve_10_2" type="MeshInstance3D" parent="Reserve" unique_id=1983770108]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -0.04, 5)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(10, 2)
+
+[node name="Reserve_0_3" type="MeshInstance3D" parent="Reserve" unique_id=142079379]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(0, 3)
+
+[node name="Reserve_1_3" type="MeshInstance3D" parent="Reserve" unique_id=1203912133]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(1, 3)
+
+[node name="Reserve_2_3" type="MeshInstance3D" parent="Reserve" unique_id=1825802779]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(2, 3)
+
+[node name="Reserve_3_3" type="MeshInstance3D" parent="Reserve" unique_id=408216199]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(3, 3)
+
+[node name="Reserve_4_3" type="MeshInstance3D" parent="Reserve" unique_id=1314289671]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(4, 3)
+
+[node name="Reserve_5_3" type="MeshInstance3D" parent="Reserve" unique_id=839359777]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(5, 3)
+
+[node name="Reserve_6_3" type="MeshInstance3D" parent="Reserve" unique_id=1440555768]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(6, 3)
+
+[node name="Reserve_7_3" type="MeshInstance3D" parent="Reserve" unique_id=1635783723]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(7, 3)
+
+[node name="Reserve_8_3" type="MeshInstance3D" parent="Reserve" unique_id=969165843]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(8, 3)
+
+[node name="Reserve_9_3" type="MeshInstance3D" parent="Reserve" unique_id=1051674283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(9, 3)
+
+[node name="Reserve_10_3" type="MeshInstance3D" parent="Reserve" unique_id=1750334682]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(10, 3)
+
+[node name="Reserve_11_3" type="MeshInstance3D" parent="Reserve" unique_id=807613457]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, -0.04, 7)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(11, 3)
+
+[node name="Reserve_0_4" type="MeshInstance3D" parent="Reserve" unique_id=764405169]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(0, 4)
+
+[node name="Reserve_1_4" type="MeshInstance3D" parent="Reserve" unique_id=1196272515]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(1, 4)
+
+[node name="Reserve_2_4" type="MeshInstance3D" parent="Reserve" unique_id=1084765804]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(2, 4)
+
+[node name="Reserve_3_4" type="MeshInstance3D" parent="Reserve" unique_id=1211989473]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(3, 4)
+
+[node name="Reserve_4_4" type="MeshInstance3D" parent="Reserve" unique_id=2117865747]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(4, 4)
+
+[node name="Reserve_5_4" type="MeshInstance3D" parent="Reserve" unique_id=1323986453]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(5, 4)
+
+[node name="Reserve_6_4" type="MeshInstance3D" parent="Reserve" unique_id=1433664035]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(6, 4)
+
+[node name="Reserve_7_4" type="MeshInstance3D" parent="Reserve" unique_id=345615375]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(7, 4)
+
+[node name="Reserve_8_4" type="MeshInstance3D" parent="Reserve" unique_id=571666669]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(8, 4)
+
+[node name="Reserve_9_4" type="MeshInstance3D" parent="Reserve" unique_id=2029365739]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(9, 4)
+
+[node name="Reserve_10_4" type="MeshInstance3D" parent="Reserve" unique_id=238771413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(10, 4)
+
+[node name="Reserve_11_4" type="MeshInstance3D" parent="Reserve" unique_id=2005171372]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, -0.04, 9)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(11, 4)
+
+[node name="Reserve_0_5" type="MeshInstance3D" parent="Reserve" unique_id=1745757878]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(0, 5)
+
+[node name="Reserve_1_5" type="MeshInstance3D" parent="Reserve" unique_id=2089852534]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(1, 5)
+
+[node name="Reserve_2_5" type="MeshInstance3D" parent="Reserve" unique_id=150433443]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(2, 5)
+
+[node name="Reserve_3_5" type="MeshInstance3D" parent="Reserve" unique_id=1828628825]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(3, 5)
+
+[node name="Reserve_4_5" type="MeshInstance3D" parent="Reserve" unique_id=493953404]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(4, 5)
+
+[node name="Reserve_5_5" type="MeshInstance3D" parent="Reserve" unique_id=2003445190]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(5, 5)
+
+[node name="Reserve_6_5" type="MeshInstance3D" parent="Reserve" unique_id=1101514487]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(6, 5)
+
+[node name="Reserve_7_5" type="MeshInstance3D" parent="Reserve" unique_id=976760953]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(7, 5)
+
+[node name="Reserve_8_5" type="MeshInstance3D" parent="Reserve" unique_id=998727715]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(8, 5)
+
+[node name="Reserve_9_5" type="MeshInstance3D" parent="Reserve" unique_id=619518678]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(9, 5)
+
+[node name="Reserve_10_5" type="MeshInstance3D" parent="Reserve" unique_id=1610931236]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(10, 5)
+
+[node name="Reserve_11_5" type="MeshInstance3D" parent="Reserve" unique_id=1707926084]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, -0.04, 11)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(11, 5)
+
+[node name="Reserve_0_6" type="MeshInstance3D" parent="Reserve" unique_id=2069404476]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.04, 13)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(0, 6)
+
+[node name="Reserve_3_6" type="MeshInstance3D" parent="Reserve" unique_id=373778843]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, -0.04, 13)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(3, 6)
+
+[node name="Reserve_4_6" type="MeshInstance3D" parent="Reserve" unique_id=1875329640]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 13)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(4, 6)
+
+[node name="Reserve_5_6" type="MeshInstance3D" parent="Reserve" unique_id=216195949]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.04, 13)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(5, 6)
+
+[node name="Reserve_6_6" type="MeshInstance3D" parent="Reserve" unique_id=487192764]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.04, 13)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(6, 6)
+
+[node name="Reserve_7_6" type="MeshInstance3D" parent="Reserve" unique_id=1504446896]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.04, 13)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(7, 6)
+
+[node name="Reserve_8_6" type="MeshInstance3D" parent="Reserve" unique_id=1794525001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.04, 13)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(8, 6)
+
+[node name="Reserve_9_6" type="MeshInstance3D" parent="Reserve" unique_id=192748806]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.04, 13)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(9, 6)
+
+[node name="Reserve_10_6" type="MeshInstance3D" parent="Reserve" unique_id=1675150438]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -0.04, 13)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(10, 6)
+
+[node name="Reserve_11_6" type="MeshInstance3D" parent="Reserve" unique_id=2143257678]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, -0.04, 13)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(11, 6)
+
+[node name="Reserve_3_7" type="MeshInstance3D" parent="Reserve" unique_id=1840799518]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, -0.04, 15)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(3, 7)
+
+[node name="Reserve_4_7" type="MeshInstance3D" parent="Reserve" unique_id=1101437812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 15)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(4, 7)
+
+[node name="Reserve_5_7" type="MeshInstance3D" parent="Reserve" unique_id=1755717815]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.04, 15)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(5, 7)
+
+[node name="Reserve_6_7" type="MeshInstance3D" parent="Reserve" unique_id=585528283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.04, 15)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(6, 7)
+
+[node name="Reserve_7_7" type="MeshInstance3D" parent="Reserve" unique_id=384323834]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.04, 15)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(7, 7)
+
+[node name="Reserve_8_7" type="MeshInstance3D" parent="Reserve" unique_id=1096829356]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.04, 15)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(8, 7)
+
+[node name="Reserve_9_7" type="MeshInstance3D" parent="Reserve" unique_id=267958363]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.04, 15)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(9, 7)
+
+[node name="Reserve_10_7" type="MeshInstance3D" parent="Reserve" unique_id=1604866145]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -0.04, 15)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(10, 7)
+
+[node name="Reserve_11_7" type="MeshInstance3D" parent="Reserve" unique_id=619213529]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, -0.04, 15)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(11, 7)
+
+[node name="Reserve_4_8" type="MeshInstance3D" parent="Reserve" unique_id=1261157223]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -0.04, 17)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(4, 8)
+
+[node name="Reserve_5_8" type="MeshInstance3D" parent="Reserve" unique_id=160822927]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.04, 17)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(5, 8)
+
+[node name="Reserve_6_8" type="MeshInstance3D" parent="Reserve" unique_id=1938267760]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.04, 17)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(6, 8)
+
+[node name="Reserve_7_8" type="MeshInstance3D" parent="Reserve" unique_id=1290311608]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.04, 17)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(7, 8)
+
+[node name="Reserve_8_8" type="MeshInstance3D" parent="Reserve" unique_id=1100963692]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.04, 17)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(8, 8)
+
+[node name="Reserve_9_8" type="MeshInstance3D" parent="Reserve" unique_id=877859097]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.04, 17)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(9, 8)
+
+[node name="Reserve_10_8" type="MeshInstance3D" parent="Reserve" unique_id=1629390352]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -0.04, 17)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(10, 8)
+
+[node name="Reserve_5_9" type="MeshInstance3D" parent="Reserve" unique_id=1527511956]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.04, 19)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(5, 9)
+
+[node name="Reserve_6_9" type="MeshInstance3D" parent="Reserve" unique_id=1630326982]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -0.04, 19)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(6, 9)
+
+[node name="Reserve_7_9" type="MeshInstance3D" parent="Reserve" unique_id=1687882598]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.04, 19)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(7, 9)
+
+[node name="Reserve_8_9" type="MeshInstance3D" parent="Reserve" unique_id=366755517]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.04, 19)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(8, 9)
+
+[node name="Reserve_9_9" type="MeshInstance3D" parent="Reserve" unique_id=661359809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, -0.04, 19)
+mesh = SubResource("BoxMesh_a5kpq")
+metadata/grid_cell = Vector2i(9, 9)
+
+[node name="Buildings" type="Node3D" parent="." unique_id=2094676863]
+
+[node name="B001" type="Node3D" parent="Buildings" unique_id=1924263195]
+transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 37, 0, 13)
+metadata/kit_id = "loom"
+metadata/kit_name = "Weaver"
+metadata/turns = 3
+metadata/variant = 3
+metadata/door_cell = Vector2i(18, 6)
+metadata/street_cell = Vector2i(19, 6)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B001" unique_id=159769216]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_idea1")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B001" unique_id=1693022237]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_idea1")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B001" unique_id=1389103833]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_idea1")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B001" unique_id=532251710]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, 0)
+mesh = SubResource("BoxMesh_idea1")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B001" unique_id=1672999380]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_idea1")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B001" unique_id=1234514893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(19, 6)
+metadata/facing_grid = Vector2i(1, 0)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B001/Door" unique_id=264011986]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B002" type="Node3D" parent="Buildings" unique_id=1506535457]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 0, 21)
+metadata/kit_id = "guest"
+metadata/kit_name = "Guesthouse"
+metadata/turns = 0
+metadata/variant = 0
+metadata/door_cell = Vector2i(26, 10)
+metadata/street_cell = Vector2i(26, 11)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B002" unique_id=1260188345]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -4)
+mesh = SubResource("BoxMesh_tl66s")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B002" unique_id=257168716]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -4)
+mesh = SubResource("BoxMesh_tl66s")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B002" unique_id=91394447]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -4)
+mesh = SubResource("BoxMesh_tl66s")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B002" unique_id=1900420817]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_tl66s")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B002" unique_id=1107700393]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_tl66s")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Module_05" type="MeshInstance3D" parent="Buildings/B002" unique_id=1369894525]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_tl66s")
+metadata/local_cell = Vector2i(2, 1)
+
+[node name="Module_06" type="MeshInstance3D" parent="Buildings/B002" unique_id=39225988]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, 0)
+mesh = SubResource("BoxMesh_tl66s")
+metadata/local_cell = Vector2i(0, 2)
+
+[node name="Module_07" type="MeshInstance3D" parent="Buildings/B002" unique_id=1181359429]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_tl66s")
+metadata/local_cell = Vector2i(1, 2)
+
+[node name="Door" type="Marker3D" parent="Buildings/B002" unique_id=1060407573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(26, 11)
+metadata/facing_grid = Vector2i(0, 1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B002/Door" unique_id=1299160537]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B003" type="Node3D" parent="Buildings" unique_id=1348149339]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 53, 0, 25)
+metadata/kit_id = "hearth"
+metadata/kit_name = "Cottage"
+metadata/turns = 2
+metadata/variant = 3
+metadata/door_cell = Vector2i(26, 12)
+metadata/street_cell = Vector2i(26, 11)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B003" unique_id=1431269499]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B003" unique_id=631704134]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B003" unique_id=1173157761]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B003" unique_id=570657596]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B003" unique_id=2018091573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(26, 11)
+metadata/facing_grid = Vector2i(0, -1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B003/Door" unique_id=807341251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B004" type="Node3D" parent="Buildings" unique_id=1161905818]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 17)
+metadata/kit_id = "store"
+metadata/kit_name = "Storehouse"
+metadata/turns = 0
+metadata/variant = 1
+metadata/door_cell = Vector2i(2, 8)
+metadata/street_cell = Vector2i(2, 9)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B004" unique_id=965193377]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.07, -2)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B004" unique_id=1117910657]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B004" unique_id=889713078]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B004" unique_id=1151486636]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.07, 0)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B004" unique_id=748409125]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, 0)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Module_05" type="MeshInstance3D" parent="Buildings/B004" unique_id=155508675]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(2, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B004" unique_id=479510328]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(2, 9)
+metadata/facing_grid = Vector2i(0, 1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B004/Door" unique_id=2034044950]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B005" type="Node3D" parent="Buildings" unique_id=480193617]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 35, 0, 23)
+metadata/kit_id = "kiln"
+metadata/kit_name = "Pottery"
+metadata/turns = 2
+metadata/variant = 1
+metadata/door_cell = Vector2i(17, 11)
+metadata/street_cell = Vector2i(17, 10)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B005" unique_id=455929348]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_yabcu")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B005" unique_id=1077597178]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_yabcu")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B005" unique_id=19663157]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_yabcu")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B005" unique_id=1372640054]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_yabcu")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B005" unique_id=1561423112]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_yabcu")
+metadata/local_cell = Vector2i(2, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B005" unique_id=413637034]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(17, 10)
+metadata/facing_grid = Vector2i(0, -1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B005/Door" unique_id=771489584]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B006" type="Node3D" parent="Buildings" unique_id=1558964195]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 13, 0, 23)
+metadata/kit_id = "store"
+metadata/kit_name = "Storehouse"
+metadata/turns = 2
+metadata/variant = 0
+metadata/door_cell = Vector2i(6, 11)
+metadata/street_cell = Vector2i(6, 10)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B006" unique_id=1605198520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.07, -2)
+mesh = SubResource("BoxMesh_ekv76")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B006" unique_id=212889944]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_ekv76")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B006" unique_id=137050830]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_ekv76")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B006" unique_id=275404329]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.07, 0)
+mesh = SubResource("BoxMesh_ekv76")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B006" unique_id=2028843335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, 0)
+mesh = SubResource("BoxMesh_ekv76")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Module_05" type="MeshInstance3D" parent="Buildings/B006" unique_id=1617149325]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_ekv76")
+metadata/local_cell = Vector2i(2, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B006" unique_id=1071224841]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(6, 10)
+metadata/facing_grid = Vector2i(0, -1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B006/Door" unique_id=2025987567]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B007" type="Node3D" parent="Buildings" unique_id=1840137046]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 29, 0, 25)
+metadata/kit_id = "loom"
+metadata/kit_name = "Weaver"
+metadata/turns = 1
+metadata/variant = 1
+metadata/door_cell = Vector2i(14, 12)
+metadata/street_cell = Vector2i(13, 12)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B007" unique_id=483982352]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_n34im")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B007" unique_id=1916734285]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_n34im")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B007" unique_id=190046201]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_n34im")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B007" unique_id=233034925]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, 0)
+mesh = SubResource("BoxMesh_n34im")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B007" unique_id=533197103]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_n34im")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B007" unique_id=1631380049]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(13, 12)
+metadata/facing_grid = Vector2i(-1, 0)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B007/Door" unique_id=365766980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B008" type="Node3D" parent="Buildings" unique_id=1622904920]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 43, 0, 21)
+metadata/kit_id = "store"
+metadata/kit_name = "Storehouse"
+metadata/turns = 1
+metadata/variant = 1
+metadata/door_cell = Vector2i(21, 10)
+metadata/street_cell = Vector2i(20, 10)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B008" unique_id=430723486]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.07, -2)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B008" unique_id=609363350]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B008" unique_id=1870274022]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B008" unique_id=761614122]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.07, 0)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B008" unique_id=1777515838]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, 0)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Module_05" type="MeshInstance3D" parent="Buildings/B008" unique_id=1729235291]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_xa322")
+metadata/local_cell = Vector2i(2, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B008" unique_id=1398312730]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(20, 10)
+metadata/facing_grid = Vector2i(-1, 0)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B008/Door" unique_id=1072364225]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B009" type="Node3D" parent="Buildings" unique_id=2038780644]
+transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 25, 0, 25)
+metadata/kit_id = "store"
+metadata/kit_name = "Storehouse"
+metadata/turns = 3
+metadata/variant = 2
+metadata/door_cell = Vector2i(12, 12)
+metadata/street_cell = Vector2i(13, 12)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B009" unique_id=309372196]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.07, -2)
+mesh = SubResource("BoxMesh_qkflo")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B009" unique_id=2767699]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_qkflo")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B009" unique_id=376698392]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_qkflo")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B009" unique_id=1716739953]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.07, 0)
+mesh = SubResource("BoxMesh_qkflo")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B009" unique_id=1397830814]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, 0)
+mesh = SubResource("BoxMesh_qkflo")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Module_05" type="MeshInstance3D" parent="Buildings/B009" unique_id=104647644]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_qkflo")
+metadata/local_cell = Vector2i(2, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B009" unique_id=894441532]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(13, 12)
+metadata/facing_grid = Vector2i(1, 0)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B009/Door" unique_id=2141005943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B010" type="Node3D" parent="Buildings" unique_id=1497108357]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 0, 21)
+metadata/kit_id = "hearth"
+metadata/kit_name = "Cottage"
+metadata/turns = 0
+metadata/variant = 5
+metadata/door_cell = Vector2i(23, 10)
+metadata/street_cell = Vector2i(23, 11)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B010" unique_id=1468581658]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_4v14a")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B010" unique_id=1499698234]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_4v14a")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B010" unique_id=180405549]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_4v14a")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B010" unique_id=2046304769]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_4v14a")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B010" unique_id=221804001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(23, 11)
+metadata/facing_grid = Vector2i(0, 1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B010/Door" unique_id=1813492143]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B011" type="Node3D" parent="Buildings" unique_id=1750024868]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 19)
+metadata/kit_id = "kiln"
+metadata/kit_name = "Pottery"
+metadata/turns = 0
+metadata/variant = 2
+metadata/door_cell = Vector2i(17, 9)
+metadata/street_cell = Vector2i(17, 10)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B011" unique_id=1085608672]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_h807n")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B011" unique_id=334779218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_h807n")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B011" unique_id=1116796752]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_h807n")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B011" unique_id=1379440134]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_h807n")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B011" unique_id=1126889963]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_h807n")
+metadata/local_cell = Vector2i(2, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B011" unique_id=373410413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(17, 10)
+metadata/facing_grid = Vector2i(0, 1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B011/Door" unique_id=993043599]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B012" type="Node3D" parent="Buildings" unique_id=839768907]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 7, 0, 21)
+metadata/kit_id = "hearth"
+metadata/kit_name = "Cottage"
+metadata/turns = 2
+metadata/variant = 0
+metadata/door_cell = Vector2i(3, 10)
+metadata/street_cell = Vector2i(3, 9)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B012" unique_id=1417932445]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_b0jaf")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B012" unique_id=2092018180]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_b0jaf")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B012" unique_id=971733711]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_b0jaf")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B012" unique_id=1489239411]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_b0jaf")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B012" unique_id=713632853]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(3, 9)
+metadata/facing_grid = Vector2i(0, -1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B012/Door" unique_id=181533800]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B013" type="Node3D" parent="Buildings" unique_id=895200487]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 21, 0, 23)
+metadata/kit_id = "hearth"
+metadata/kit_name = "Cottage"
+metadata/turns = 2
+metadata/variant = 4
+metadata/door_cell = Vector2i(10, 11)
+metadata/street_cell = Vector2i(10, 10)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B013" unique_id=532878642]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B013" unique_id=2055512649]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B013" unique_id=1760833921]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B013" unique_id=517490047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B013" unique_id=1794382357]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(10, 10)
+metadata/facing_grid = Vector2i(0, -1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B013/Door" unique_id=1042337013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B014" type="Node3D" parent="Buildings" unique_id=609734275]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 41, 0, 25)
+metadata/kit_id = "hearth"
+metadata/kit_name = "Cottage"
+metadata/turns = 2
+metadata/variant = 4
+metadata/door_cell = Vector2i(20, 12)
+metadata/street_cell = Vector2i(20, 11)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B014" unique_id=828240903]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B014" unique_id=1104583071]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B014" unique_id=1011194410]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B014" unique_id=536968729]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B014" unique_id=458201459]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(20, 11)
+metadata/facing_grid = Vector2i(0, -1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B014/Door" unique_id=1713113575]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B015" type="Node3D" parent="Buildings" unique_id=288588905]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0, 17)
+metadata/kit_id = "loom"
+metadata/kit_name = "Weaver"
+metadata/turns = 0
+metadata/variant = 1
+metadata/door_cell = Vector2i(15, 8)
+metadata/street_cell = Vector2i(15, 9)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B015" unique_id=947789968]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_n34im")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B015" unique_id=1039263343]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_n34im")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B015" unique_id=535910692]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_n34im")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B015" unique_id=735983893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, 0)
+mesh = SubResource("BoxMesh_n34im")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B015" unique_id=919912369]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_n34im")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B015" unique_id=628331916]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(15, 9)
+metadata/facing_grid = Vector2i(0, 1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B015/Door" unique_id=2134464537]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B016" type="Node3D" parent="Buildings" unique_id=1456707917]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 47, 0, 25)
+metadata/kit_id = "kiln"
+metadata/kit_name = "Pottery"
+metadata/turns = 2
+metadata/variant = 3
+metadata/door_cell = Vector2i(23, 12)
+metadata/street_cell = Vector2i(23, 11)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B016" unique_id=1404219147]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_734y6")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B016" unique_id=1966020382]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_734y6")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B016" unique_id=975031825]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_734y6")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B016" unique_id=154907208]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_734y6")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B016" unique_id=1741790962]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_734y6")
+metadata/local_cell = Vector2i(2, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B016" unique_id=1279134961]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(23, 11)
+metadata/facing_grid = Vector2i(0, -1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B016/Door" unique_id=474859416]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B017" type="Node3D" parent="Buildings" unique_id=89640921]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 9, 0, 33)
+metadata/kit_id = "loom"
+metadata/kit_name = "Weaver"
+metadata/turns = 2
+metadata/variant = 0
+metadata/door_cell = Vector2i(4, 16)
+metadata/street_cell = Vector2i(4, 15)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B017" unique_id=1510069352]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_np57c")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B017" unique_id=579989]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_np57c")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B017" unique_id=1435418872]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_np57c")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B017" unique_id=427804926]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, 0)
+mesh = SubResource("BoxMesh_np57c")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B017" unique_id=1513331325]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_np57c")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B017" unique_id=881168173]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(4, 15)
+metadata/facing_grid = Vector2i(0, -1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B017/Door" unique_id=143977782]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B018" type="Node3D" parent="Buildings" unique_id=1886923615]
+transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 37, 0, 7)
+metadata/kit_id = "kiln"
+metadata/kit_name = "Pottery"
+metadata/turns = 3
+metadata/variant = 4
+metadata/door_cell = Vector2i(18, 3)
+metadata/street_cell = Vector2i(19, 3)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B018" unique_id=625492645]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_efvrr")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B018" unique_id=1297884034]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_efvrr")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B018" unique_id=1312999373]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_efvrr")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B018" unique_id=1352642739]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_efvrr")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B018" unique_id=897848665]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_efvrr")
+metadata/local_cell = Vector2i(2, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B018" unique_id=814762744]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(19, 3)
+metadata/facing_grid = Vector2i(1, 0)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B018/Door" unique_id=1688245142]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B019" type="Node3D" parent="Buildings" unique_id=879488236]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 17)
+metadata/kit_id = "hearth"
+metadata/kit_name = "Cottage"
+metadata/turns = 0
+metadata/variant = 3
+metadata/door_cell = Vector2i(12, 8)
+metadata/street_cell = Vector2i(12, 9)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B019" unique_id=787433242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B019" unique_id=1436602327]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B019" unique_id=1272055642]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B019" unique_id=96848623]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B019" unique_id=429768396]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(12, 9)
+metadata/facing_grid = Vector2i(0, 1)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B019/Door" unique_id=40787214]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B020" type="Node3D" parent="Buildings" unique_id=867497682]
+transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 25, 0, 23)
+metadata/kit_id = "hearth"
+metadata/kit_name = "Cottage"
+metadata/turns = 3
+metadata/variant = 1
+metadata/door_cell = Vector2i(12, 11)
+metadata/street_cell = Vector2i(13, 11)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B020" unique_id=1632172601]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_pirpx")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B020" unique_id=1162235274]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_pirpx")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B020" unique_id=1815867683]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_pirpx")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B020" unique_id=1825313210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_pirpx")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B020" unique_id=1272885849]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(13, 11)
+metadata/facing_grid = Vector2i(1, 0)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B020/Door" unique_id=263068831]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B021" type="Node3D" parent="Buildings" unique_id=548094077]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 41, 0, 9)
+metadata/kit_id = "guest"
+metadata/kit_name = "Guesthouse"
+metadata/turns = 1
+metadata/variant = 1
+metadata/door_cell = Vector2i(20, 4)
+metadata/street_cell = Vector2i(19, 4)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B021" unique_id=269310550]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -4)
+mesh = SubResource("BoxMesh_lwk3a")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B021" unique_id=2090448306]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -4)
+mesh = SubResource("BoxMesh_lwk3a")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B021" unique_id=1981683454]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -4)
+mesh = SubResource("BoxMesh_lwk3a")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B021" unique_id=394800596]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_lwk3a")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B021" unique_id=869400549]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_lwk3a")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Module_05" type="MeshInstance3D" parent="Buildings/B021" unique_id=1660208030]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_lwk3a")
+metadata/local_cell = Vector2i(2, 1)
+
+[node name="Module_06" type="MeshInstance3D" parent="Buildings/B021" unique_id=1673545925]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, 0)
+mesh = SubResource("BoxMesh_lwk3a")
+metadata/local_cell = Vector2i(0, 2)
+
+[node name="Module_07" type="MeshInstance3D" parent="Buildings/B021" unique_id=145577319]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_lwk3a")
+metadata/local_cell = Vector2i(1, 2)
+
+[node name="Door" type="Marker3D" parent="Buildings/B021" unique_id=1326559443]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(19, 4)
+metadata/facing_grid = Vector2i(-1, 0)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B021/Door" unique_id=1864822568]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B022" type="Node3D" parent="Buildings" unique_id=2021294575]
+transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 7, 0, 31)
+metadata/kit_id = "hearth"
+metadata/kit_name = "Cottage"
+metadata/turns = 3
+metadata/variant = 3
+metadata/door_cell = Vector2i(3, 15)
+metadata/street_cell = Vector2i(4, 15)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B022" unique_id=541079740]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B022" unique_id=2100626243]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B022" unique_id=901569775]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B022" unique_id=545527652]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_txinb")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B022" unique_id=1175793050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(4, 15)
+metadata/facing_grid = Vector2i(1, 0)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B022/Door" unique_id=847813815]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B023" type="Node3D" parent="Buildings" unique_id=130321499]
+transform = Transform3D(1.1924881e-08, 0, 1, 0, 1, 0, -1, 0, 1.1924881e-08, 7, 0, 27)
+metadata/kit_id = "hearth"
+metadata/kit_name = "Cottage"
+metadata/turns = 3
+metadata/variant = 5
+metadata/door_cell = Vector2i(3, 13)
+metadata/street_cell = Vector2i(4, 13)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B023" unique_id=668209580]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_4v14a")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B023" unique_id=2128351935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_4v14a")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B023" unique_id=1255849163]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_4v14a")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B023" unique_id=1439891779]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_4v14a")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B023" unique_id=103230165]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(4, 13)
+metadata/facing_grid = Vector2i(1, 0)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B023/Door" unique_id=1261219443]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B024" type="Node3D" parent="Buildings" unique_id=1388911473]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 11, 0, 29)
+metadata/kit_id = "loom"
+metadata/kit_name = "Weaver"
+metadata/turns = 1
+metadata/variant = 0
+metadata/door_cell = Vector2i(5, 14)
+metadata/street_cell = Vector2i(4, 14)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B024" unique_id=417964007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, -2)
+mesh = SubResource("BoxMesh_np57c")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B024" unique_id=1236400775]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_np57c")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B024" unique_id=1194264067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_np57c")
+metadata/local_cell = Vector2i(2, 0)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B024" unique_id=1050574287]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.07, 0)
+mesh = SubResource("BoxMesh_np57c")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_04" type="MeshInstance3D" parent="Buildings/B024" unique_id=186243074]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_np57c")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B024" unique_id=1970764456]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(4, 14)
+metadata/facing_grid = Vector2i(-1, 0)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B024/Door" unique_id=162714307]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
+
+[node name="B025" type="Node3D" parent="Buildings" unique_id=1668060951]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 29, 0, 29)
+metadata/kit_id = "hearth"
+metadata/kit_name = "Cottage"
+metadata/turns = 1
+metadata/variant = 4
+metadata/door_cell = Vector2i(14, 14)
+metadata/street_cell = Vector2i(13, 14)
+
+[node name="Module_00" type="MeshInstance3D" parent="Buildings/B025" unique_id=715300001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -2)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(0, 0)
+
+[node name="Module_01" type="MeshInstance3D" parent="Buildings/B025" unique_id=1751956564]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, -2)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(1, 0)
+
+[node name="Module_02" type="MeshInstance3D" parent="Buildings/B025" unique_id=104394726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 0)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(0, 1)
+
+[node name="Module_03" type="MeshInstance3D" parent="Buildings/B025" unique_id=1847373268]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.07, 0)
+mesh = SubResource("BoxMesh_den8a")
+metadata/local_cell = Vector2i(1, 1)
+
+[node name="Door" type="Marker3D" parent="Buildings/B025" unique_id=641021998]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+metadata/street_cell = Vector2i(13, 14)
+metadata/facing_grid = Vector2i(-1, 0)
+
+[node name="DoorTick" type="MeshInstance3D" parent="Buildings/B025/Door" unique_id=1700227913]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.2)
+mesh = SubResource("BoxMesh_pg13a")
