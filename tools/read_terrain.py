@@ -30,7 +30,7 @@ def inspect(report_file, mesh_file):
     need(report_file.is_file() and report_file.stat().st_size <= MAX_BYTES, "Terrain JSON missing or oversized.")
     need(mesh_file.is_file() and mesh_file.stat().st_size <= MAX_BYTES, "Terrain OBJ missing or oversized.")
     r = json.loads(report_file.read_bytes())
-    need(r["schema"] == "wf.terrain.result.v1" and r["algorithm"] == "integer-lattice-terrain-1", "Unsupported terrain result.")
+    need((r["schema"], r["algorithm"]) in (("wf.terrain.result.v1","integer-lattice-terrain-1"),("wf.terrain.result.v2","integer-organic-terrain-2")), "Unsupported terrain result.")
     q = r["parameters"]
     w, h, spacing = q["width"], q["height"], q["cell_m"]
     need(all(type(v) is int for v in (w, h, spacing, q["sea_level_m"], q["river_min_catchment"])) and 32 <= w <= 128 and 32 <= h <= 128 and 1 <= spacing <= 1000, "Invalid terrain sample frame.")
@@ -85,6 +85,10 @@ def inspect(report_file, mesh_file):
                   land_components_cardinal=len(sizes),largest_land_component_samples=max(sizes,default=0),biome_counts={k:counts[k] for k in BIOMES},
                   river_edge_count=len(rivers),sea_mouth_cells=mouths,interior_sink_cells=sinks,runoff_to_sea_cells=mouth_runoff,
                   runoff_to_internal_sink_cells=sink_runoff,runoff_conserved=True,locked_height_count=len(locks))
+    if r["schema"]=="wf.terrain.result.v2":
+        need(q["schema"]=="wf.terrain_params.v2","Organic result requires its explicit parameters.")
+        expected["coast_edges_cardinal"]=sum(4-sum(land[j] for j in neighbors(i,False)) for i in range(n) if land[i])
+        expected["land_component_samples_desc"]=sorted(sizes,reverse=True)
     need(expected==r["summary"],"Report summary differs from arrays.")
     need(r["scope"]["design_only"] is True and r["scope"]["schematic_climate"] is True and r["scope"]["settlements_generated"]==0 and r["scope"]["physical_or_service_authority"] is False,"Incorrect terrain scope.")
     verts=[];faces=[]
