@@ -168,7 +168,7 @@ godot --headless --path . --script res://cli.gd -- atlas-site res://examples/atl
 ```
 The selected scene is local; exact author-supplied XZ origin and cell scale are in the atlas report's site_exports manifest. It is not silently positioned in a full continent or a final game scene. The bridge reuses the actual existing project solver: v2 remains at 2-3 sites and at most three regional routes; opt-in v3 below supports larger explicit graphs. It is not a new macro simulator.
 Explicit local projected XZ/metres is required for planning. A standard RFC 7946 GeoJSON is longitude/latitude in degrees (see https://www.rfc-editor.org/rfc/rfc7946.html#section-4). Try the separate examples/atlas.geojson: it reports CRS HOLD and a schematic inventory; **no coordinate conversion, metric distance or project activation**. Supply a deliberately projected local game-world source with an explicit frame and mappings; the tool does not guess scale. Missing/candidate/mismatched IDs, endpoints, state, capacity, period, or abstract travel cost block the mapped project rather than alter declared data. Original source bytes are distinct from decoded geometry and included in the atlas JSON report. **Do not share reports of private sources.** Local outputs only; no actual service/rights or terrain generation is implied.
-Planned roadmap (not shipped): 0.16 portable world bundle and engine adapters; 0.17+ deterministic terrain/hydrology/resource siting with locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
+Planned roadmap (not shipped): 0.17+ deterministic terrain/hydrology/resource siting with locks and multi-scale generation. Existing 0.1–0.12 workflows remain in place.
 
 
 ## Larger regional networks (0.14)
@@ -206,3 +206,22 @@ godot --headless --path . --script res://cli.gd -- scene station.json 2.0 statio
 ```
 
 Edit target amounts and kit capacities in the source data, then compile to a new local JSON and solve. For an atlas, bind actual authored source points and routes as before; the profile itself creates no world coordinates. See FORMAT.md for the strict schema and current common-unit limits. No new GUI in this milestone.
+
+
+## Portable world data bundle (0.16)
+
+Export a strict authored-metre atlas into an ordinary folder of neutral JSON/CSV and a SHA manifest. This is a source-derived design handoff; no original source bytes or arbitrary source properties are copied, **but names, planned geometry and coordinates may still be sensitive**. The manifest is a content checksum, not a signature. With original source/report the native validator recomputes the exact exported bytes.
+
+```
+godot --headless --path . --script res://cli.gd -- atlas res://examples/atlas.scalable.five.json region-report.json
+godot --headless --path . --script res://cli.gd -- bundle-export res://examples/atlas.scalable.five.json region-report.json valley-bundle
+godot --headless --path . --script res://cli.gd -- validate-bundle res://examples/atlas.scalable.five.json region-report.json valley-bundle
+python tools/read_bundle.py valley-bundle
+godot --headless --path . --script res://cli.gd -- scene valley-bundle/site_bakery.json 2.0 bakery-blockout.tscn
+```
+
+Use a **new folder** in an existing parent. Manifest lists `world.json` with author frame/features, declared graph, actual modeled balances and site status, `placements.csv` with local anchor/design door marker and derived world XZ, and ordinary `site_<id>.json` plans. The neutral five-site proof includes 42 placement rows. Global marker coordinates are author-provided origin + local offset; never physical doorway proof or terrain elevation. Overlapping rectangular extents or out-of-frame positions leave world coordinates blank and retain the local plan; a blocked layout retains explicit site status instead of an invented scene. No CRS conversion or world Y is supplied.
+
+The standalone Python consumer needs no Godot; it checks file hashes and the portable geometry/marker arithmetic. Existing Godot blockout path uses the bundled plan; other engine plugins, whole-world terrain and finished graphics are not claimed. See FORMAT.md. No new GUI.
+
+Atlas replay uses exact original source evidence. For file-backed reports, an engine JSON decoder's differing representable derived value is accepted only when the supplied parsed data matches those file bytes and the actual entire report file exactly equals freshly regenerated canonical bytes; there is no numeric tolerance.
