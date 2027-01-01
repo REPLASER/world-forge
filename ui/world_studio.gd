@@ -7,6 +7,9 @@ const D=preload("res://core/adoption.gd")
 const T=preload("res://core/terrain.gd")
 const CONTINENT:="res://examples/world.continent.json"
 const ISLANDS:="res://examples/world.islands.json"
+const ORGANIC_CONTINENT:="res://examples/world.organic.continent.json"
+const ORGANIC_ISLANDS:="res://examples/world.organic.islands.json"
+const ORGANIC_ALTERNATE:="res://examples/world.organic.alternate.json"
 const DEMO_OPEN:="res://examples/adoption.islands.json"
 const DEMO_CLOSED:="res://examples/adoption.islands.closed.json"
 var ru:=true
@@ -29,6 +32,9 @@ var spec_info:Label
 var details:RichTextLabel
 var stage_picker:OptionButton
 var form_picker:OptionButton
+var algorithm_picker:OptionButton
+var organic_menu:MenuButton
+var organic_fields:VBoxContainer
 var drainage_picker:OptionButton
 var generate_button:Button
 var save_button:Button
@@ -93,6 +99,9 @@ func _ready():
 	var toolbar:=HBoxContainer.new();layout.add_child(toolbar)
 	continent_button=button(toolbar,"Континент","Continent",load_preset.bind(CONTINENT))
 	islands_button=button(toolbar,"Архипелаг","Islands",load_preset.bind(ISLANDS))
+	organic_menu=MenuButton.new();toolbar.add_child(organic_menu);translate(organic_menu,"Органика","Organic")
+	organic_menu.get_popup().id_pressed.connect(_organic_selected)
+	for i in 3:organic_menu.get_popup().add_item("",i)
 	open_button=button(toolbar,"Открыть пресет","Open preset",_choose.bind("load"))
 	save_button=button(toolbar,"Сохранить пресет","Save preset",_choose.bind("preset"))
 	author_menu=MenuButton.new();toolbar.add_child(author_menu);translate(author_menu,"Проект","Design")
@@ -106,6 +115,7 @@ func _ready():
 	title(left,"ПАРАМЕТРЫ","PARAMETERS")
 	var sc:=ScrollContainer.new();left.add_child(sc);sc.size_flags_vertical=Control.SIZE_EXPAND_FILL;sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	var settings:=VBoxContainer.new();sc.add_child(settings);settings.size_flags_horizontal=Control.SIZE_EXPAND_FILL;settings.add_theme_constant_override("separation",4)
+	algorithm_picker=picker(settings,"Алгоритм","Algorithm");algorithm_picker.add_item("Classic v1");algorithm_picker.add_item("Organic v2");algorithm_picker.item_selected.connect(_algorithm_changed)
 	field(settings,"seed","Seed","Seed",0,1000000000)
 	form_picker=picker(settings,"Форма суши","Landform");form_picker.add_item("Continent");form_picker.add_item("Archipelago");form_picker.item_selected.connect(_form_changed)
 	field(settings,"width","Ширина","Width",32,128);field(settings,"height","Высота","Height",32,128)
@@ -113,6 +123,11 @@ func _ready():
 	field(settings,"island_centers","Центры островов","Island centers",1,6)
 	field(settings,"relief_m","Рельеф, м","Relief, m",100,2400)
 	field(settings,"sea_level_m","Уровень моря, м","Sea level, m",-2000,2000)
+	organic_fields=VBoxContainer.new();settings.add_child(organic_fields);organic_fields.add_theme_constant_override("separation",4)
+	field(organic_fields,"coast_warp_permille","Изгибы берега, ‰","Coast warp, ‰",0,1000)
+	field(organic_fields,"coast_detail_permille","Детали берега, ‰","Coast detail, ‰",0,1000)
+	field(organic_fields,"ridge_strength_permille","Горные хребты, ‰","Ridge strength, ‰",0,1000)
+	field(organic_fields,"island_size_spread_permille","Разброс островов, ‰","Island size spread, ‰",0,1000)
 	field(settings,"land_bias_permille","Смещение суши, ‰","Land bias, ‰",-400,400)
 	field(settings,"warmth_permille","Тепло, ‰","Warmth, ‰",0,1000)
 	field(settings,"wetness_permille","Влага, ‰","Wetness, ‰",0,1000)
@@ -144,7 +159,7 @@ func _ready():
 	advanced_dialog=ConfirmationDialog.new();add_child(advanced_dialog);advanced_dialog.title="Preset JSON";advanced_dialog.confirmed.connect(_apply_advanced)
 	advanced_text=TextEdit.new();advanced_dialog.add_child(advanced_text);advanced_text.custom_minimum_size=Vector2(720,460);advanced_text.wrap_mode=TextEdit.LINE_WRAPPING_NONE
 	privacy=ConfirmationDialog.new();add_child(privacy);privacy.dialog_autowrap=true;privacy.confirmed.connect(_confirm_author_export);privacy.canceled.connect(_cancel)
-	_language();_exports()
+	organic_fields.hide();_language();_exports()
 
 
 func open_screen(language_ru:bool):
@@ -173,6 +188,9 @@ func _switch_language():
 
 func _language():
 	for row in words:row[0].text=say(row[1],row[2])
+	algorithm_picker.set_item_text(0,say("Классика v1","Classic v1"));algorithm_picker.set_item_text(1,say("Органика v2","Organic v2"))
+	var presets:=organic_menu.get_popup()
+	for i in 3:presets.set_item_text(i,say(["Органический континент","Органический архипелаг","Другой seed"][i],["Organic continent","Organic archipelago","Alternate seed"][i]))
 	form_picker.set_item_text(0,say("Континент","Continent"));form_picker.set_item_text(1,say("Архипелаг","Archipelago"))
 	drainage_picker.set_item_text(0,say("Проверка","Review"));drainage_picker.set_item_text(1,say("Запрет","Block"))
 	for i in 4:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект"][i],["Terrain","Sites","Corridors","Design"][i]))
@@ -188,6 +206,12 @@ func _language():
 func _exports():
 	var disabled:bool=dirty or result.is_empty()
 	save_button.disabled=disabled;export_button.disabled=disabled;validate_button.disabled=disabled;_author_controls()
+
+func _organic_selected(index:int):
+	if index>=0 and index<3:load_preset([ORGANIC_CONTINENT,ORGANIC_ISLANDS,ORGANIC_ALTERNATE][index])
+
+func _algorithm_changed(index:int):
+	organic_fields.visible=index==1
 
 func _form_changed(index:int):
 	if filling:return
@@ -207,7 +231,10 @@ func populate(spec:Dictionary):
 		var box:SpinBox=fields[key]
 		if key=="display_min_catchment":box.value=int(spec.siting[key])
 		elif key=="max_grade_permille":box.value=int(spec.corridors[key])
+		elif key in T.ORGANIC_KEYS:box.value=int(spec.terrain.get(key,T.ORGANIC_DEFAULTS[T.ORGANIC_KEYS.find(key)]))
 		else:box.value=int(spec.terrain[key])
+	algorithm_picker.select(1 if spec.terrain.schema=="wf.terrain_params.v2" else 0)
+	_algorithm_changed(algorithm_picker.selected)
 	form_picker.select(0 if spec.terrain.landform=="CONTINENT" else 1)
 	drainage_picker.select(0 if spec.corridors.drainage_mode=="REVIEW" else 1)
 	filling=false
@@ -219,7 +246,11 @@ func current_spec()->Dictionary:
 		var box:SpinBox=fields[key]
 		if key=="display_min_catchment":doc.siting[key]=int(box.value)
 		elif key=="max_grade_permille":doc.corridors[key]=int(box.value)
+		elif key in T.ORGANIC_KEYS:
+			if algorithm_picker.selected==1:doc.terrain[key]=int(box.value)
+			else:doc.terrain.erase(key)
 		else:doc.terrain[key]=int(box.value)
+	doc.terrain.schema="wf.terrain_params.v2" if algorithm_picker.selected==1 else "wf.terrain_params.v1"
 	doc.terrain.landform="CONTINENT" if form_picker.selected==0 else "ARCHIPELAGO"
 	doc.corridors.drainage_mode="REVIEW" if drainage_picker.selected==0 else "BLOCK"
 	return doc
@@ -314,6 +345,7 @@ func _render():
 	if stage=="design":
 		lines.append_array(PackedStringArray(_author_details()))
 	elif stage=="terrain":
+		if t.parameters.schema=="wf.terrain_params.v2":lines.append(say("Органика v2 | берег: %d рёбер сетки | рельефная подсветка только для карты.","Organic v2 | coast: %d grid edges | hillshade is map-only.")%t.summary.coast_edges_cardinal)
 		lines.append(say("Суша: %d | море: %d | массивы суши: %d","Land: %d | sea: %d | land masses: %d")%[t.summary.land_samples,t.summary.sea_samples,t.summary.land_components_cardinal])
 		lines.append(say("Высота: %d..%d м; полный сток: %d сегментов, не объём воды.","Height: %d..%d m; full drainage: %d segments, not water volume.")%[t.summary.minimum_height_m,t.summary.maximum_height_m,t.summary.river_edge_count])
 		lines.append(say("Порог показа стока применяется только к площадкам и дорогам.","Drainage display threshold applies only to sites and corridors."))
