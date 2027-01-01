@@ -1,0 +1,65 @@
+{
+  "display_min_catchment": 8,
+  "id": "candidate_islands",
+  "locks": [
+    {
+      "site_id": "spring_role_01",
+      "x": 5,
+      "z": 5
+    }
+  ],
+  "min_spacing_cells": 7,
+  "profile_id": "neutral_survival",
+  "requests": [
+    {
+      "allowed_biomes": [
+        "coast",
+        "grassland",
+        "woodland"
+      ],
+      "count": 2,
+      "max_slope_permille": 300,
+      "min_height_above_sea_m": 5,
+      "pad_radius_cells": 1,
+      "role_id": "spring_role",
+      "water": {
+        "kind": "EITHER",
+        "max_distance_cells": 4
+      }
+    },
+    {
+      "allowed_biomes": [
+        "grassland",
+        "woodland",
+        "coast"
+      ],
+      "count": 1,
+      "max_slope_permille": 300,
+      "min_height_above_sea_m": 15,
+      "pad_radius_cells": 1,
+      "role_id": "station_role",
+      "water": {
+        "kind": "SEA",
+        "max_distance_cells": 4
+      }
+    },
+    {
+      "allowed_biomes": [
+        "grassland",
+        "woodland",
+        "coast"
+      ],
+      "count": 2,
+      "max_slope_permille": 300,
+      "min_height_above_sea_m": 10,
+      "pad_radius_cells": 1,
+      "role_id": "camp_role",
+      "water": {
+        "kind": "NONE",
+        "max_distance_cells": null
+      }
+    }
+  ],
+  "schema": "wf.siting_params.v1",
+  "seed": 7704
+}

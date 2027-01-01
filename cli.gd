@@ -8,9 +8,30 @@ const A=preload("res://core/atlas.gd")
 const G=preload("res://core/profile.gd")
 const B=preload("res://core/bundle.gd")
 const T=preload("res://core/terrain.gd")
+const Q=preload("res://core/siting.gd")
 
 func _initialize():
 	var args:=OS.get_cmdline_user_args()
+	if (args.size()==5 and (args[0] in ["site-generate","site-preview","validate-sites"])) or (args.size()==6 and args[0]=="site-atlas"):
+		var tp:=F.read_json(args[1]);var tr:=F.read_json(args[2]);var sp:=F.read_json(args[3])
+		if not tp.ok:fail(tp.error);return
+		if not tr.ok:fail(tr.error);return
+		if not sp.ok:fail(sp.error);return
+		if args[0]=="validate-sites" or args[0]=="site-atlas":
+			var proof:=F.read_json(args[4])
+			if not proof.ok:fail(proof.error);return
+			var verified:=Q.audit(tp.value,tr.value,sp.value,proof.value)
+			if not verified.ok:fail(verified.error);return
+			if args[0]=="validate-sites":print(JSON.stringify(verified));quit(0);return
+			var output:=T.write_new(args[5],"json",T.json_text(Q.atlas_scaffold(proof.value)))
+			if not output.ok:fail(output.error);return
+			print(JSON.stringify({"ok":true,"candidate_scaffold_only":true,"project":null,"roads_generated":0}));quit(0);return
+		var proposals:=Q.generate(tp.value,tr.value,sp.value)
+		if not proposals.ok:fail(proposals.error);return
+		var output:Dictionary=T.write_new(args[4],"svg",Q.svg_text(proposals.terrain,proposals.value)) if args[0]=="site-preview" else T.write_new(args[4],"json",T.json_text(proposals.value))
+		if not output.ok:fail(output.error);return
+		print(JSON.stringify({"ok":true,"summary":proposals.value.summary,"candidate_only":true}));quit(0);return
+
 	if (args.size()==3 and (args[0] in ["terrain-generate","terrain-preview","validate-terrain"])) or (args.size()==4 and args[0]=="terrain-mesh"):
 		var spec:=F.read_json(args[1])
 		if not spec.ok:fail(spec.error);return
@@ -195,7 +216,7 @@ func _initialize():
 		quit(0)
 		return
 	if (args.size()!=7 and args.size()!=8) or args[0]!="generate":
-		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn | profile-compile PROFILE SCENARIO OUTPUT.json | validate-profile PROFILE SCENARIO PROJECT.json | bundle-export ATLAS_SOURCE REPORT NEW_DIRECTORY | validate-bundle ATLAS_SOURCE REPORT DIRECTORY | terrain-generate PARAMS OUTPUT.json | terrain-preview PARAMS OUTPUT.svg | validate-terrain PARAMS RESULT.json | terrain-mesh PARAMS RESULT.json OUTPUT.obj")
+		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn | profile-compile PROFILE SCENARIO OUTPUT.json | validate-profile PROFILE SCENARIO PROJECT.json | bundle-export ATLAS_SOURCE REPORT NEW_DIRECTORY | validate-bundle ATLAS_SOURCE REPORT DIRECTORY | terrain-generate PARAMS OUTPUT.json | terrain-preview PARAMS OUTPUT.svg | validate-terrain PARAMS RESULT.json | terrain-mesh PARAMS RESULT.json OUTPUT.obj | site-generate TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.json | site-preview TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.svg | validate-sites TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json | site-atlas TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json OUTPUT.json")
 		return
 	for i in range(2,6):
 		if not args[i].is_valid_int(): fail("Invalid integer: "+args[i]); return
