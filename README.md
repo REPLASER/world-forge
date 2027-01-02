@@ -1,10 +1,10 @@
 # World Forge · procedural world design studio
-**Version 0.25 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+**Version 0.26 (development preview). MIT licensed.** [Русская версия](README.ru.md)
 
 World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
 
 **What works now**
-- Seeded continent/archipelago heightfields, including opt-in organic coast shapes, varying island sizes and ridge/lowland relief; schematic biomes and drainage, protected authored height locks, and exportable OBJ geometry.
+- Seeded continent/archipelago heightfields, including opt-in organic coast shapes, varying island sizes and ridge/lowland relief; schematic biomes, original strict downhill drainage and optional design-only basin/spill analysis, protected authored height locks, and exportable OBJ geometry.
 - Terrain-constrained settlement pads and corridor candidates, immutable authored site locks, explicit HOLD cases and an editable World Studio with numbered map previews and optional cartographic rendering.
 - Author-selected site/route designs bound to configurable genre profiles, recipes, stocks, demand and shared route capacity. Deficits remain visible when a site or route is unavailable; planned infrastructure does not vanish.
 - Existing-layout metric/road/reserve/provenance audits, local settlement workbench with editable kits and reserve brush, exact replay, portable JSON/CSV/OBJ and standard Godot blockout scenes.
@@ -382,3 +382,22 @@ A new role is blank and invalid until completed, or explicitly cloned from selec
 All changes are made to a separate draft. Apply and build invokes the same strict World Studio source generator; only a successful current validation replaces the previous source/map. A refusal stays in the editor with the error and previous accepted map unchanged. Cancel discards the draft. An unchanged successful Apply retains the existing author declaration; a changed source requires fresh approval. Save the accepted old-schema preset and validate the normal world export as before. No automatic production, capacity, physical rights or route approval. This adds no new data schema.
 
 Adjacent native map numbers use deterministic presentation-only callouts with leaders to their exact source sample centers. The existing SVG data/marker positions are not moved; the editor and map remain local.
+
+
+## Hydrology design analysis (0.26)
+
+Choose **Hydrology** in World Studio for optional analysis of the exact current terrain. The original strict-downhill drainage graph, heights, locks, OBJ, site and corridor outcomes remain unchanged. The original source's contributors are separated into those terminating in boundary-connected below-sea samples, enclosed below-sea samples or dry interior sinks. This clarifies where the original coarse grid's sink/sea accounting ends; none is a measured water supply.
+
+A deterministic minimax flood seeded only from cardinal-connected below-sea samples touching the boundary derives a hypothetical spill surface and an acyclic overflow graph. It reports potential contributors requiring a fill gap or non-downhill path, land depression groups at a shared spill elevation, gap depths and closed/no-outlet domains. No ocean is invented for isolated below-sea samples; all-land maps are explicitly HOLD_NO_OCEAN_OUTLET. Land sample counts conserve, not water volume. A downstream segment carrying conditional contributors remains conditional even if that local edge is downhill. Potential paths can differ from the original source graph; they are not actual rivers or an automatic terrain correction.
+
+Grid/cartographic hydrology maps show the original graph (blue), downhill-only potential (green), conditional overflow (dashed amber), land fill-gap samples (amber), enclosed below-sea samples (violet), and original dry sinks (red rings). Map fill gaps are elevation differences, not water depth, volume or planned lakes. Save a separate local **Hydro JSON** or **Map SVG** with the current validated source. The optional report and map are not part of the unchanged ten-file world export and cannot grant service/access, supply water, change candidate water proximity or edit author design declarations.
+
+CLI:
+```
+godot --headless --path . --script res://cli.gd -- world-hydrology res://examples/world.organic.continent.json continent-hydrology.json
+godot --headless --path . --script res://cli.gd -- validate-hydrology res://examples/world.organic.continent.json continent-hydrology.json
+godot --headless --path . --script res://cli.gd -- world-hydrology-map res://examples/world.organic.continent.json cartographic continent-hydrology.svg
+python tools/read_hydrology.py organic-continent/terrain.json continent-hydrology.json
+```
+
+First obtain the matching exact terrain.json with world-build. The independent consumer checks source bytes, strict downhill classification, minimax surface, predecessor order, counts and basin rows. It does not model rainfall, erosion, discharge, infiltration, aquifers, navigability or physical water service. Reports retain local source frame and derived sample positions, so keep private data private.
