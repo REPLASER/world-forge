@@ -31,6 +31,11 @@ var notice:Label
 var spec_info:Label
 var details:RichTextLabel
 var stage_picker:OptionButton
+var style_picker:OptionButton
+var save_map_button:Button
+var map_stage:=""
+var map_style:=false
+var map_pin:=""
 var form_picker:OptionButton
 var algorithm_picker:OptionButton
 var organic_menu:MenuButton
@@ -144,6 +149,10 @@ func _ready():
 	banner=Label.new();top.add_child(banner);banner.size_flags_horizontal=Control.SIZE_EXPAND_FILL;banner.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;banner.add_theme_font_size_override("font_size",17)
 	stage_picker=OptionButton.new();top.add_child(stage_picker);stage_picker.fit_to_longest_item=false;stage_picker.custom_minimum_size.x=150
 	stage_picker.add_item("Terrain");stage_picker.add_item("Sites");stage_picker.add_item("Corridors");stage_picker.add_item("Design");stage_picker.item_selected.connect(_stage_changed)
+	style_picker=OptionButton.new();top.add_child(style_picker);style_picker.fit_to_longest_item=false;style_picker.custom_minimum_size.x=152
+	style_picker.add_item("Grid");style_picker.add_item("Cartographic");style_picker.item_selected.connect(_style_changed)
+	save_map_button=button(top,"SVG карты","Map SVG",_choose.bind("map"))
+	save_map_button.tooltip_text="Local, new SVG; candidate stage only."
 	preview=TextureRect.new();right.add_child(preview);preview.size_flags_vertical=Control.SIZE_EXPAND_FILL;preview.custom_minimum_size=Vector2(320,180)
 	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	marker_overlay=Control.new();preview.add_child(marker_overlay)
@@ -174,7 +183,7 @@ func open_screen(language_ru:bool):
 	generate_button.grab_focus()
 
 func _close():
-	action="";confirmed_author_sha="";hide();_restore_aspect();close_requested.emit()
+	action="";confirmed_author_sha="";map_pin="";hide();_restore_aspect();close_requested.emit()
 
 func _restore_aspect():
 	if aspect_saved and is_instance_valid(active_window):active_window.content_scale_aspect=saved_aspect
@@ -193,6 +202,7 @@ func _language():
 	for i in 3:presets.set_item_text(i,say(["Органический континент","Органический архипелаг","Другой seed"][i],["Organic continent","Organic archipelago","Alternate seed"][i]))
 	form_picker.set_item_text(0,say("Континент","Continent"));form_picker.set_item_text(1,say("Архипелаг","Archipelago"))
 	drainage_picker.set_item_text(0,say("Проверка","Review"));drainage_picker.set_item_text(1,say("Запрет","Block"))
+	style_picker.set_item_text(0,say("Сетка","Grid"));style_picker.set_item_text(1,say("Картография","Cartographic"))
 	for i in 4:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект"][i],["Terrain","Sites","Corridors","Design"][i]))
 	var menu:=author_menu.get_popup()
 	for i in 7:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration"][i]))
@@ -205,7 +215,8 @@ func _language():
 
 func _exports():
 	var disabled:bool=dirty or result.is_empty()
-	save_button.disabled=disabled;export_button.disabled=disabled;validate_button.disabled=disabled;_author_controls()
+	save_button.disabled=disabled;export_button.disabled=disabled;validate_button.disabled=disabled
+	save_map_button.disabled=disabled or stage_key()=="design";_author_controls()
 
 func _organic_selected(index:int):
 	if index>=0 and index<3:load_preset([ORGANIC_CONTINENT,ORGANIC_ISLANDS,ORGANIC_ALTERNATE][index])
@@ -286,7 +297,12 @@ func _apply_advanced():
 	apply_source(parser.data)
 
 func _stage_changed(_unused:int):
-	_render()
+	_render();_exports()
+
+func _style_changed(_unused:int):
+	_render();_exports()
+
+func cartographic()->bool:return style_picker.selected==1
 
 func stage_key()->String:
 	return ["terrain","sites","corridors","design"][maxi(0,stage_picker.selected)]
@@ -337,7 +353,12 @@ func _render():
 			banner.text=say("HOLD — нет принятой декларации","HOLD — no accepted declaration")
 			banner.add_theme_color_override("font_color",Color("#f2a66d"))
 			status.text=say("Выбери декларацию в меню «Проект». Кандидаты сохранены.","Choose a declaration under Design. Candidates unchanged.")
-	if raster.load_svg_from_string(W.svg(result,"corridors" if stage=="design" else stage),1.0)!=OK:_fail(say("Не удалось создать карту.","Map render failed."));return
+	save_map_button.disabled=stage=="design"
+	var body:String=W.svg(result,"corridors" if stage=="design" else stage,cartographic())
+	if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:
+		if cartographic():
+			style_picker.select(0);_render();status.text=say("Картография недоступна; показан исходный сеточный вид.","Cartography unavailable; original grid shown.");return
+		_fail(say("Не удалось создать карту.","Map render failed."));return
 	var w:int=t.parameters.width;var h:int=t.parameters.height;var scale:=minf(790.0/float(w),510.0/float(h))
 	var crop:=Rect2i(16,72,ceili(float(w)*scale)+24,ceili(float(h)*scale)+24)
 	preview.texture=ImageTexture.create_from_image(raster.get_region(crop));_refresh_markers()
@@ -349,11 +370,14 @@ func _render():
 		lines.append(say("Суша: %d | море: %d | массивы суши: %d","Land: %d | sea: %d | land masses: %d")%[t.summary.land_samples,t.summary.sea_samples,t.summary.land_components_cardinal])
 		lines.append(say("Высота: %d..%d м; полный сток: %d сегментов, не объём воды.","Height: %d..%d m; full drainage: %d segments, not water volume.")%[t.summary.minimum_height_m,t.summary.maximum_height_m,t.summary.river_edge_count])
 		lines.append(say("Порог показа стока применяется только к площадкам и дорогам.","Drainage display threshold applies only to sites and corridors."))
-		lines.append(say("Синий: море • песочный: берег • светло-зелёный: луг • тёмно-зелёный: лес • охра: сухая степь • серый: горы • белый: снег","Blue: sea • tan: coast • light green: grassland • dark green: woodland • ochre: dryland • gray: mountain • white: snow"))
+		if cartographic():lines.append(say("Картография: интерполяция треугольников OBJ, горизонтали 200 м, новых отсчётов нет. Цвет высот, не биомов.","Cartography: same OBJ triangles, 200 m contours, no new samples. Height tint, not biomes."))
+		else:lines.append(say("Синий: море • песочный: берег • светло-зелёный: луг • тёмно-зелёный: лес • охра: сухая степь • серый: горы • белый: снег","Blue: sea • tan: coast • light green: grassland • dark green: woodland • ochre: dryland • gray: mountain • white: snow"))
 	elif stage=="sites":
+		if cartographic():lines.append(say("Берег и горизонтали интерполированы; точки остаются исходными.","Interpolated coastline / contours; original site samples unchanged."))
 		lines.append(say("Золото: кандидат • зелёный: фиксация • красный: HOLD","Gold: candidate • green: locked • red: HOLD"))
 		for row in result.siting.sites:lines.append("#%d %s | %s"%[marker_number(row.site_id),row.site_id,status_name(row.status)])
 	else:
+		if cartographic():lines.append(say("Картография только меняет фон; исходные пути не изменены.","Cartographic base only; original route samples unchanged."))
 		lines.append(say("Светлый: кандидат • пунктир: HOLD • без линии: нет пути","Cream: candidate • dashed: HOLD • no line: no path"))
 		for row in result.corridors.routes:
 			var length:String="" if row.horizontal_length_m==null else " | %d m"%row.horizontal_length_m
@@ -436,13 +460,13 @@ func load_author(path:String,is_demo:bool=false)->bool:
 	_drop_author()
 	var read:=F.read_json(path)
 	if not read.ok:
-		author_error=str(read.error);stage_picker.select(3);_render();_author_controls();return false
+		author_error=str(read.error);stage_picker.select(3);_render();_exports();return false
 	var audited:=D.adopt(source,read.value)
 	if not audited.ok:
 		author_error=str(audited.error);stage_picker.select(3);_render();_author_controls();return false
 	author_doc=read.value;author_result=audited
 	author_demo=is_demo;author_label=path.get_file()
-	stage_picker.select(3);_render();_author_controls()
+	stage_picker.select(3);_render();_exports()
 	return true
 
 func _request_author_export():
@@ -504,10 +528,17 @@ func _choose(kind:String):
 	if kind!="load" and (dirty or result.is_empty()):return
 	if kind in ["author_export","author_validate"] and not author_ready():return
 	if kind=="author_export" and confirmed_author_sha!=str(author_result.value.author_document_sha256):return
+	if kind=="map":
+		if stage_key()=="design":return
+		map_stage=stage_key();map_style=cartographic();map_pin=T.json_text(source)
 	action=kind;dialog.clear_filters()
 	if kind in ["load","author_load"]:
 		dialog.file_mode=FileDialog.FILE_MODE_OPEN_FILE;dialog.add_filter("*.json","World studio preset")
 		dialog.title=say("Открыть декларацию","Open author declaration") if kind=="author_load" else say("Открыть пресет","Open preset")
+	elif kind=="map":
+		dialog.file_mode=FileDialog.FILE_MODE_SAVE_FILE;dialog.add_filter("*.svg","SVG map")
+		dialog.current_file=source.id+"-"+map_stage+("-cartographic.svg" if map_style else "-grid.svg")
+		dialog.title=say("Новый SVG карты","New map SVG")
 	elif kind in ["preset","author_template"]:
 		dialog.file_mode=FileDialog.FILE_MODE_SAVE_FILE;dialog.add_filter("*.json","World studio preset");dialog.current_file=source.id+".json"
 		dialog.title=say("Новый шаблон декларации","New approval template") if kind=="author_template" else say("Новый JSON пресет","New JSON preset")
@@ -521,10 +552,11 @@ func _choose(kind:String):
 	dialog.popup_centered_ratio(0.78)
 
 func _cancel():
-	action="";confirmed_author_sha=""
+	action="";confirmed_author_sha="";map_pin=""
 
 func _file_selected(path:String):
 	var kind:String=action;action=""
+	var pinned_map:String=map_pin;map_pin=""
 	if kind=="load":load_preset(path);return
 	if kind=="author_load":load_author(path);return
 	if kind in ["author_export","author_validate"] and not author_ready():return
@@ -535,6 +567,9 @@ func _file_selected(path:String):
 	if dirty or result.is_empty():return
 	var answer:Dictionary={}
 	match kind:
+		"map":
+			if stage_key()=="design" or map_stage!=stage_key() or map_style!=cartographic() or pinned_map!=T.json_text(source):return
+			answer=W.save_map(result,map_stage,map_style,path)
 		"preset":answer=W.write_preset(path,source)
 		"author_template":
 			var template:=D.template(source)
