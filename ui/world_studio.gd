@@ -74,6 +74,9 @@ var advanced_text:TextEdit
 var author_menu:MenuButton
 var privacy:ConfirmationDialog
 var start_guide:AcceptDialog
+var resume_dialog:ConfirmationDialog
+var resume_pending:Dictionary={}
+var resume_state_pin:=""
 var handoff_in_progress:=false
 var handoff_epoch:=0
 var author_doc:Dictionary={}
@@ -133,7 +136,7 @@ func _ready():
 	save_button=button(toolbar,"Сохранить пресет","Save preset",_choose.bind("preset"))
 	author_menu=MenuButton.new();toolbar.add_child(author_menu);translate(author_menu,"Проект","Design")
 	author_menu.get_popup().id_pressed.connect(_author_selected)
-	for i in 13:author_menu.get_popup().add_item("",i)
+	for i in 14:author_menu.get_popup().add_item("",i)
 	var spacer:=Control.new();toolbar.add_child(spacer);spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	export_button=button(toolbar,"Экспорт мира","World export",_choose.bind("export"))
 	validate_button=button(toolbar,"Проверить","Validate folder",_choose.bind("validate"))
@@ -198,6 +201,8 @@ func _ready():
 	profile_editor=PE.new();add_child(profile_editor)
 	privacy=ConfirmationDialog.new();add_child(privacy);privacy.dialog_autowrap=true;privacy.confirmed.connect(_confirm_author_export);privacy.canceled.connect(_cancel)
 	start_guide=AcceptDialog.new();add_child(start_guide);start_guide.dialog_autowrap=true;start_guide.wrap_controls=false
+	resume_dialog=ConfirmationDialog.new();add_child(resume_dialog);resume_dialog.dialog_autowrap=true
+	resume_dialog.confirmed.connect(_confirm_resume);resume_dialog.canceled.connect(_cancel_resume)
 	organic_fields.hide();_language();_exports()
 
 
@@ -219,6 +224,7 @@ func _close():
 	if is_instance_valid(declaration_editor) and declaration_editor.visible:declaration_editor.hide();declaration_editor._cancel()
 	if is_instance_valid(scenario_editor) and scenario_editor.visible:scenario_editor.hide();scenario_editor._cancel()
 	if is_instance_valid(profile_editor) and profile_editor.visible:profile_editor.hide();profile_editor._cancel()
+	_cancel_resume();resume_dialog.hide()
 	action="";confirmed_author_sha="";map_pin="";privacy_kind="";privacy_pin="";hide();_restore_aspect();close_requested.emit()
 
 func _restore_aspect():
@@ -242,6 +248,10 @@ func _language():
 	for i in 5:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект","Гидрология"][i],["Terrain","Sites","Corridors","Design","Hydrology"][i]))
 	var menu:=author_menu.get_popup()
 	for i in 13:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально","Мастер новой декларации","Редактор экономического сценария","Редактор профиля и каталога","Как начать: от профиля к проекту"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally","New declaration wizard","Economic scenario editor","Profile & catalog editor","Quick start: profile to design"][i]))
+	menu.set_item_text(13,say("Открыть сохранённую папку проекта","Open saved design folder"))
+	resume_dialog.title=say("Проверенный проект","Verified saved design")
+	resume_dialog.get_ok_button().text=say("Открыть проект","Open design")
+	resume_dialog.get_cancel_button().text=say("Отмена","Cancel")
 	privacy.title=say("Локальный проектный экспорт","Local design export")
 	privacy.get_ok_button().text=say("Экспорт локально","Export locally")
 	privacy.get_cancel_button().text=say("Отмена","Cancel")
@@ -381,7 +391,7 @@ func status_name(code:String)->String:
 		"HOLD_OUTPUT_LIMIT":return "HOLD: лимит вывода"
 	return code
 
-func _render():
+func _render(verified_raster:Image=null):
 	if not source.is_empty():
 		var count:=0
 		for req in source.siting.requests:count+=int(req.count)
@@ -392,7 +402,7 @@ func _render():
 	banner.add_theme_color_override("font_color",Color("#f2a66d") if c.status=="HOLD" else Color("#d7e8b7"))
 	status.text=say("Кандидатный граф: %d компоненты; %d пар общих узлов без перекрёстка. Пресет: %s.",
 		"Candidate graph: %d components; %d shared-sample pairs without a junction. Preset: %s.")%[c.candidate_component_count,c.undeclared_contact_pairs,source.id]
-	var raster:=Image.new();var stage:=stage_key()
+	var raster:Image=verified_raster if verified_raster!=null else Image.new();var stage:=stage_key()
 	notice.text=say("Кандидаты, не утверждённые поселения и дороги. Экспорт локальный; пресет и координаты могут быть конфиденциальными.",
 		"Candidates only, not approved roads or settlements. Local export retains preset data and coordinates; they may be sensitive.")
 	if stage=="design":
@@ -430,13 +440,14 @@ func _render():
 		notice.text=say("Расчёт возможности перелива, не реальная вода. Высоты и условия площадок не меняются; локальный отчёт может быть конфиденциальным.","Hypothetical overflow, not water. Terrain and site constraints unchanged; local report may be sensitive.")
 	hydro_button.visible=stage=="hydrology";hydro_button.disabled=hydro_result.is_empty()
 	save_map_button.disabled=stage=="design" or (stage=="hydrology" and hydro_result.is_empty())
-	var body:String=H.svg_text(t,hydro_result,cartographic()) if stage=="hydrology" and not hydro_result.is_empty() else W.svg(result,"corridors" if stage=="design" else ("terrain" if stage=="hydrology" else stage),cartographic())
-	if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:
-		if cartographic():
-			style_picker.select(0);_render();status.text=say("Картография недоступна; показан исходный сеточный вид.","Cartography unavailable; original grid shown.");return
-		if stage=="hydrology":
-			preview.texture=null;save_map_button.disabled=true;status.text=say("Вид стока недоступен; исходный мир сохранён.","Hydrology view unavailable; original world retained.");return
-		_fail(say("Не удалось создать карту.","Map render failed."));return
+	if verified_raster==null:
+		var body:String=H.svg_text(t,hydro_result,cartographic()) if stage=="hydrology" and not hydro_result.is_empty() else W.svg(result,"corridors" if stage=="design" else ("terrain" if stage=="hydrology" else stage),cartographic())
+		if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:
+			if cartographic():
+				style_picker.select(0);_render();status.text=say("Картография недоступна; показан исходный сеточный вид.","Cartography unavailable; original grid shown.");return
+			if stage=="hydrology":
+				preview.texture=null;save_map_button.disabled=true;status.text=say("Вид стока недоступен; исходный мир сохранён.","Hydrology view unavailable; original world retained.");return
+			_fail(say("Не удалось создать карту.","Map render failed."));return
 	var w:int=t.parameters.width;var h:int=t.parameters.height;var scale:=minf(790.0/float(w),510.0/float(h))
 	var crop:=Rect2i(16,72,ceili(float(w)*scale)+24,ceili(float(h)*scale)+24)
 	preview.texture=ImageTexture.create_from_image(raster.get_region(crop));_refresh_markers()
@@ -587,6 +598,7 @@ func _author_selected(id:int):
 		10:_open_scenario()
 		11:_open_profile()
 		12:_show_start_guide()
+		13:_choose("author_resume")
 
 func _author_demo(closed:bool):
 	if not load_preset(ISLANDS):return
@@ -749,6 +761,73 @@ func _apply_declaration(document:Dictionary,source_pin:String,prior_pin:String)-
 	stage_picker.select(3);_render();_exports()
 	return {"ok":true}
 
+func _resume_busy()->bool:
+	return handoff_in_progress or requirements_editor.visible or balance_editor.visible or declaration_editor.visible or scenario_editor.visible or profile_editor.visible or advanced_dialog.visible or privacy.visible
+
+func _resume_pin()->String:
+	return T.json_text({"source":source,"controls":current_spec(),"dirty":dirty,"author":author_doc,"author_pin":_author_pin(),"stage":stage_key(),"style":cartographic(),"epoch":handoff_epoch})
+
+func _cancel_resume():
+	resume_pending={};resume_state_pin=""
+
+func _resume_refuse(message:String):
+	_cancel_resume()
+	status.text=say("Открытие отклонено, текущий проект сохранён: ","Open refused; current workspace unchanged: ")+message
+
+func _preview_resume(path:String):
+	_cancel_resume()
+	if not visible or _resume_busy():return
+	var replay:=D.open_design_folder(path)
+	if not replay.ok:_resume_refuse(str(replay.error));return
+	var actual:Dictionary=replay.adopted.value
+	var project:Dictionary=replay.adopted.report.project_report
+	var region:Dictionary=project.region
+	var unmet:=0
+	for site in region.sites:
+		for resource in region.resource_order:unmet+=int(site.ledger[resource].unmet)
+	# Build the prospective map without touching the visible source. Refuse
+	# if this exact world cannot be rendered, rather than clearing it on load.
+	var use_cartography:bool=cartographic()
+	var raster:=Image.new()
+	var body:String=W.svg(replay.adopted.world,"corridors",use_cartography)
+	if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:
+		use_cartography=false
+		body=W.svg(replay.adopted.world,"corridors",false)
+		raster=Image.new()
+		if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:
+			_resume_refuse("Saved map render unavailable.");return
+	resume_pending=replay
+	resume_pending["raster"]=raster
+	resume_pending["cartographic"]=use_cartography
+	resume_state_pin=_resume_pin()
+	var identity:String="%s / %s / %s / %s"%[replay.adopted.world.preset.id,replay.author.profile.id,replay.author.scenario.period,replay.author.id]
+	var counts:String=say("Площадок: %d | дорог включено: %d | отключено: %d","Sites: %d | routes enabled: %d | disabled: %d")%[actual.approved_sites,actual.enabled_routes,actual.disabled_routes]
+	var balance:String=say("Статус: %s | дефицит: %d г","Status: %s | unmet demand: %d g")%[actual.atlas_status,unmet]
+	resume_dialog.dialog_text=say("Проверены все файлы повторным расчётом. Новые проектные решения не приняты.","Every file matched an exact replay. No new design decisions were made.")+"\n\n"+identity+"\n"+counts+"\n"+balance+"\n\n"+say("Открытие заменит текущие данные Студии (включая несохранённые изменения). Файлы остаются без изменений. Это проектные решения, не физические права.","Opening replaces the current Studio workspace, including unsaved changes. Files are unchanged. This is design data, not physical rights.")
+	resume_dialog.min_size=Vector2i(640,280)
+	resume_dialog.popup_centered()
+
+func _confirm_resume():
+	if resume_pending.is_empty():return
+	if not visible or _resume_busy() or _resume_pin()!=resume_state_pin:
+		_resume_refuse("Current workspace changed since preview.");return
+	var checked:=D.recheck_design_folder(resume_pending)
+	if not checked.ok:_resume_refuse(str(checked.error));return
+	var chosen:Dictionary=resume_pending
+	_cancel_resume()
+	# All validation, consent and prospective rendering are complete. Commit
+	# both linked sources together; no generation or new decisions on apply.
+	_drop_author()
+	hydro_result={};hydro_error=""
+	result=chosen.adopted.world;source=result.preset;dirty=false
+	author_doc=chosen.author;author_result=chosen.adopted
+	author_error="";author_demo=false;author_label=str(chosen.path).get_file()
+	action="";map_pin=""
+	populate(source)
+	stage_picker.select(3);style_picker.select(1 if chosen.cartographic else 0)
+	_render(chosen.raster);_exports()
+	status.text=say("Открыт сохранённый проект: ","Opened saved design: ")+str(author_doc.id)+" | "+status.text
+
 func _request_author_save():
 	if not author_ready():return
 	confirmed_author_sha="";privacy_kind="author_save";privacy_pin=str(author_result.value.author_document_sha256)
@@ -821,7 +900,11 @@ func author_path_rows()->Array:
 	return paths
 
 func _choose(kind:String):
-	if kind!="load" and (dirty or result.is_empty()):return
+	if kind=="author_resume":
+		if _resume_busy():return
+		_cancel_resume()
+	elif dirty or result.is_empty():
+		if kind!="load":return
 	if kind in ["author_export","author_validate","author_save"] and not author_ready():return
 	if kind in ["author_export","author_save"] and confirmed_author_sha!=str(author_result.value.author_document_sha256):return
 	if kind in ["map","hydro_report"]:
@@ -852,7 +935,8 @@ func _choose(kind:String):
 		dialog.title=say("Имя новой папки проекта","Name of new design folder") if kind=="author_export" else say("Имя новой папки экспорта","Name of new export folder")
 		if kind=="author_export":dialog.current_file=str(author_doc.id)+"-design"
 	else:
-		dialog.file_mode=FileDialog.FILE_MODE_OPEN_DIR;dialog.title=say("Папка экспорта для проверки","Export folder to validate")
+		dialog.file_mode=FileDialog.FILE_MODE_OPEN_DIR
+		dialog.title=say("Выбери сохранённую папку проекта","Choose saved design folder") if kind=="author_resume" else say("Выбери экспорт для проверки","Export folder to validate")
 	dialog.popup_centered_ratio(0.78)
 
 func _cancel():
@@ -863,6 +947,7 @@ func _file_selected(path:String):
 	var pinned_map:String=map_pin;map_pin=""
 	if kind=="load":load_preset(path);return
 	if kind=="author_load":load_author(path);return
+	if kind=="author_resume":_preview_resume(path);return
 	if kind in ["author_export","author_validate","author_save"] and not author_ready():return
 	if kind in ["author_export","author_save"]:
 		var confirmed:bool=confirmed_author_sha==str(author_result.value.author_document_sha256)
