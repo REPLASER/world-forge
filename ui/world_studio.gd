@@ -5,6 +5,7 @@ const F=preload("res://core/forge.gd")
 const W=preload("res://core/studio.gd")
 const E=preload("res://ui/requirements.gd")
 const EB=preload("res://ui/balance.gd")
+const AW=preload("res://ui/declaration.gd")
 const R=preload("res://core/region.gd")
 const D=preload("res://core/adoption.gd")
 const T=preload("res://core/terrain.gd")
@@ -61,6 +62,7 @@ var advanced_button:Button
 var requirements_button:Button
 var requirements_editor:E
 var balance_editor:EB
+var declaration_editor:AW
 var dialog:FileDialog
 var advanced_dialog:ConfirmationDialog
 var advanced_text:TextEdit
@@ -123,7 +125,7 @@ func _ready():
 	save_button=button(toolbar,"Сохранить пресет","Save preset",_choose.bind("preset"))
 	author_menu=MenuButton.new();toolbar.add_child(author_menu);translate(author_menu,"Проект","Design")
 	author_menu.get_popup().id_pressed.connect(_author_selected)
-	for i in 9:author_menu.get_popup().add_item("",i)
+	for i in 10:author_menu.get_popup().add_item("",i)
 	var spacer:=Control.new();toolbar.add_child(spacer);spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	export_button=button(toolbar,"Экспорт папки","Export folder",_choose.bind("export"))
 	validate_button=button(toolbar,"Проверить","Validate folder",_choose.bind("validate"))
@@ -183,6 +185,7 @@ func _ready():
 	advanced_text=TextEdit.new();advanced_dialog.add_child(advanced_text);advanced_text.custom_minimum_size=Vector2(720,460);advanced_text.wrap_mode=TextEdit.LINE_WRAPPING_NONE
 	requirements_editor=E.new();add_child(requirements_editor)
 	balance_editor=EB.new();add_child(balance_editor)
+	declaration_editor=AW.new();add_child(declaration_editor)
 	privacy=ConfirmationDialog.new();add_child(privacy);privacy.dialog_autowrap=true;privacy.confirmed.connect(_confirm_author_export);privacy.canceled.connect(_cancel)
 	organic_fields.hide();_language();_exports()
 
@@ -201,6 +204,7 @@ func open_screen(language_ru:bool):
 func _close():
 	if is_instance_valid(requirements_editor) and requirements_editor.visible:requirements_editor.hide();requirements_editor._cancel()
 	if is_instance_valid(balance_editor) and balance_editor.visible:balance_editor.hide();balance_editor._cancel()
+	if is_instance_valid(declaration_editor) and declaration_editor.visible:declaration_editor.hide();declaration_editor._cancel()
 	action="";confirmed_author_sha="";map_pin="";privacy_kind="";privacy_pin="";hide();_restore_aspect();close_requested.emit()
 
 func _restore_aspect():
@@ -223,7 +227,7 @@ func _language():
 	style_picker.set_item_text(0,say("Сетка","Grid"));style_picker.set_item_text(1,say("Картография","Cartographic"))
 	for i in 5:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект","Гидрология"][i],["Terrain","Sites","Corridors","Design","Hydrology"][i]))
 	var menu:=author_menu.get_popup()
-	for i in 9:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally"][i]))
+	for i in 10:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально","Мастер новой декларации"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally","New declaration wizard"][i]))
 	privacy.title=say("Локальный проектный экспорт","Local design export")
 	privacy.get_ok_button().text=say("Экспорт локально","Export locally")
 	privacy.get_cancel_button().text=say("Отмена","Cancel")
@@ -543,6 +547,7 @@ func _author_controls():
 	menu.set_item_disabled(4,not author_ready());menu.set_item_disabled(5,not author_ready())
 	menu.set_item_disabled(6,author_doc.is_empty() and author_error.is_empty())
 	menu.set_item_disabled(7,not author_ready());menu.set_item_disabled(8,not author_ready())
+	menu.set_item_disabled(9,no_world)
 
 func _drop_author():
 	author_doc={};author_result={};author_error="";author_label="";author_demo=false;confirmed_author_sha="";privacy_kind="";privacy_pin=""
@@ -563,6 +568,7 @@ func _author_selected(id:int):
 		6:_clear_author()
 		7:_open_balance()
 		8:_request_author_save()
+		9:_open_declaration()
 
 func _author_demo(closed:bool):
 	if not load_preset(ISLANDS):return
@@ -592,6 +598,23 @@ func _apply_balance(updated:Dictionary,base_pin:String)->Dictionary:
 	var check:=EB.check_edit(author_doc,updated)
 	if not check.ok:return check
 	if T.json_text(updated)==T.json_text(author_doc):return {"ok":true}
+	var serialized:=_canonical_author(updated)
+	if not serialized.ok:return serialized
+	var accepted:Dictionary=serialized.value
+	var canonical:String=serialized.text
+	var canonical_check:=EB.check_edit(author_doc,accepted)
+	if not canonical_check.ok:return canonical_check
+	if canonical==T.json_text(author_doc):return {"ok":true}
+	var audited:=D.adopt(source,accepted)
+	if not audited.ok:return audited
+	# Commit atomic after exact file-backed and existing adoption validation.
+	author_doc=accepted;author_result=audited;author_error="";author_demo=false
+	author_label=say("Отредактированная декларация","Edited declaration")
+	confirmed_author_sha="";privacy_kind="";privacy_pin="";action=""
+	stage_picker.select(3);_render();_exports()
+	return {"ok":true}
+
+func _canonical_author(updated:Dictionary)->Dictionary:
 	var text:String=T.json_text(updated)
 	if text.to_utf8_buffer().size()>F.MAX_BYTES:return F.issue("Edited declaration exceeds the 2 MiB input cap.")
 	# The existing file reader decodes integral JSON numbers as floats.
@@ -608,14 +631,28 @@ func _apply_balance(updated:Dictionary,base_pin:String)->Dictionary:
 	if T.json_text(before_semantics)!=T.json_text(after_semantics) or canonical.to_utf8_buffer().size()>F.MAX_BYTES:return F.issue("Edited declaration changed numeric semantics on JSON replay.")
 	var replay:=JSON.new()
 	if replay.parse(canonical)!=OK or not replay.data is Dictionary or T.json_text(replay.data)!=canonical:return F.issue("Edited declaration has no exact canonical file replay.")
-	var canonical_check:=EB.check_edit(author_doc,accepted)
-	if not canonical_check.ok:return canonical_check
-	if canonical==T.json_text(author_doc):return {"ok":true}
-	var audited:=D.adopt(source,accepted)
+	return {"ok":true,"value":accepted,"text":canonical}
+
+func _author_pin()->String:
+	return str(author_result.value.author_document_sha256) if author_ready() else ""
+
+func _open_declaration():
+	if dirty or result.is_empty():return
+	var template:=D.template(source)
+	if not template.ok:status.text=str(template.error);return
+	declaration_editor.open_draft(template.value,result,T.json_text(source),_author_pin(),ru,_apply_declaration)
+
+func _apply_declaration(document:Dictionary,source_pin:String,prior_pin:String)->Dictionary:
+	if dirty or result.is_empty() or T.json_text(source)!=source_pin or _author_pin()!=prior_pin:
+		return F.issue("Candidate source or previously accepted design changed. Open a fresh declaration.")
+	var prepared:=_canonical_author(document)
+	if not prepared.ok:return prepared
+	var audited:=D.adopt(source,prepared.value)
 	if not audited.ok:return audited
-	# Commit atomic after exact file-backed and existing adoption validation.
-	author_doc=accepted;author_result=audited;author_error="";author_demo=false
-	author_label=say("Отредактированная декларация","Edited declaration")
+	# Previous accepted authority stays untouched until a new exact document
+	# passes every existing profile, geometry, route and economic check.
+	author_doc=prepared.value;author_result=audited;author_error="";author_demo=false
+	author_label=say("Новая декларация","New declaration")
 	confirmed_author_sha="";privacy_kind="";privacy_pin="";action=""
 	stage_picker.select(3);_render();_exports()
 	return {"ok":true}
