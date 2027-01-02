@@ -8,6 +8,7 @@ const A=preload("res://core/atlas.gd")
 const G=preload("res://core/profile.gd")
 const B=preload("res://core/bundle.gd")
 const T=preload("res://core/terrain.gd")
+const H=preload("res://core/hydrology.gd")
 const K=preload("res://core/cartography.gd")
 const Q=preload("res://core/siting.gd")
 const C=preload("res://core/corridor.gd")
@@ -129,6 +130,7 @@ func _initialize():
 	verify_author_adoption()
 	verify_organic_terrain()
 	verify_cartography()
+	verify_hydrology()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -1640,3 +1642,58 @@ func verify_cartography():
 	expect(T.json_text(generated.value)==before and T.svg_text(generated.value)==grid,"presentation never mutates source or grid preview")
 	expect(map==K.svg_text(generated.value),"cartographic output deterministic")
 	expect(not W.save_map({}, "terrain",true,"unused.svg").ok,"unvalidated source cannot export map")
+
+
+func tiny_flow(y:Array,w:int,h:int,sea:int)->Array:
+	var land:Array=[]
+	for a in y:land.append(int(a)>sea)
+	return T.drain(y,land,w,h,2).flow_to
+
+func verify_hydrology():
+	var pit:Array=[]
+	for z in 5:
+		for x in 5:pit.append(-2 if x in [0,4] or z in [0,4] else (1 if x==2 and z==2 else 5))
+	var result:=H.compute(pit,5,5,0,2,tiny_flow(pit,5,5,0))
+	expect(result.ok and result.status=="CONDITIONAL_SPILL_POTENTIAL","explicit synthetic ring with dry pit")
+	if not result.ok:return
+	expect(result.summary.land_samples==9 and result.summary.source_to_dry_sink_land_cells==1 and result.summary.source_to_boundary_connected_land_cells==8 and result.summary.potential_conditional_land_cells==1 and result.summary.potential_outlet_land_cells==9,"exact pit source vs hypothetical contributing-cell accounting")
+	expect(result.spill_surface_m[12]==5 and result.fill_gap_m[12]==4 and result.overflow_to_index[12]==6 and result.conditional_overflow[12],"center's hypothetical fill gap and earlier-rank overflow path")
+	expect(result.basins.size()==1 and result.basins[0]=={"basin_id":"basin_0001","lowest_sample_index":12,"sample_count":1,"spill_elevation_m":5,"minimum_source_height_m":1,"maximum_fill_gap_m":4,"bounds_samples_xz":[2,2,2,2]},"exact basin identity and extent")
+	expect(result.overflow_edges==[[6,0,2,1,false]],"potential downstream contribution carries conditional count even on a downhill edge")
+	var enclosed:Array=pit.duplicate();enclosed[12]=-2
+	var e:=H.compute(enclosed,5,5,0,2,tiny_flow(enclosed,5,5,0))
+	expect(e.ok and not e.boundary_connected_below_sea[12] and e.source_terminal_class[12]==2 and e.summary.enclosed_below_sea_samples==1 and e.summary.source_to_enclosed_below_sea_land_cells==2,"enclosed below-sea basin never seeded as boundary sea")
+	expect(e.spill_surface_m[12]==5 and e.fill_gap_m[12]==7 and e.overflow_to_index[12]>=0,"enclosed low sample only a hypothetical fill gap, not zero-level outlet")
+	var closed:Array=[];closed.resize(25);closed.fill(5);closed[12]=1
+	var c:=H.compute(closed,5,5,0,2,tiny_flow(closed,5,5,0))
+	expect(c.ok and c.status=="HOLD_NO_OCEAN_OUTLET" and c.summary.closed_no_outlet_land_cells==25 and c.summary.potential_outlet_land_cells==0 and c.overflow_edges.is_empty() and c.spill_surface_m[12]==null,"closed domain does not invent off-grid outlet")
+	var isolated:Array=closed.duplicate();isolated[12]=-2
+	var z:=H.compute(isolated,5,5,0,2,tiny_flow(isolated,5,5,0))
+	expect(z.ok and z.status=="HOLD_NO_OCEAN_OUTLET" and z.summary.enclosed_below_sea_samples==1 and z.summary.closed_no_outlet_land_cells==24,"enclosed-water-only domain explicitly closed")
+	var wet:Array=[];wet.resize(25);wet.fill(-2)
+	var w:=H.compute(wet,5,5,0,2,tiny_flow(wet,5,5,0))
+	expect(w.ok and w.status=="NO_LAND_SAMPLES" and w.summary.boundary_connected_below_sea_samples==25 and w.summary.potential_outlet_land_cells==0,"all below-sea source does not invent contributing land")
+	var independent:Dictionary={"continent":[326,326,13,16,60,115],"islands":[10,7,3,3,6,70],"alternate":[670,653,16,69,243,154]}
+	for name in ["continent","islands","alternate"]:
+		var preset:=F.read_json("res://examples/world.organic."+name+".json")
+		var t:=T.generate(preset.value.terrain)
+		expect(t.ok,"actual seeded terrain for hydrology")
+		if not t.ok:return
+		var before:String=T.json_text(t.value);var mesh:String=T.obj_text(t.value)
+		var h:=H.analyze(t.value)
+		expect(h.ok,"source-backed optional hydrology result "+name)
+		if not h.ok:return
+		var d:Dictionary=h.value;var s:Dictionary=d.summary;var x:Array=independent[name]
+		expect([s.source_to_dry_sink_land_cells,s.potential_conditional_land_cells,s.land_basins,s.land_fill_gap_samples,s.maximum_land_fill_gap_m,s.potential_edge_count]==x,"independent integer full-grid expected hydrology measures "+name)
+		expect(s.source_to_dry_sink_land_cells+s.source_to_boundary_connected_land_cells+s.source_to_enclosed_below_sea_land_cells==s.land_samples and s.potential_outlet_land_cells+s.closed_no_outlet_land_cells==s.land_samples and s.potential_downhill_land_cells+s.potential_conditional_land_cells==s.potential_outlet_land_cells,"strict and potential contributor balances exact")
+		var valid:=true
+		for i in d.overflow_to_index.size():
+			var parent:int=d.overflow_to_index[i]
+			if parent>=0 and (d.flood_rank[parent]>=d.flood_rank[i] or d.spill_surface_m[parent]>d.spill_surface_m[i]):valid=false
+			if d.conditional_catchment_cells[i]>d.overflow_catchment_cells[i]:valid=false
+		expect(valid,"acyclic earlier-rank routes and conditional count bounded")
+		expect(T.json_text(t.value)==before and T.obj_text(t.value)==mesh and not d.scope.terrain_modified and not d.scope.actual_water_volume and not d.scope.used_by_site_or_road_constraints and not d.scope.physical_or_service_authority,"optional report never mutates terrain/OBJ or claims physical resource")
+		expect(H.audit(t.value,d).ok,"exact hydrology replay")
+		var tamper:Dictionary=d.duplicate(true);tamper.summary.potential_conditional_land_cells+=1
+		expect(not H.audit(t.value,tamper).ok,"tampered hydrology summary refused")
+		expect(H.svg_text(t.value,d,true).contains("Amber is hypothetical, not water") and H.svg_text(t.value,d,false).contains("Original source contributors"),"native grid/cartography analysis labels distinguish scope")

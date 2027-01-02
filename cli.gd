@@ -11,6 +11,7 @@ const T=preload("res://core/terrain.gd")
 const Q=preload("res://core/siting.gd")
 const C=preload("res://core/corridor.gd")
 const W=preload("res://core/studio.gd")
+const H=preload("res://core/hydrology.gd")
 const D=preload("res://core/adoption.gd")
 
 func _initialize():
@@ -31,6 +32,29 @@ func _initialize():
 		if not result.ok:fail(result.error);return
 		print(JSON.stringify(result));quit(0);return
 
+	if (args.size()==3 and args[0] in ["world-hydrology","validate-hydrology"]) or (args.size()==4 and args[0]=="world-hydrology-map"):
+		var preset:=F.read_json(args[1])
+		if not preset.ok:fail(preset.error);return
+		var built:=W.generate(preset.value)
+		if not built.ok:fail(built.error);return
+		if args[0]=="validate-hydrology":
+			var proof:=F.read_json(args[2])
+			if not proof.ok:fail(proof.error);return
+			var verified:=H.audit(built.terrain,proof.value)
+			if not verified.ok:fail(verified.error);return
+			print(JSON.stringify(verified));quit(0);return
+		var analysis:=H.analyze(built.terrain)
+		if not analysis.ok:fail(analysis.error);return
+		var saved:Dictionary
+		if args[0]=="world-hydrology":
+			saved=T.write_new(args[2],"json",T.json_text(analysis.value))
+		else:
+			if args[2] not in ["grid","cartographic"]:fail("Hydrology map style must be grid or cartographic.");return
+			var body:String=H.svg_text(built.terrain,analysis.value,args[2]=="cartographic")
+			if body.is_empty():fail("Hydrology map unavailable or oversized.");return
+			saved=T.write_new(args[3],"svg",body)
+		if not saved.ok:fail(saved.error);return
+		print(JSON.stringify({"ok":true,"status":analysis.value.status,"summary":analysis.value.summary,"physical_or_service_authority":false}));quit(0);return
 	if args.size()==5 and args[0]=="world-map":
 		if args[2] not in ["terrain","sites","corridors"] or args[3] not in ["grid","cartographic"]:fail("Expected world-map PRESET terrain|sites|corridors grid|cartographic OUTPUT.svg");return
 		var doc:=F.read_json(args[1])
@@ -269,7 +293,7 @@ func _initialize():
 		quit(0)
 		return
 	if (args.size()!=7 and args.size()!=8) or args[0]!="generate":
-		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn | profile-compile PROFILE SCENARIO OUTPUT.json | validate-profile PROFILE SCENARIO PROJECT.json | bundle-export ATLAS_SOURCE REPORT NEW_DIRECTORY | validate-bundle ATLAS_SOURCE REPORT DIRECTORY | terrain-generate PARAMS OUTPUT.json | terrain-preview PARAMS OUTPUT.svg | validate-terrain PARAMS RESULT.json | terrain-mesh PARAMS RESULT.json OUTPUT.obj | site-generate TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.json | site-preview TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.svg | validate-sites TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json | site-atlas TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json OUTPUT.json | corridor-generate TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.json | corridor-preview TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.svg | validate-corridors TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json | corridor-atlas TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json OUTPUT.json | world-map PRESET STAGE STYLE OUTPUT.svg | world-build PRESET NEW_FOLDER | validate-world PRESET FOLDER | adoption-template PRESET OUTPUT.json | world-adopt PRESET AUTHOR_JSON NEW_FOLDER | validate-adoption PRESET AUTHOR_JSON FOLDER")
+		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn | profile-compile PROFILE SCENARIO OUTPUT.json | validate-profile PROFILE SCENARIO PROJECT.json | bundle-export ATLAS_SOURCE REPORT NEW_DIRECTORY | validate-bundle ATLAS_SOURCE REPORT DIRECTORY | terrain-generate PARAMS OUTPUT.json | terrain-preview PARAMS OUTPUT.svg | validate-terrain PARAMS RESULT.json | terrain-mesh PARAMS RESULT.json OUTPUT.obj | site-generate TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.json | site-preview TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.svg | validate-sites TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json | site-atlas TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json OUTPUT.json | corridor-generate TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.json | corridor-preview TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.svg | validate-corridors TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json | corridor-atlas TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json OUTPUT.json | world-hydrology PRESET REPORT.json | validate-hydrology PRESET REPORT.json | world-hydrology-map PRESET grid|cartographic OUTPUT.svg | world-map PRESET STAGE STYLE OUTPUT.svg | world-build PRESET NEW_FOLDER | validate-world PRESET FOLDER | adoption-template PRESET OUTPUT.json | world-adopt PRESET AUTHOR_JSON NEW_FOLDER | validate-adoption PRESET AUTHOR_JSON FOLDER")
 		return
 	for i in range(2,6):
 		if not args[i].is_valid_int(): fail("Invalid integer: "+args[i]); return
