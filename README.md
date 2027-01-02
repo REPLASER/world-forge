@@ -1,5 +1,5 @@
 # World Forge · procedural world design studio
-**Version 0.24 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+**Version 0.25 (development preview). MIT licensed.** [Русская версия](README.ru.md)
 
 World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
 
@@ -19,7 +19,7 @@ Verified on Windows with Godot 4.8 stable / Compatibility rendering. The project
 
 ## Quick start: World Studio
 
-1. Start the project and click **World studio**. Select the classic Continent/Islands or an example under **Organic**, adjust the seed and geography parameters, or open **All parameters JSON** for complete role/road constraints. Generate, and switch between Terrain, Sites and Corridors.
+1. Start the project and click **World studio**. Select the classic Continent/Islands or an example under **Organic**, adjust the seed and geography parameters, use **Site & route requirements** for explicit role constraints, authored locks and route pairs, or open **All parameters JSON** for the complete source. Generate, and switch between Terrain, Sites and Corridors.
 2. Under **Design**, select **Demo: islands, enabled** (or disabled) to see a real author-supplied neutral declaration and modeled deficit. The teal markers/route are design declarations, not physically verified roads. No automatic approval is made in your own world.
 3. For your project, generate a complete candidate map, save an empty approval template, fill the explicit profile/scenario/site/route fields described in [FORMAT.md](FORMAT.md), and open your author declaration. Source hashes, role fit, path state and local pad extent are checked. Invalid declarations cannot export or replace the candidate map.
 4. Export the candidate world or the accepted design to a **new local folder** and use Validate folder. The design bundle contains local site plans, neutral JSON/CSV and reproducible provenance; export any local plan to a standard Godot TSCN via the existing scene command. The design report includes author data: keep private inputs private.
@@ -371,3 +371,14 @@ python tools/read_cartography.py organic-continent/terrain.json terrain-map.svg
 ```
 
 First create the matching terrain report with the existing world-build example above. world-map PRESET terrain|sites|corridors grid|cartographic OUTPUT.svg replays the explicit source; new SVG only. The independent consumer verifies the clipped base polygon/coast/contour geometry at the published 0.001 SVG pixel precision; it does not verify color, physical accessibility or other overlays. The source remains the same integer heightfield and exact OBJ, not the illustrated SVG. It is not a high-resolution terrain generator, hydraulic model or source anonymizer. Its normal runoff graph can retain closed sinks; later hydrology work requires explicit algorithms rather than cosmetic river painting.
+
+
+## Structured site and route requirements (0.25)
+
+In World Studio open **Site & route requirements**. Edit the existing source without writing JSON: three localized tabs expose role IDs, counts, suitable land biomes, pad radius, slope, elevation, explicit water proximity and distance, site seed, spacing and profile ID; authored slot locks with exact X/Z sample coordinates; route IDs, pairs of declared slots and land-biome costs (integer 1–1000 or blocked). Existing terrain and road controls remain in Studio; All parameters JSON remains available.
+
+A new role is blank and invalid until completed, or explicitly cloned from selected constraints with new ID/count required. New locks and route pairs have blank/sentinel fields until explicitly completed. For an existing visible candidate, Copy current candidate coordinates copies only its current source sample into the lock draft; it does not confirm suitability and never relocates a lock automatically. If a role/count change leaves dangling locks or route endpoints, the references remain visible as missing. Remove or correct them explicitly. The existing validators reject invalid or duplicate IDs, unavailable endpoints, invalid costs and other schema violations.
+
+All changes are made to a separate draft. Apply and build invokes the same strict World Studio source generator; only a successful current validation replaces the previous source/map. A refusal stays in the editor with the error and previous accepted map unchanged. Cancel discards the draft. An unchanged successful Apply retains the existing author declaration; a changed source requires fresh approval. Save the accepted old-schema preset and validate the normal world export as before. No automatic production, capacity, physical rights or route approval. This adds no new data schema.
+
+Adjacent native map numbers use deterministic presentation-only callouts with leaders to their exact source sample centers. The existing SVG data/marker positions are not moved; the editor and map remain local.
