@@ -247,7 +247,7 @@ func _help(parent:Control,a:String,b:String)->Label:
 func set_simple_mode(enabled:bool=true)->bool:
 	if not enabled:return not simple_mode
 	if simple_mode:return true
-	simple_mode=true;main_panel.theme=Presentation.make()
+	simple_mode=true;main_panel.theme=Presentation.make();world_studio.set_guided_mode()
 	var mast:HBoxContainer=refs.mast;var root:VBoxContainer=refs.root
 	var title:Label=refs.title;title.add_theme_font_size_override("font_size",24)
 	root.add_theme_constant_override("separation",6)

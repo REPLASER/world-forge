@@ -13,6 +13,7 @@ const R=preload("res://core/region.gd")
 const D=preload("res://core/adoption.gd")
 const T=preload("res://core/terrain.gd")
 const H=preload("res://core/hydrology.gd")
+const Guide=preload("res://ui/world_guide.gd")
 const CONTINENT:="res://examples/world.continent.json"
 const ISLANDS:="res://examples/world.islands.json"
 const ORGANIC_CONTINENT:="res://examples/world.organic.continent.json"
@@ -21,6 +22,10 @@ const ORGANIC_ALTERNATE:="res://examples/world.organic.alternate.json"
 const DEMO_OPEN:="res://examples/adoption.islands.json"
 const DEMO_CLOSED:="res://examples/adoption.islands.closed.json"
 var ru:=true
+var guided_mode:=false
+var guide:Guide
+var guide_refs:Dictionary={}
+var guide_requirements_pin:=""
 var source:Dictionary={}
 var result:Dictionary={}
 var dirty:=true
@@ -122,11 +127,11 @@ func _ready():
 	var panel:=StyleBoxFlat.new();panel.bg_color=Color("#1c2d2b");add_theme_stylebox_override("panel",panel)
 	var margins:=MarginContainer.new();add_child(margins)
 	for side in ["left","right","top","bottom"]:margins.add_theme_constant_override("margin_"+side,14)
-	var layout:=VBoxContainer.new();margins.add_child(layout);layout.add_theme_constant_override("separation",8)
+	var layout:=VBoxContainer.new();margins.add_child(layout);layout.add_theme_constant_override("separation",8);guide_refs.layout=layout
 	var head:=HBoxContainer.new();layout.add_child(head)
 	var heading:=title(head,"СТУДИЯ МИРА","WORLD STUDIO",27);heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	language_button=button(head,"EN","RU",_switch_language);back_button=button(head,"Назад","Back",_close)
-	var toolbar:=HBoxContainer.new();layout.add_child(toolbar)
+	var toolbar:=HBoxContainer.new();layout.add_child(toolbar);guide_refs.toolbar=toolbar
 	continent_button=button(toolbar,"Континент","Continent",load_preset.bind(CONTINENT))
 	islands_button=button(toolbar,"Архипелаг","Islands",load_preset.bind(ISLANDS))
 	organic_menu=MenuButton.new();toolbar.add_child(organic_menu);translate(organic_menu,"Органика","Organic")
@@ -141,9 +146,9 @@ func _ready():
 	export_button=button(toolbar,"Экспорт мира","World export",_choose.bind("export"))
 	validate_button=button(toolbar,"Проверить","Validate folder",_choose.bind("validate"))
 	var split:=HBoxContainer.new();layout.add_child(split);split.size_flags_vertical=Control.SIZE_EXPAND_FILL;split.add_theme_constant_override("separation",14)
-	var left:=VBoxContainer.new();split.add_child(left);left.custom_minimum_size.x=280
-	title(left,"ПАРАМЕТРЫ","PARAMETERS")
-	var sc:=ScrollContainer.new();left.add_child(sc);sc.size_flags_vertical=Control.SIZE_EXPAND_FILL;sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	var left:=VBoxContainer.new();split.add_child(left);left.custom_minimum_size.x=280;guide_refs.left=left
+	guide_refs.left_heading=title(left,"ПАРАМЕТРЫ","PARAMETERS")
+	var sc:=ScrollContainer.new();left.add_child(sc);sc.size_flags_vertical=Control.SIZE_EXPAND_FILL;sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;guide_refs.scroll=sc
 	var settings:=VBoxContainer.new();sc.add_child(settings);settings.size_flags_horizontal=Control.SIZE_EXPAND_FILL;settings.add_theme_constant_override("separation",4)
 	algorithm_picker=picker(settings,"Алгоритм","Algorithm");algorithm_picker.add_item("Classic v1");algorithm_picker.add_item("Organic v2");algorithm_picker.item_selected.connect(_algorithm_changed)
 	field(settings,"seed","Seed","Seed",0,1000000000)
@@ -206,6 +211,10 @@ func _ready():
 	organic_fields.hide();_language();_exports()
 
 
+func set_guided_mode():
+	if guided_mode:return
+	guided_mode=true;guide=Guide.new();guide.build(self,guide_refs);_language();_exports()
+
 func open_screen(language_ru:bool):
 	ru=language_ru;_language()
 	if not aspect_saved:
@@ -213,11 +222,17 @@ func open_screen(language_ru:bool):
 		saved_aspect=active_window.content_scale_aspect;aspect_saved=true
 		active_window.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_EXPAND
 	show()
-	if source.is_empty():load_preset(CONTINENT)
+	if source.is_empty():
+		if guided_mode:guide.refresh()
+		else:load_preset(CONTINENT)
 	else:_render()
-	generate_button.grab_focus()
+	if guided_mode:
+		if guide.input_active:guide.generate.grab_focus()
+		else:guide.steps[clampi(stage_picker.selected,0,3)].grab_focus()
+	else:generate_button.grab_focus()
 
 func _close():
+	if guided_mode:guide.cancel_pending();guide.confirm.hide()
 	handoff_epoch+=1;handoff_in_progress=false
 	if is_instance_valid(requirements_editor) and requirements_editor.visible:requirements_editor.hide();requirements_editor._cancel()
 	if is_instance_valid(balance_editor) and balance_editor.visible:balance_editor.hide();balance_editor._cancel()
@@ -260,6 +275,7 @@ func _language():
 		"Candidates only, not approved roads or settlements. Local export retains preset data and coordinates; they may be sensitive.")
 	advanced_dialog.title=say("Все параметры пресета JSON","All preset parameters JSON")
 	advanced_dialog.get_ok_button().text=say("Применить","Apply")
+	if guided_mode:guide.language()
 
 func _exports():
 	var disabled:bool=dirty or result.is_empty()
@@ -267,6 +283,9 @@ func _exports():
 	save_button.disabled=disabled;export_button.disabled=disabled;validate_button.disabled=disabled
 	save_map_button.disabled=disabled or stage_key()=="design" or (stage_key()=="hydrology" and (hydro_result.is_empty() or preview.texture==null))
 	hydro_button.visible=stage_key()=="hydrology";hydro_button.disabled=disabled or hydro_result.is_empty();_author_controls()
+	if guided_mode:
+		if preview.texture==null:save_map_button.disabled=true
+		guide.refresh()
 
 func _organic_selected(index:int):
 	if index>=0 and index<3:load_preset([ORGANIC_CONTINENT,ORGANIC_ISLANDS,ORGANIC_ALTERNATE][index])
@@ -281,6 +300,8 @@ func _form_changed(index:int):
 
 func _mark_dirty(_value:Variant=null):
 	if filling:return
+	if guided_mode and author_ready():
+		populate(source);status.text=say("Изменяй принятый мир через явный ввод параметров или требования.","Edit accepted geography through explicit input or requirements.");return
 	dirty=true;result={};hydro_result={};hydro_error="";preview.texture=null;details.text="";_drop_author();_refresh_markers()
 	banner.text=say("Параметры изменены","Parameters changed")
 	status.text=say("Создай мир заново. Старый результат не экспортируется.","Regenerate. Old results cannot be exported.")
@@ -323,37 +344,49 @@ func _fail(message:String):
 	_exports()
 
 func apply_source(spec:Variant)->bool:
+	if guided_mode:return guide.request_candidate(spec,0)
 	var built:=W.generate(spec)
 	if not built.ok:_fail(str(built.error));return false
 	return _accept_built(built)
 
-func _accept_built(built:Dictionary)->bool:
-	_drop_author();hydro_result={};hydro_error="";source=built.preset;result=built;dirty=false;populate(source);_render();_exports()
+func _accept_built(built:Dictionary,verified_raster:Image=null)->bool:
+	_drop_author();hydro_result={};hydro_error="";source=built.preset;result=built;dirty=false;populate(source);_render(verified_raster);_exports()
 	return not dirty
 
 func load_preset(path:String)->bool:
 	var read:=F.read_json(path)
-	if not read.ok:_fail(str(read.error));return false
+	if not read.ok:
+		if guided_mode:guide.refuse(str(read.error))
+		else:_fail(str(read.error))
+		return false
 	return apply_source(read.value)
 
 func regenerate():
 	apply_source(current_spec())
 
-func _requirements():
+func _requirements(confirmed:bool=false):
 	if source.is_empty():return
+	if guided_mode:
+		if author_ready() and not confirmed:guide.ask_requirements();return
+		guide_requirements_pin=_author_pin()
 	var doc:Dictionary=current_spec()
 	var rows:Array=[] if dirty or result.is_empty() else result.siting.sites
 	requirements_editor.open_draft(doc,rows,ru,_commit_requirements)
 
 func _commit_requirements(built:Dictionary,pin:String)->bool:
+	if guided_mode and _author_pin()!=guide_requirements_pin:return false
 	if source.is_empty() or T.json_text(current_spec())!=pin or not built.get("ok",false):return false
 	if not dirty and T.json_text(built.preset)==T.json_text(source):return true
 	var stage:String="corridors" if stage_key()=="design" else ("terrain" if stage_key()=="hydrology" else stage_key())
 	var probe:=Image.new()
-	var body:String=W.svg(built,stage,cartographic())
+	var use_style:=cartographic()
+	var body:String=W.svg(built,stage,use_style)
 	if body.is_empty() or probe.load_svg_from_string(body,1.0)!=OK:
-		body=W.svg(built,stage,false)
+		use_style=false;body=W.svg(built,stage,false)
 		if body.is_empty() or probe.load_svg_from_string(body,1.0)!=OK:return false
+	if guided_mode:
+		guide.resumed();stage_picker.select(2 if stage=="corridors" else (1 if stage=="sites" else 0));style_picker.select(1 if use_style else 0)
+		return _accept_built(built,probe)
 	return _accept_built(built)
 
 func _advanced():
@@ -363,7 +396,11 @@ func _advanced():
 
 func _apply_advanced():
 	var parser:=JSON.new()
-	if parser.parse(advanced_text.text)!=OK:_fail(say("Неверный JSON: ","Invalid JSON: ")+parser.get_error_message());return
+	if parser.parse(advanced_text.text)!=OK:
+		var issue:String=say("Неверный JSON: ","Invalid JSON: ")+parser.get_error_message()
+		if guided_mode:guide.refuse(issue)
+		else:_fail(issue)
+		return
 	apply_source(parser.data)
 
 func _stage_changed(_unused:int):
@@ -378,6 +415,10 @@ func stage_key()->String:
 	return ["terrain","sites","corridors","design","hydrology"][maxi(0,stage_picker.selected)]
 
 func status_name(code:String)->String:
+	var text:String=_localized_status(code)
+	return text+" ["+code+"]" if guided_mode and ru and code.begins_with("HOLD_") else text
+
+func _localized_status(code:String)->String:
 	if not ru:return code
 	match code:
 		"GEOMETRIC_CANDIDATE":return "геометрический кандидат"
@@ -396,7 +437,9 @@ func _render(verified_raster:Image=null):
 		var count:=0
 		for req in source.siting.requests:count+=int(req.count)
 		spec_info.text=say("%d площадок • %d фиксаций • %d пар дорог. Детали — JSON.","%d site slots • %d locks • %d route pairs. Details: JSON.")%[count,source.siting.locks.size(),source.corridors.routes.size()]
-	if dirty or result.is_empty():return
+	if dirty or result.is_empty():
+		if guided_mode:guide.refresh()
+		return
 	var t:Dictionary=result.terrain;var s:Dictionary=result.siting.summary;var c:Dictionary=result.corridors.summary
 	banner.text=say("Площадки %d/%d | пути %d/%d | HOLD: точек %d, путей %d","Sites %d/%d | paths %d/%d | HOLD: sites %d, paths %d")%[s.valid_candidates,s.requested_sites,c.geometric_candidates,c.requested_routes,s.unmet_sites,c.held_routes]
 	banner.add_theme_color_override("font_color",Color("#f2a66d") if c.status=="HOLD" else Color("#d7e8b7"))
@@ -447,6 +490,9 @@ func _render(verified_raster:Image=null):
 				style_picker.select(0);_render();status.text=say("Картография недоступна; показан исходный сеточный вид.","Cartography unavailable; original grid shown.");return
 			if stage=="hydrology":
 				preview.texture=null;save_map_button.disabled=true;status.text=say("Вид стока недоступен; исходный мир сохранён.","Hydrology view unavailable; original world retained.");return
+			if guided_mode:
+				preview.texture=null;save_map_button.disabled=true;_refresh_markers()
+				status.text=say("Вид карты недоступен; исходный мир сохранён.","Map view unavailable; original world retained.");return
 			_fail(say("Не удалось создать карту.","Map render failed."));return
 	var w:int=t.parameters.width;var h:int=t.parameters.height;var scale:=minf(790.0/float(w),510.0/float(h))
 	var crop:=Rect2i(16,72,ceili(float(w)*scale)+24,ceili(float(h)*scale)+24)
@@ -462,6 +508,7 @@ func _render(verified_raster:Image=null):
 			lines.append(say("Янтарь: дефицит высоты • фиолетовый: замкнутые низины • красное кольцо: исходная впадина.","Amber cells: fill gap • violet: enclosed below sea • red rings: source dry sinks."))
 	elif stage=="design":
 		lines.append_array(PackedStringArray(_author_details()))
+		if guided_mode and not author_ready():lines.append("HOLD — "+say("нет принятой декларации","no accepted declaration"))
 	elif stage=="terrain":
 		if t.parameters.schema=="wf.terrain_params.v2":lines.append(say("Органика v2 | берег: %d рёбер сетки | рельефная подсветка только для карты.","Organic v2 | coast: %d grid edges | hillshade is map-only.")%t.summary.coast_edges_cardinal)
 		lines.append(say("Суша: %d | море: %d | массивы суши: %d","Land: %d | sea: %d | land masses: %d")%[t.summary.land_samples,t.summary.sea_samples,t.summary.land_components_cardinal])
@@ -480,6 +527,7 @@ func _render(verified_raster:Image=null):
 			var length:String="" if row.horizontal_length_m==null else " | %d m"%row.horizontal_length_m
 			lines.append("#%d–#%d %s | %s%s"%[marker_number(row.from_site_id),marker_number(row.to_site_id),row.route_id,status_name(row.status),length])
 	details.text="\n".join(lines)
+	if guided_mode:guide.refresh()
 
 func marker_rows()->Array:
 	var rows:Array=[]
@@ -579,8 +627,10 @@ func _drop_author():
 	author_doc={};author_result={};author_error="";author_label="";author_demo=false;confirmed_author_sha="";privacy_kind="";privacy_pin=""
 	_author_controls()
 
-func _clear_author():
+func _clear_author(confirmed:bool=false):
+	if guided_mode and author_ready() and not confirmed:guide.ask_clear();return
 	_drop_author();_render()
+	if guided_mode:_exports()
 	status.text=say("Декларация снята. Карта кандидатов не изменена.","Declaration cleared. Candidate map unchanged.")
 
 func _author_selected(id:int):
@@ -601,11 +651,20 @@ func _author_selected(id:int):
 		13:_choose("author_resume")
 
 func _author_demo(closed:bool):
+	if guided_mode:
+		var p:=F.read_json(ISLANDS);var path:String=DEMO_CLOSED if closed else DEMO_OPEN;var a:=F.read_json(path)
+		if not p.ok or not a.ok:guide.refuse(str(p.get("error",a.get("error","Demo unavailable"))));return
+		guide.request_author(p.value,a.value,path.get_file(),true);return
 	if not load_preset(ISLANDS):return
 	load_author(DEMO_CLOSED if closed else DEMO_OPEN,true)
 
 func load_author(path:String,is_demo:bool=false)->bool:
 	if dirty or result.is_empty():return false
+	if guided_mode:
+		var prospective:=F.read_json(path)
+		if not prospective.ok:guide.refuse(str(prospective.error));return false
+		if not prospective.value is Dictionary:guide.refuse("Expected an author declaration dictionary.");return false
+		return guide.request_author(source,prospective.value,path.get_file(),is_demo)
 	_drop_author()
 	var read:=F.read_json(path)
 	if not read.ok:
@@ -762,10 +821,12 @@ func _apply_declaration(document:Dictionary,source_pin:String,prior_pin:String)-
 	return {"ok":true}
 
 func _resume_busy()->bool:
-	return handoff_in_progress or requirements_editor.visible or balance_editor.visible or declaration_editor.visible or scenario_editor.visible or profile_editor.visible or advanced_dialog.visible or privacy.visible
+	return handoff_in_progress or requirements_editor.visible or balance_editor.visible or declaration_editor.visible or scenario_editor.visible or profile_editor.visible or advanced_dialog.visible or privacy.visible or (guided_mode and guide.confirm.visible)
 
 func _resume_pin()->String:
-	return T.json_text({"source":source,"controls":current_spec(),"dirty":dirty,"author":author_doc,"author_pin":_author_pin(),"stage":stage_key(),"style":cartographic(),"epoch":handoff_epoch})
+	var state:Dictionary={"source":source,"controls":current_spec(),"dirty":dirty,"author":author_doc,"author_pin":_author_pin(),"stage":stage_key(),"style":cartographic(),"epoch":handoff_epoch}
+	if guided_mode:state["guided_draft"]=guide.state_pin()
+	return T.json_text(state)
 
 func _cancel_resume():
 	resume_pending={};resume_state_pin=""
@@ -828,6 +889,7 @@ func _confirm_resume():
 	author_error="";author_demo=false;author_label=str(chosen.path).get_file()
 	action="";map_pin=""
 	populate(source)
+	if guided_mode:guide.resumed()
 	stage_picker.select(3);style_picker.select(1 if chosen.cartographic else 0)
 	_render(chosen.raster);_exports()
 	status.text=say("Открыт сохранённый проект: ","Opened saved design: ")+str(author_doc.id)+" | "+status.text
