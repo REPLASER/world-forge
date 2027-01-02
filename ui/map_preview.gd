@@ -1,6 +1,6 @@
 extends Control
-## View-only map camera. The source raster is never resampled or edited here.
-## At Fit the original native TextureRect uses its original full-panel fit.
+## View-only map camera. The logical 1x raster is never replaced by detail.
+## At Fit the original TextureRect path and pixels remain unchanged.
 signal view_changed
 const STEPS:Array[float]=[1.0,1.5,2.0,3.0,4.0]
 var zoom_index:=0
@@ -8,12 +8,42 @@ var pan_offset:=Vector2.ZERO
 var navigation_enabled:=false
 var dragging:=false
 var image:TextureRect
+# At most one optional, lazily rasterized 2x texture for the current view.
+# Geometry and all coordinate methods below still use the original texture.
+var detail_texture:Texture2D
+var detail_key:=""
+var detail_loader:Callable
+var detail_attempted:=false
 var texture:Texture2D:
 	set(value):
 		texture=value
 		if texture==null:
+			_clear_detail()
 			zoom_index=0;pan_offset=Vector2.ZERO;dragging=false
 		_sync_view()
+
+func _clear_detail():
+	if is_instance_valid(image) and image.texture==detail_texture:image.texture=texture
+	detail_texture=null;detail_key="";detail_loader=Callable();detail_attempted=false
+
+func set_raster(base:Texture2D,key:String,loader:Callable):
+	# Release the old optional raster before creating the next; unchanged
+	# source/stage/style/SVG identity can keep the one cached variant.
+	if key!=detail_key or key.is_empty() or texture==null or base==null or base.get_size()!=texture.get_size():
+		_clear_detail()
+	detail_key=key;detail_loader=loader
+	texture=base
+
+func _display_texture()->Texture2D:
+	if texture==null or zoom_factor()<2.0 or detail_key.is_empty():return texture
+	if not detail_attempted:
+		detail_attempted=true
+		if detail_loader.is_valid():
+			var candidate:Variant=detail_loader.call()
+			if candidate is Texture2D and candidate.get_size()==texture.get_size()*2.0:
+				detail_texture=candidate
+	# A missing/invalid detail result is a stable fallback for this identity.
+	return detail_texture if detail_texture!=null else texture
 
 func _ready():
 	clip_contents=true
@@ -59,7 +89,8 @@ func _clamp_pan():
 func _sync_view():
 	_clamp_pan()
 	if is_instance_valid(image):
-		if image.texture!=texture:image.texture=texture
+		var shown:Texture2D=_display_texture()
+		if image.texture!=shown:image.texture=shown
 		if zoom_index==0:
 			# Identical to the 0.36 fit path, including native raster sampling.
 			image.position=Vector2.ZERO;image.size=size

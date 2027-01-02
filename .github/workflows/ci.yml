@@ -102,7 +102,7 @@ jobs:
             exit 1
           fi
 
-      - name: Guided design result, local export and contextual validation
+      - name: Guided design metrics, themed review, local export and contextual validation
         shell: bash
         run: |
           set -euo pipefail
@@ -110,7 +110,7 @@ jobs:
           log="$scratch/handoff.log"
           export WORLD_FORGE_QA_DIR="$scratch"
           timeout 120s godot --headless --path . --script res://tests/world_handoff_ui.gd 2>&1 | tee "$log"
-          grep -Eq '^WORLD_HANDOFF_UI ([1-9][0-9]*)/\1; failures=0$' "$log"
+          grep -Fxq 'WORLD_HANDOFF_UI 56/56; failures=0' "$log"
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
             exit 1
           fi
@@ -131,7 +131,7 @@ jobs:
             exit 1
           fi
 
-      - name: World Studio map navigation and source-preserving zoom
+      - name: World Studio map navigation and source-preserving detail zoom
         shell: bash
         run: |
           set -euo pipefail
@@ -139,7 +139,7 @@ jobs:
           log="$scratch/navigation.log"
           export WORLD_FORGE_QA_DIR="$scratch"
           timeout 120s godot --headless --path . --script res://tests/world_map_navigation_ui.gd 2>&1 | tee "$log"
-          grep -Eq '^WORLD_MAP_NAVIGATION ([1-9][0-9]*)/\1; failures=0$' "$log"
+          grep -Fxq 'WORLD_MAP_NAVIGATION 64/64; failures=0' "$log"
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
             exit 1
           fi
