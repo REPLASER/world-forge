@@ -1,0 +1,1723 @@
+{
+  "description": "Independent geometry-only parcel probe; neutral market.plan.json fixture, exact per-ID canonical grid rows and metrics. No authority.",
+  "metrics": {
+    "doors_with_boundary_route": 16,
+    "hold_count": 3,
+    "intersections_with_reserved_cells": 0,
+    "intersections_with_road_cells": 0,
+    "intersections_with_source_footprint_cells": 0,
+    "pairwise_proposal_conflict_cells": 0,
+    "physical_access_verified": false,
+    "proposal_count": 13,
+    "proposed_extra_cells": 75,
+    "remaining_open_cells": 462,
+    "reserve_cells": 149,
+    "reviewed_modules": 16,
+    "road_cells": 107,
+    "road_cells_reached_from_boundary": 107,
+    "separate_water_mask": "NOT_EXPOSED_BY_SOURCE",
+    "source_footprint_cells": 71,
+    "source_open_cells": 537,
+    "statuses": {
+      "GEOMETRY_PROPOSAL": 13,
+      "HOLD_COMPETING_PROPOSALS": 1,
+      "HOLD_NO_GEOMETRIC_EXTENSION": 1,
+      "HOLD_UNSUPPORTED_FOOTPRINT": 1
+    },
+    "valid_adjacent_doors": 16,
+    "valid_boundary_route_for_all_proposals": true
+  },
+  "rows": [
+    {
+      "additional_cells": [
+        [
+          17,
+          11
+        ],
+        [
+          18,
+          11
+        ],
+        [
+          19,
+          11
+        ],
+        [
+          17,
+          12
+        ],
+        [
+          18,
+          12
+        ],
+        [
+          19,
+          12
+        ]
+      ],
+      "additional_cells_n": 6,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 3,
+      "candidate_count_before_competition": 2,
+      "candidate_rejection_reasons": {
+        "blocked_building": 3,
+        "side_without_street_frontage": 6
+      },
+      "door": [
+        18,
+        14
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        0,
+        1
+      ],
+      "footprint_cells": [
+        [
+          17,
+          13
+        ],
+        [
+          18,
+          13
+        ],
+        [
+          19,
+          13
+        ],
+        [
+          17,
+          14
+        ],
+        [
+          18,
+          14
+        ],
+        [
+          19,
+          14
+        ]
+      ],
+      "footprint_cells_n": 6,
+      "front_road_cell": [
+        18,
+        15
+      ],
+      "high_u_side_extension": 0,
+      "id": "B001",
+      "kit": "grain_store",
+      "low_u_side_extension": 0,
+      "proposed_envelope_cells": [
+        [
+          17,
+          11
+        ],
+        [
+          18,
+          11
+        ],
+        [
+          19,
+          11
+        ],
+        [
+          17,
+          12
+        ],
+        [
+          18,
+          12
+        ],
+        [
+          19,
+          12
+        ],
+        [
+          17,
+          13
+        ],
+        [
+          18,
+          13
+        ],
+        [
+          19,
+          13
+        ],
+        [
+          17,
+          14
+        ],
+        [
+          18,
+          14
+        ],
+        [
+          19,
+          14
+        ]
+      ],
+      "rear_extension_rows": 2,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [],
+      "additional_cells_n": 0,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 3,
+      "candidate_count_before_competition": 0,
+      "candidate_rejection_reasons": {
+        "unsupported_footprint": 1
+      },
+      "door": [
+        19,
+        16
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        0,
+        -1
+      ],
+      "footprint_cells": [
+        [
+          19,
+          16
+        ],
+        [
+          20,
+          16
+        ],
+        [
+          18,
+          17
+        ],
+        [
+          19,
+          17
+        ],
+        [
+          20,
+          17
+        ]
+      ],
+      "footprint_cells_n": 5,
+      "front_road_cell": [
+        19,
+        15
+      ],
+      "id": "B002",
+      "kit": "mill",
+      "proposed_envelope_cells": [],
+      "status": "HOLD_UNSUPPORTED_FOOTPRINT"
+    },
+    {
+      "additional_cells": [
+        [
+          15,
+          18
+        ],
+        [
+          16,
+          18
+        ],
+        [
+          15,
+          19
+        ],
+        [
+          16,
+          19
+        ]
+      ],
+      "additional_cells_n": 4,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 2,
+      "candidate_rejection_reasons": {
+        "blocked_building": 6,
+        "blocked_road": 6
+      },
+      "door": [
+        16,
+        16
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        0,
+        -1
+      ],
+      "footprint_cells": [
+        [
+          15,
+          16
+        ],
+        [
+          16,
+          16
+        ],
+        [
+          15,
+          17
+        ],
+        [
+          16,
+          17
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        16,
+        15
+      ],
+      "high_u_side_extension": 0,
+      "id": "B003",
+      "kit": "bakery",
+      "low_u_side_extension": 0,
+      "proposed_envelope_cells": [
+        [
+          15,
+          16
+        ],
+        [
+          16,
+          16
+        ],
+        [
+          15,
+          17
+        ],
+        [
+          16,
+          17
+        ],
+        [
+          15,
+          18
+        ],
+        [
+          16,
+          18
+        ],
+        [
+          15,
+          19
+        ],
+        [
+          16,
+          19
+        ]
+      ],
+      "rear_extension_rows": 2,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [
+        [
+          14,
+          13
+        ],
+        [
+          14,
+          14
+        ]
+      ],
+      "additional_cells_n": 2,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 1,
+      "candidate_rejection_reasons": {
+        "blocked_building": 10
+      },
+      "door": [
+        15,
+        14
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        0,
+        1
+      ],
+      "footprint_cells": [
+        [
+          15,
+          13
+        ],
+        [
+          16,
+          13
+        ],
+        [
+          15,
+          14
+        ],
+        [
+          16,
+          14
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        15,
+        15
+      ],
+      "high_u_side_extension": 1,
+      "id": "B004",
+      "kit": "bakery",
+      "low_u_side_extension": 0,
+      "proposed_envelope_cells": [
+        [
+          14,
+          13
+        ],
+        [
+          15,
+          13
+        ],
+        [
+          16,
+          13
+        ],
+        [
+          14,
+          14
+        ],
+        [
+          15,
+          14
+        ],
+        [
+          16,
+          14
+        ]
+      ],
+      "rear_extension_rows": 0,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [
+        [
+          12,
+          18
+        ],
+        [
+          13,
+          18
+        ],
+        [
+          14,
+          18
+        ],
+        [
+          12,
+          19
+        ],
+        [
+          13,
+          19
+        ],
+        [
+          14,
+          19
+        ]
+      ],
+      "additional_cells_n": 6,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 3,
+      "candidate_count_before_competition": 2,
+      "candidate_rejection_reasons": {
+        "blocked_building": 9
+      },
+      "door": [
+        13,
+        16
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        0,
+        -1
+      ],
+      "footprint_cells": [
+        [
+          12,
+          16
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          14,
+          16
+        ],
+        [
+          12,
+          17
+        ],
+        [
+          13,
+          17
+        ],
+        [
+          14,
+          17
+        ]
+      ],
+      "footprint_cells_n": 6,
+      "front_road_cell": [
+        13,
+        15
+      ],
+      "high_u_side_extension": 0,
+      "id": "B005",
+      "kit": "market",
+      "low_u_side_extension": 0,
+      "proposed_envelope_cells": [
+        [
+          12,
+          16
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          14,
+          16
+        ],
+        [
+          12,
+          17
+        ],
+        [
+          13,
+          17
+        ],
+        [
+          14,
+          17
+        ],
+        [
+          12,
+          18
+        ],
+        [
+          13,
+          18
+        ],
+        [
+          14,
+          18
+        ],
+        [
+          12,
+          19
+        ],
+        [
+          13,
+          19
+        ],
+        [
+          14,
+          19
+        ]
+      ],
+      "rear_extension_rows": 2,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [],
+      "additional_cells_n": 0,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 3,
+      "candidate_count_before_competition": 0,
+      "candidate_rejection_reasons": {
+        "blocked_building": 10,
+        "blocked_road": 10
+      },
+      "door": [
+        12,
+        13
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        1,
+        0
+      ],
+      "footprint_cells": [
+        [
+          11,
+          12
+        ],
+        [
+          12,
+          12
+        ],
+        [
+          11,
+          13
+        ],
+        [
+          12,
+          13
+        ],
+        [
+          11,
+          14
+        ],
+        [
+          12,
+          14
+        ]
+      ],
+      "footprint_cells_n": 6,
+      "front_road_cell": [
+        13,
+        13
+      ],
+      "id": "B006",
+      "kit": "market",
+      "proposed_envelope_cells": [],
+      "status": "HOLD_NO_GEOMETRIC_EXTENSION"
+    },
+    {
+      "additional_cells": [
+        [
+          9,
+          10
+        ],
+        [
+          10,
+          10
+        ],
+        [
+          9,
+          11
+        ],
+        [
+          10,
+          11
+        ]
+      ],
+      "additional_cells_n": 4,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 2,
+      "candidate_rejection_reasons": {
+        "blocked_building": 9
+      },
+      "door": [
+        12,
+        11
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        1,
+        0
+      ],
+      "footprint_cells": [
+        [
+          11,
+          10
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          11,
+          11
+        ],
+        [
+          12,
+          11
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        13,
+        11
+      ],
+      "high_u_side_extension": 0,
+      "id": "B007",
+      "kit": "home",
+      "low_u_side_extension": 0,
+      "proposed_envelope_cells": [
+        [
+          9,
+          10
+        ],
+        [
+          10,
+          10
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          9,
+          11
+        ],
+        [
+          10,
+          11
+        ],
+        [
+          11,
+          11
+        ],
+        [
+          12,
+          11
+        ]
+      ],
+      "rear_extension_rows": 2,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [
+        [
+          14,
+          10
+        ],
+        [
+          15,
+          10
+        ],
+        [
+          16,
+          10
+        ],
+        [
+          16,
+          11
+        ],
+        [
+          16,
+          12
+        ]
+      ],
+      "additional_cells_n": 5,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 5,
+      "candidate_rejection_reasons": {
+        "blocked_building": 6
+      },
+      "door": [
+        14,
+        11
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        -1,
+        0
+      ],
+      "footprint_cells": [
+        [
+          14,
+          11
+        ],
+        [
+          15,
+          11
+        ],
+        [
+          14,
+          12
+        ],
+        [
+          15,
+          12
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        13,
+        11
+      ],
+      "high_u_side_extension": 1,
+      "id": "B008",
+      "kit": "home",
+      "low_u_side_extension": 0,
+      "proposed_envelope_cells": [
+        [
+          14,
+          10
+        ],
+        [
+          15,
+          10
+        ],
+        [
+          16,
+          10
+        ],
+        [
+          14,
+          11
+        ],
+        [
+          15,
+          11
+        ],
+        [
+          16,
+          11
+        ],
+        [
+          14,
+          12
+        ],
+        [
+          15,
+          12
+        ],
+        [
+          16,
+          12
+        ]
+      ],
+      "rear_extension_rows": 1,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [
+        [
+          10,
+          18
+        ],
+        [
+          11,
+          18
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          11,
+          19
+        ]
+      ],
+      "additional_cells_n": 4,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 2,
+      "candidate_rejection_reasons": {
+        "blocked_building": 3,
+        "side_without_street_frontage": 6
+      },
+      "door": [
+        11,
+        16
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        0,
+        -1
+      ],
+      "footprint_cells": [
+        [
+          10,
+          16
+        ],
+        [
+          11,
+          16
+        ],
+        [
+          10,
+          17
+        ],
+        [
+          11,
+          17
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        11,
+        15
+      ],
+      "high_u_side_extension": 0,
+      "id": "B009",
+      "kit": "home",
+      "low_u_side_extension": 0,
+      "proposed_envelope_cells": [
+        [
+          10,
+          16
+        ],
+        [
+          11,
+          16
+        ],
+        [
+          10,
+          17
+        ],
+        [
+          11,
+          17
+        ],
+        [
+          10,
+          18
+        ],
+        [
+          11,
+          18
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          11,
+          19
+        ]
+      ],
+      "rear_extension_rows": 2,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [
+        [
+          9,
+          8
+        ],
+        [
+          10,
+          8
+        ],
+        [
+          9,
+          9
+        ],
+        [
+          10,
+          9
+        ]
+      ],
+      "additional_cells_n": 4,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 2,
+      "candidate_rejection_reasons": {
+        "blocked_building": 9
+      },
+      "door": [
+        12,
+        9
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        1,
+        0
+      ],
+      "footprint_cells": [
+        [
+          11,
+          8
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          11,
+          9
+        ],
+        [
+          12,
+          9
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        13,
+        9
+      ],
+      "high_u_side_extension": 0,
+      "id": "B010",
+      "kit": "home",
+      "low_u_side_extension": 0,
+      "proposed_envelope_cells": [
+        [
+          9,
+          8
+        ],
+        [
+          10,
+          8
+        ],
+        [
+          11,
+          8
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          9,
+          9
+        ],
+        [
+          10,
+          9
+        ],
+        [
+          11,
+          9
+        ],
+        [
+          12,
+          9
+        ]
+      ],
+      "rear_extension_rows": 2,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [
+        [
+          14,
+          5
+        ],
+        [
+          15,
+          5
+        ],
+        [
+          16,
+          5
+        ],
+        [
+          14,
+          6
+        ],
+        [
+          15,
+          6
+        ],
+        [
+          16,
+          6
+        ],
+        [
+          16,
+          7
+        ],
+        [
+          16,
+          8
+        ]
+      ],
+      "additional_cells_n": 8,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 5,
+      "candidate_rejection_reasons": {
+        "blocked_road": 6
+      },
+      "door": [
+        14,
+        8
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        0,
+        1
+      ],
+      "footprint_cells": [
+        [
+          14,
+          7
+        ],
+        [
+          15,
+          7
+        ],
+        [
+          14,
+          8
+        ],
+        [
+          15,
+          8
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        14,
+        9
+      ],
+      "high_u_side_extension": 0,
+      "id": "B011",
+      "kit": "home",
+      "low_u_side_extension": 1,
+      "proposed_envelope_cells": [
+        [
+          14,
+          5
+        ],
+        [
+          15,
+          5
+        ],
+        [
+          16,
+          5
+        ],
+        [
+          14,
+          6
+        ],
+        [
+          15,
+          6
+        ],
+        [
+          16,
+          6
+        ],
+        [
+          14,
+          7
+        ],
+        [
+          15,
+          7
+        ],
+        [
+          16,
+          7
+        ],
+        [
+          14,
+          8
+        ],
+        [
+          15,
+          8
+        ],
+        [
+          16,
+          8
+        ]
+      ],
+      "rear_extension_rows": 2,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [],
+      "additional_cells_n": 0,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 2,
+      "candidate_rejection_reasons": {
+        "blocked_building": 3,
+        "side_without_street_frontage": 6
+      },
+      "door": [
+        9,
+        13
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        0,
+        1
+      ],
+      "footprint_cells": [
+        [
+          9,
+          12
+        ],
+        [
+          10,
+          12
+        ],
+        [
+          9,
+          13
+        ],
+        [
+          10,
+          13
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        9,
+        14
+      ],
+      "id": "B012",
+      "kit": "home",
+      "proposed_envelope_cells": [],
+      "status": "HOLD_COMPETING_PROPOSALS"
+    },
+    {
+      "additional_cells": [
+        [
+          9,
+          5
+        ],
+        [
+          10,
+          5
+        ],
+        [
+          11,
+          5
+        ],
+        [
+          12,
+          5
+        ],
+        [
+          9,
+          6
+        ],
+        [
+          10,
+          6
+        ],
+        [
+          9,
+          7
+        ],
+        [
+          10,
+          7
+        ]
+      ],
+      "additional_cells_n": 8,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 5,
+      "candidate_rejection_reasons": {
+        "blocked_building": 6
+      },
+      "door": [
+        12,
+        7
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        1,
+        0
+      ],
+      "footprint_cells": [
+        [
+          11,
+          6
+        ],
+        [
+          12,
+          6
+        ],
+        [
+          11,
+          7
+        ],
+        [
+          12,
+          7
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        13,
+        7
+      ],
+      "high_u_side_extension": 0,
+      "id": "B013",
+      "kit": "home",
+      "low_u_side_extension": 1,
+      "proposed_envelope_cells": [
+        [
+          9,
+          5
+        ],
+        [
+          10,
+          5
+        ],
+        [
+          11,
+          5
+        ],
+        [
+          12,
+          5
+        ],
+        [
+          9,
+          6
+        ],
+        [
+          10,
+          6
+        ],
+        [
+          11,
+          6
+        ],
+        [
+          12,
+          6
+        ],
+        [
+          9,
+          7
+        ],
+        [
+          10,
+          7
+        ],
+        [
+          11,
+          7
+        ],
+        [
+          12,
+          7
+        ]
+      ],
+      "rear_extension_rows": 2,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [
+        [
+          6,
+          10
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          8,
+          10
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          7,
+          11
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          6,
+          13
+        ]
+      ],
+      "additional_cells_n": 8,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 5,
+      "candidate_rejection_reasons": {
+        "blocked_building": 6
+      },
+      "door": [
+        7,
+        13
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        0,
+        1
+      ],
+      "footprint_cells": [
+        [
+          7,
+          12
+        ],
+        [
+          8,
+          12
+        ],
+        [
+          7,
+          13
+        ],
+        [
+          8,
+          13
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        7,
+        14
+      ],
+      "high_u_side_extension": 1,
+      "id": "B014",
+      "kit": "home",
+      "low_u_side_extension": 0,
+      "proposed_envelope_cells": [
+        [
+          6,
+          10
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          8,
+          10
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          7,
+          11
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          7,
+          12
+        ],
+        [
+          8,
+          12
+        ],
+        [
+          6,
+          13
+        ],
+        [
+          7,
+          13
+        ],
+        [
+          8,
+          13
+        ]
+      ],
+      "rear_extension_rows": 2,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [
+        [
+          20,
+          18
+        ],
+        [
+          21,
+          18
+        ],
+        [
+          20,
+          19
+        ],
+        [
+          21,
+          19
+        ],
+        [
+          18,
+          20
+        ],
+        [
+          19,
+          20
+        ],
+        [
+          20,
+          20
+        ],
+        [
+          21,
+          20
+        ]
+      ],
+      "additional_cells_n": 8,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 5,
+      "candidate_rejection_reasons": {
+        "blocked_building": 6,
+        "blocked_reserve": 2
+      },
+      "door": [
+        18,
+        18
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        -1,
+        0
+      ],
+      "footprint_cells": [
+        [
+          18,
+          18
+        ],
+        [
+          19,
+          18
+        ],
+        [
+          18,
+          19
+        ],
+        [
+          19,
+          19
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        17,
+        18
+      ],
+      "high_u_side_extension": 0,
+      "id": "B015",
+      "kit": "home",
+      "low_u_side_extension": 1,
+      "proposed_envelope_cells": [
+        [
+          18,
+          18
+        ],
+        [
+          19,
+          18
+        ],
+        [
+          20,
+          18
+        ],
+        [
+          21,
+          18
+        ],
+        [
+          18,
+          19
+        ],
+        [
+          19,
+          19
+        ],
+        [
+          20,
+          19
+        ],
+        [
+          21,
+          19
+        ],
+        [
+          18,
+          20
+        ],
+        [
+          19,
+          20
+        ],
+        [
+          20,
+          20
+        ],
+        [
+          21,
+          20
+        ]
+      ],
+      "rear_extension_rows": 2,
+      "status": "GEOMETRY_PROPOSAL"
+    },
+    {
+      "additional_cells": [
+        [
+          5,
+          15
+        ],
+        [
+          5,
+          16
+        ],
+        [
+          5,
+          17
+        ],
+        [
+          6,
+          17
+        ],
+        [
+          7,
+          17
+        ],
+        [
+          5,
+          18
+        ],
+        [
+          6,
+          18
+        ],
+        [
+          7,
+          18
+        ]
+      ],
+      "additional_cells_n": 8,
+      "base_depth_cells": 2,
+      "base_frontage_width_cells": 2,
+      "candidate_count_before_competition": 5,
+      "candidate_rejection_reasons": {
+        "blocked_road": 6
+      },
+      "door": [
+        7,
+        15
+      ],
+      "door_adjacent_to_road": true,
+      "door_has_grid_boundary_route": true,
+      "door_has_physical_route_proof": false,
+      "facing": [
+        0,
+        -1
+      ],
+      "footprint_cells": [
+        [
+          6,
+          15
+        ],
+        [
+          7,
+          15
+        ],
+        [
+          6,
+          16
+        ],
+        [
+          7,
+          16
+        ]
+      ],
+      "footprint_cells_n": 4,
+      "front_road_cell": [
+        7,
+        14
+      ],
+      "high_u_side_extension": 0,
+      "id": "B016",
+      "kit": "home",
+      "low_u_side_extension": 1,
+      "proposed_envelope_cells": [
+        [
+          5,
+          15
+        ],
+        [
+          6,
+          15
+        ],
+        [
+          7,
+          15
+        ],
+        [
+          5,
+          16
+        ],
+        [
+          6,
+          16
+        ],
+        [
+          7,
+          16
+        ],
+        [
+          5,
+          17
+        ],
+        [
+          6,
+          17
+        ],
+        [
+          7,
+          17
+        ],
+        [
+          5,
+          18
+        ],
+        [
+          6,
+          18
+        ],
+        [
+          7,
+          18
+        ]
+      ],
+      "rear_extension_rows": 2,
+      "status": "GEOMETRY_PROPOSAL"
+    }
+  ]
+}
