@@ -14,6 +14,7 @@ const D=preload("res://core/adoption.gd")
 const T=preload("res://core/terrain.gd")
 const H=preload("res://core/hydrology.gd")
 const Guide=preload("res://ui/world_guide.gd")
+const Handoff=preload("res://ui/design_handoff.gd")
 const AtlasMetrics=preload("res://ui/atlas_view_metrics.gd")
 const AtlasLegend=preload("res://ui/atlas_legend.gd")
 const MapPreview=preload("res://ui/map_preview.gd")
@@ -91,6 +92,7 @@ var advanced_dialog:ConfirmationDialog
 var advanced_text:TextEdit
 var author_menu:MenuButton
 var privacy:ConfirmationDialog
+var privacy_review_body:RichTextLabel
 var start_guide:AcceptDialog
 var resume_dialog:ConfirmationDialog
 var resume_pending:Dictionary={}
@@ -157,7 +159,7 @@ func _ready():
 	for i in 14:author_menu.get_popup().add_item("",i)
 	var spacer:=Control.new();toolbar.add_child(spacer);spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	export_button=button(toolbar,"Экспорт мира","World export",_choose.bind("export"))
-	validate_button=button(toolbar,"Проверить","Validate folder",_choose.bind("validate"))
+	validate_button=button(toolbar,"Проверить","Validate folder",_request_visible_validation)
 	var split:=HBoxContainer.new();layout.add_child(split);split.size_flags_vertical=Control.SIZE_EXPAND_FILL;split.add_theme_constant_override("separation",14)
 	var left:=VBoxContainer.new();split.add_child(left);left.custom_minimum_size.x=280;guide_refs.left=left
 	guide_refs.left_heading=title(left,"ПАРАМЕТРЫ","PARAMETERS")
@@ -621,8 +623,7 @@ func _render(verified_raster:Image=null):
 			lines.append(say("Синий: исходный граф • зелёный: потенциальный • янтарный пунктир: условный.","Blue: source graph • green: potential • dashed amber: conditional."))
 			lines.append(say("Янтарь: дефицит высоты • фиолетовый: замкнутые низины • красное кольцо: исходная впадина.","Amber cells: fill gap • violet: enclosed below sea • red rings: source dry sinks."))
 	elif stage=="design":
-		lines.append_array(PackedStringArray(_author_details()))
-		if guided_mode and not author_ready():lines.append("HOLD — "+say("нет принятой декларации","no accepted declaration"))
+		lines.append_array(_design_detail_lines())
 	elif stage=="terrain":
 		if t.parameters.schema=="wf.terrain_params.v2":lines.append(say("Органика v2 | берег: %d рёбер сетки | рельефная подсветка только для карты.","Organic v2 | coast: %d grid edges | hillshade is map-only.")%t.summary.coast_edges_cardinal)
 		lines.append(say("Суша: %d | море: %d | массивы суши: %d","Land: %d | sea: %d | land masses: %d")%[t.summary.land_samples,t.summary.sea_samples,t.summary.land_components_cardinal])
@@ -1077,6 +1078,7 @@ func _confirm_resume():
 
 func _request_author_save():
 	if not author_ready():return
+	_reset_privacy_review_body()
 	confirmed_author_sha="";privacy_kind="author_save";privacy_pin=str(author_result.value.author_document_sha256)
 	privacy.title=say("Локальная декларация автора","Local author declaration")
 	privacy.get_ok_button().text=say("Сохранить локально","Save locally")
@@ -1085,19 +1087,65 @@ func _request_author_save():
 	privacy.popup_centered(Vector2i(590,240))
 
 func _request_author_export():
-	if not author_ready():return
+	if not author_ready() or (guided_mode and (privacy.visible or dialog.visible or resume_dialog.visible)):return
+	_reset_privacy_review_body()
 	confirmed_author_sha="";privacy_kind="author_export";privacy_pin=str(author_result.value.author_document_sha256)
 	privacy.title=say("Локальный экспорт проекта","Local design export")
 	privacy.get_ok_button().text=say("Экспорт локально","Export locally")
 	privacy.dialog_text=say("Локальная папка включает полную декларацию автора, координаты, запасы, производственные цели и копию проектного атласа в отчёте. Не публикуй приватные данные. Продолжить локальный экспорт?",
 		"The local folder includes the complete author declaration, coordinates, stocks, production targets and a copy of the declared atlas in its report. Do not share private data. Export locally?")
+	if guided_mode:
+		var summary:=Handoff.snapshot(author_result)
+		if not summary.is_empty():
+			privacy.title=say("Результат и локальный экспорт","Design result & local export")
+			privacy.get_ok_button().text=say("Выбрать новую папку","Choose new folder")
+			privacy.get_cancel_button().text=say("Отмена","Cancel")
+			_show_privacy_review(Handoff.export_prompt(summary,ru))
+			return
 	privacy.popup_centered(Vector2i(590,240))
+
+# Existing ConfirmationDialog kept; its built-in wrapped Label can make a
+# long review grow vertically at a narrow implicit minimum. A scrolling body
+# has a bounded logical size and never removes information or consent.
+# https://docs.godotengine.org/en/stable/classes/class_acceptdialog.html
+# https://docs.godotengine.org/en/stable/classes/class_richtextlabel.html
+func _show_privacy_review(text:String):
+	if not is_instance_valid(privacy_review_body):
+		privacy_review_body=RichTextLabel.new();privacy.add_child(privacy_review_body)
+		privacy_review_body.bbcode_enabled=false;privacy_review_body.fit_content=false
+		privacy_review_body.scroll_active=true;privacy_review_body.selection_enabled=true
+		privacy_review_body.focus_mode=Control.FOCUS_ALL
+		privacy_review_body.add_theme_font_size_override("normal_font_size",16)
+	var body_size:=Vector2(clampf(size.x-80.0,320.0,640.0),clampf(size.y-120.0,240.0,440.0))
+	privacy_review_body.custom_minimum_size=body_size
+	privacy.dialog_text="";privacy.get_label().hide()
+	privacy_review_body.text=text;privacy_review_body.show()
+	privacy.popup_centered(Vector2i(body_size)+Vector2i(20,60))
+	privacy_review_body.scroll_to_line.call_deferred(0)
+
+func _reset_privacy_review_body():
+	if is_instance_valid(privacy_review_body):
+		privacy_review_body.hide();privacy_review_body.text=""
+		privacy_review_body.custom_minimum_size=Vector2.ZERO
+		privacy.get_label().show()
 
 func _confirm_author_export():
 	var kind:String=privacy_kind;var pin:String=privacy_pin;privacy_kind="";privacy_pin=""
 	if author_ready() and kind in ["author_export","author_save"] and pin==str(author_result.value.author_document_sha256):
 		confirmed_author_sha=pin
 		_choose(kind)
+	elif guided_mode and kind=="author_export":
+		status.text=say("Подтверждение устарело. Проект сохранён без изменений.","Confirmation expired. Design unchanged.")
+
+func _design_detail_lines()->PackedStringArray:
+	var out:=PackedStringArray([])
+	var snapshot:Dictionary=Handoff.snapshot(author_result) if guided_mode and author_ready() else {}
+	if not snapshot.is_empty():out.append_array(Handoff.lines(snapshot,ru))
+	out.append_array(PackedStringArray(_author_details()))
+	if guided_mode:
+		if author_ready():out.append_array(Handoff.exact_reasons(snapshot,ru))
+		else:out.append("HOLD — "+say("нет принятой декларации","no accepted declaration"))
+	return out
 
 func _author_details()->Array:
 	var lines:Array=[]
@@ -1143,6 +1191,9 @@ func author_path_rows()->Array:
 		paths.append({"candidate_route_id":row.candidate_route_id,"route_id":row.route_id,"state":row.source_state,"points":points})
 	return paths
 
+func _request_visible_validation():
+	_choose("author_validate" if guided_mode and stage_key()=="design" and author_ready() else "validate")
+
 func _choose(kind:String):
 	if kind=="author_resume":
 		if _resume_busy():return
@@ -1181,12 +1232,16 @@ func _choose(kind:String):
 	else:
 		dialog.file_mode=FileDialog.FILE_MODE_OPEN_DIR
 		dialog.title=say("Выбери сохранённую папку проекта","Choose saved design folder") if kind=="author_resume" else say("Выбери экспорт для проверки","Export folder to validate")
+		if guided_mode and kind=="author_validate":dialog.title=say("Выбери папку принятого проекта","Choose accepted design folder")
+		elif guided_mode and kind=="validate":dialog.title=say("Выбери папку черновой карты","Choose draft map folder")
 	dialog.popup_centered_ratio(0.78)
 
 func _cancel():
 	var was_resume:bool=action=="author_resume"
+	var was_handoff:bool=guided_mode and (action=="author_export" or privacy_kind=="author_export" or action in ["author_validate","validate"])
 	action="";confirmed_author_sha="";map_pin="";privacy_kind="";privacy_pin=""
 	if was_resume:status.text=say("Не открыто. Предыдущие данные мира сохранены.","Not opened. Previous world workspace unchanged.")
+	elif was_handoff:status.text=say("Действие отменено. Текущие данные сохранены.","Action cancelled. Current workspace unchanged.")
 
 func _file_selected(path:String):
 	var kind:String=action;action=""
@@ -1222,5 +1277,28 @@ func _file_selected(path:String):
 		"export":answer=W.export_folder(source,path)
 		"validate":answer=W.validate_folder(source,path)
 		_:return
-	if answer.ok:status.text=say("Готово: ","Done: ")+kind+" | "+path.get_file()
-	else:status.text=say("Отказ: ","Refused: ")+str(answer.error)
+	if answer.ok:
+		status.text=say("Готово: ","Done: ")+kind+" | "+path.get_file()
+		if guided_mode:_handoff_result(kind,answer,path.get_file())
+	else:
+		status.text=say("Отказ: ","Refused: ")+str(answer.error)
+		if guided_mode and kind=="author_export" and stage_key()=="design":
+			details.text="\n".join(_design_detail_lines());details.scroll_to_line(0)
+
+func _handoff_result(kind:String,answer:Dictionary,folder:String):
+	if kind=="author_export":
+		status.text=say("Сохранено: %s · %d файлов. Далее: проверить проект.","Saved: %s · %d files. Next: validate design.")%[folder,answer.files]
+		if stage_key()=="design" and author_ready():
+			var data:=Handoff.snapshot(author_result)
+			if not data.is_empty():
+				var lines:=Handoff.local_plan_help(data,ru)
+				lines.append_array(_design_detail_lines());details.text="\n".join(lines)
+				details.scroll_to_line(0)
+		elif stage_key()!="design":
+			status.text+=" "+say("Проверка: этап «Экономика».","Validate in Economy.")
+	elif kind=="author_validate":
+		status.text=say("Проверено: %d файлов совпали с текущим проектом. Статус: %s.","Verified: %d files match current design. Status: %s.")%[answer.files,answer.atlas_status]
+	elif kind=="export":
+		status.text=say("Сохранено: %s · %d файлов карты, включая OBJ и SVG.","Saved: %s · %d draft map files, including OBJ and SVG.")%[folder,answer.files]
+	elif kind=="validate":
+		status.text=say("Проверено: %d файлов черновой карты. Это кандидаты, не принятый проект.","Verified: %d draft map files. Candidates, not accepted design.")%answer.files

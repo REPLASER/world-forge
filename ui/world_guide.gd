@@ -6,6 +6,7 @@ const W=preload("res://core/studio.gd")
 const D=preload("res://core/adoption.gd")
 const T=preload("res://core/terrain.gd")
 const THEME=preload("res://ui/studio_theme.gd")
+const Handoff=preload("res://ui/design_handoff.gd")
 const TEMPLATES=[
 	["res://examples/world.continent.json","res://examples/world.organic.continent.json"],
 	["res://examples/world.islands.json","res://examples/world.organic.islands.json"]]
@@ -107,7 +108,7 @@ func build(owner,refs:Dictionary):
 	balance=button(design_actions,"Баланс региона","Regional balance",studio._open_balance)
 	advanced=CheckButton.new();left.add_child(advanced);left.move_child(advanced,7);studio.translate(advanced,"Доп. параметры","Advanced parameters")
 	advanced.toggled.connect(func(_active:bool):refresh())
-	project_export=button(refs.toolbar,"Экспорт проекта","Export design",studio._request_author_export)
+	project_export=button(refs.toolbar,"Результат и экспорт…","Review & export…",studio._request_author_export)
 	project_export.theme_type_variation="PrimaryButton"
 	# Replace only the labels in the active guided presentation, not callbacks.
 	for pair in studio.words:
@@ -208,6 +209,13 @@ func refresh():
 	var has_source:bool=not studio.source.is_empty()
 	var adopted:bool=studio.author_ready()
 	var stage:int=studio.stage_picker.selected
+	var handoff:Dictionary=Handoff.snapshot(studio.author_result) if adopted else {}
+	# Existing validation is context-specific only in the guided Studio.
+	studio.validate_button.text=say("Проверить проект","Validate design") if adopted and stage==3 else say("Проверить карту","Validate draft")
+	studio.validate_button.tooltip_text=say("Сверить папку с текущим принятым проектом, не незавершённым вводом.","Compare a folder with the current accepted design, not pending input.") if adopted and stage==3 else say("Сверить папку черновой карты с текущими кандидатами.","Compare a draft map folder with the current candidates.")
+	project_export.theme_type_variation="PrimaryButton" if adopted and (handoff.is_empty() or not handoff.held or stage!=3) else ""
+	balance.theme_type_variation="PrimaryButton" if adopted and not handoff.is_empty() and handoff.held and stage==3 else ""
+	profile.theme_type_variation="PrimaryButton" if ready and not adopted and stage==3 else ""
 	input_panel.visible=input_active;choices.visible=draft_kind=="template"
 	input_title.text=say("Настрой мир","Set up your world") if draft_kind=="template" else say("Изменить параметры карты","Edit current map parameters")
 	cancel_input.visible=has_source;new_button.visible=has_source and not input_active;current_button.visible=has_source and not input_active
@@ -264,14 +272,15 @@ func refresh():
 			context.text=say("Некоторые дороги не найдены или требуют проверки. Пути пока проектные.","Some roads are unavailable or need review. These are design paths only.")
 		3:
 			if adopted:
-				var data:Dictionary=studio.author_result.value
-				var held:bool=data.atlas_status=="HOLD"
-				studio.banner.text=say("Принятый проект: %d поселений · %d вкл. · %d откл.","Accepted design: %d sites · %d enabled · %d disabled")%[data.approved_sites,data.enabled_routes,data.disabled_routes]
-				if held:studio.banner.text+=say(" · Есть ограничения"," · Needs review")
-				context.text=say("Принятый проект. Проверь баланс и экспортируй.","Accepted design. Review balance or export.")
+				if handoff.is_empty():
+					studio.banner.text=say("Принятый проект · Сводка недоступна","Accepted design · Summary unavailable")
+				else:
+					studio.banner.text=say("Принят как проект · Требует проверки (HOLD)","Accepted design · Needs review (HOLD)") if handoff.held else say("Принят как проект · Без проектных ограничений","Accepted design · No flagged design limits")
+					studio.banner.add_theme_color_override("font_color",Color("#f2a66d") if handoff.held else THEME.TEXT)
+				context.text=Handoff.next_step(handoff,studio.ru)
 			else:
-				studio.banner.text=say("Проект не принят: нужна декларация","Design not accepted: declaration required")
-				context.text=say("Сначала задай профиль и экономический сценарий, затем выбери поселения и дороги.","Define a profile and economic scenario, then select settlements and roads.")
+				studio.banner.text=say("Проект не принят: экономика ещё не рассчитана","Design not accepted: economy not calculated")
+				context.text=say("Далее: профиль и каталог → сценарий → декларация.","Next: profile & catalog → scenario → declaration.")
 		4:context.text=say("Сток — расчёт возможности движения воды, а не реальная вода.","Hydrology is a model of possible runoff, not actual water.")
 	if adopted and advanced.button_pressed:
 		context.text+="\n"+say("Параметры принятого мира меняются через явный ввод ключа/масштаба, JSON или требования.","Accepted geography is edited through explicit seed/scale, JSON or requirements.")
