@@ -26,11 +26,11 @@ static func generate(spec:Variant)->Dictionary:
 	var scaffold:=C.atlas_scaffold(sites.value,paths.value)
 	return {"ok":true,"preset":preset,"terrain":t.value,"siting":sites.value,"corridors":paths.value,"atlas":scaffold}
 
-static func svg(result:Dictionary,stage:String,cartographic:bool=false)->String:
+static func svg(result:Dictionary,stage:String,cartographic:bool=false,readable_atlas:bool=false)->String:
 	match stage:
-		"terrain":return K.svg_text(result.terrain) if cartographic else T.svg_text(result.terrain)
-		"sites":return Q.svg_text(result.terrain,result.siting,cartographic)
-		"corridors":return C.svg_text(result.terrain,result.siting,result.corridors,cartographic)
+		"terrain":return K.svg_text(result.terrain,readable_atlas) if cartographic or readable_atlas else T.svg_text(result.terrain)
+		"sites":return Q.svg_text(result.terrain,result.siting,cartographic,readable_atlas)
+		"corridors":return C.svg_text(result.terrain,result.siting,result.corridors,cartographic,readable_atlas)
 	return ""
 
 static func save_map(result:Dictionary,stage:String,cartographic:bool,path:String)->Dictionary:

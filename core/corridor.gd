@@ -226,8 +226,8 @@ static func atlas_scaffold(sites:Dictionary,result:Dictionary)->Dictionary:
 			"properties":{"kind":"route","label":row.route_id,"source_state":row.status,"candidate_status":row.status,"from_site_id":row.from_site_id,"to_site_id":row.to_site_id}})
 	return scaffold
 
-static func svg_text(t:Dictionary,sites:Dictionary,result:Dictionary,cartographic:bool=false)->String:
-	var base:String=Q.svg_text(t,sites,cartographic).replace("River segments: ","Displayed segments: ")
+static func svg_text(t:Dictionary,sites:Dictionary,result:Dictionary,cartographic:bool=false,readable_atlas:bool=false)->String:
+	var base:String=Q.svg_text(t,sites,cartographic,readable_atlas).replace("River segments: ","Displayed segments: ")
 	if base.is_empty():return ""
 	var bottom:int=1002+T.div_floor(result.routes.size()+1,2)*22
 	base=base.replace('height="925" viewBox="0 0 1160 925"','height="%d" viewBox="0 0 1160 %d"'%[bottom,bottom]).replace('<rect width="1160" height="925"','<rect width="1160" height="%d"'%bottom)
@@ -235,6 +235,7 @@ static func svg_text(t:Dictionary,sites:Dictionary,result:Dictionary,cartographi
 	var strokes:=PackedStringArray([])
 	for row in result.routes:
 		if row.path_samples_xz.is_empty():continue
+		if readable_atlas and row.status not in ["GEOMETRIC_CANDIDATE","HOLD_DRAINAGE_CONTACT"]:continue
 		var points:=PackedStringArray([])
 		for p in row.path_samples_xz:points.append("%.3f,%.3f"%[28+(float(p[0])+0.5)*scale,84+(float(p[1])+0.5)*scale])
 		var pts:String=" ".join(points)

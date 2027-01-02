@@ -204,7 +204,7 @@ static func atlas_scaffold(result:Dictionary)->Dictionary:
 			"source_ref":"Candidate points derived from terrain SHA256 "+result.terrain_result_sha256},
 		"feature_collection":{"type":"FeatureCollection","features":features},"site_bindings":[],"route_bindings":[],"project":null}
 
-static func svg_text(terrain:Dictionary,result:Dictionary,cartographic:bool=false)->String:
+static func svg_text(terrain:Dictionary,result:Dictionary,cartographic:bool=false,readable_atlas:bool=false)->String:
 	# Display threshold only; all candidate water distances used the full
 	# original drainage graph. Do not alter input terrain or generated edges.
 	var display:Dictionary=terrain.duplicate(false)
@@ -213,7 +213,7 @@ static func svg_text(terrain:Dictionary,result:Dictionary,cartographic:bool=fals
 	for e in terrain.river_edges:
 		if int(e[2])>=threshold:display.river_edges.append(e)
 	display["summary"]=terrain.summary.duplicate(true);display.summary.river_edge_count=display.river_edges.size()
-	var base:String=K.svg_text(display) if cartographic else T.svg_text(display)
+	var base:String=K.svg_text(display,readable_atlas) if cartographic or readable_atlas else T.svg_text(display)
 	if base.is_empty():return ""
 	base=base.replace('height="690" viewBox="0 0 1160 690"','height="925" viewBox="0 0 1160 925"').replace('<rect width="1160" height="690"','<rect width="1160" height="925"')
 	base=base.replace("</svg>","")
@@ -227,9 +227,11 @@ static func svg_text(terrain:Dictionary,result:Dictionary,cartographic:bool=fals
 			var x:float=28+(float(row.sample_xz[0])+0.5)*scale;var z:float=84+(float(row.sample_xz[1])+0.5)*scale
 			if row.status!="HOLD_AUTHORED_LOCK":
 				var pad:float=(int(row.pad_radius_cells)*2+1)*scale
-				lines.append('<rect x="%.3f" y="%.3f" width="%.3f" height="%.3f" fill="none" stroke="%s" stroke-opacity="0.8" stroke-dasharray="3 2"/>'%[x-pad/2.0,z-pad/2.0,pad,pad,color])
-			lines.append('<circle cx="%.3f" cy="%.3f" r="8" fill="%s" stroke="#20332f" stroke-width="1.6"/>'%[x,z,color])
-			lines.append('<text x="%.3f" y="%.3f" text-anchor="middle" font-size="11" font-weight="bold" fill="#23312b">%d</text>'%[x,z+4,i+1])
+				if readable_atlas:lines.append('<rect x="%.3f" y="%.3f" width="%.3f" height="%.3f" fill="none" stroke="#526a54" stroke-width="1.1" stroke-opacity="1" stroke-dasharray="3 2"/>'%[x-pad/2.0,z-pad/2.0,pad,pad])
+				else:lines.append('<rect x="%.3f" y="%.3f" width="%.3f" height="%.3f" fill="none" stroke="%s" stroke-opacity="0.8" stroke-dasharray="3 2"/>'%[x-pad/2.0,z-pad/2.0,pad,pad,color])
+			if not readable_atlas:
+				lines.append('<circle cx="%.3f" cy="%.3f" r="8" fill="%s" stroke="#20332f" stroke-width="1.6"/>'%[x,z,color])
+				lines.append('<text x="%.3f" y="%.3f" text-anchor="middle" font-size="11" font-weight="bold" fill="#23312b">%d</text>'%[x,z+4,i+1])
 		var col:int=T.div_floor(i,8)
 		var at_x:float=28.0+col*570.0;var at_y:float=737.0+(i%8)*22.0
 		lines.append(T.label(at_x,at_y,"%d  %s | %s"%[i+1,row.site_id,row.status],color,12))
