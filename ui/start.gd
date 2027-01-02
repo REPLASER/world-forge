@@ -64,7 +64,7 @@ func _ready():
 	var brand:=label(header,"WORLD FORGE","WORLD FORGE",24)
 	brand.add_theme_color_override("font_color",Presentation.GOLD);brand.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	brand.autowrap_mode=TextServer.AUTOWRAP_OFF;brand.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-	version_label=label(header,"0.37 · Preview","0.37 · Preview",14,true)
+	version_label=label(header,"0.38 · Preview","0.38 · Preview",14,true)
 	version_label.autowrap_mode=TextServer.AUTOWRAP_OFF;version_label.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	language_button=button(header,"EN","РУС",_language);language_button.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	language_button.custom_minimum_size.x=56
