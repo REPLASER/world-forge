@@ -6,6 +6,7 @@ const W=preload("res://core/studio.gd")
 const E=preload("res://ui/requirements.gd")
 const D=preload("res://core/adoption.gd")
 const T=preload("res://core/terrain.gd")
+const H=preload("res://core/hydrology.gd")
 const CONTINENT:="res://examples/world.continent.json"
 const ISLANDS:="res://examples/world.islands.json"
 const ORGANIC_CONTINENT:="res://examples/world.organic.continent.json"
@@ -34,6 +35,9 @@ var details:RichTextLabel
 var stage_picker:OptionButton
 var style_picker:OptionButton
 var save_map_button:Button
+var hydro_button:Button
+var hydro_result:Dictionary={}
+var hydro_error:=""
 var map_stage:=""
 var map_style:=false
 var map_pin:=""
@@ -152,11 +156,12 @@ func _ready():
 	var top:=HBoxContainer.new();right.add_child(top)
 	banner=Label.new();top.add_child(banner);banner.size_flags_horizontal=Control.SIZE_EXPAND_FILL;banner.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;banner.add_theme_font_size_override("font_size",17)
 	stage_picker=OptionButton.new();top.add_child(stage_picker);stage_picker.fit_to_longest_item=false;stage_picker.custom_minimum_size.x=150
-	stage_picker.add_item("Terrain");stage_picker.add_item("Sites");stage_picker.add_item("Corridors");stage_picker.add_item("Design");stage_picker.item_selected.connect(_stage_changed)
+	stage_picker.add_item("Terrain");stage_picker.add_item("Sites");stage_picker.add_item("Corridors");stage_picker.add_item("Design");stage_picker.add_item("Hydrology");stage_picker.item_selected.connect(_stage_changed)
 	style_picker=OptionButton.new();top.add_child(style_picker);style_picker.fit_to_longest_item=false;style_picker.custom_minimum_size.x=152
 	style_picker.add_item("Grid");style_picker.add_item("Cartographic");style_picker.item_selected.connect(_style_changed)
 	save_map_button=button(top,"SVG карты","Map SVG",_choose.bind("map"))
-	save_map_button.tooltip_text="Local, new SVG; candidate stage only."
+	save_map_button.tooltip_text="Local, new SVG; no physical approval."
+	hydro_button=button(top,"Сток JSON","Hydro JSON",_choose.bind("hydro_report"));hydro_button.hide()
 	preview=TextureRect.new();right.add_child(preview);preview.size_flags_vertical=Control.SIZE_EXPAND_FILL;preview.custom_minimum_size=Vector2(320,180)
 	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	marker_overlay=Control.new();preview.add_child(marker_overlay)
@@ -209,7 +214,7 @@ func _language():
 	form_picker.set_item_text(0,say("Континент","Continent"));form_picker.set_item_text(1,say("Архипелаг","Archipelago"))
 	drainage_picker.set_item_text(0,say("Проверка","Review"));drainage_picker.set_item_text(1,say("Запрет","Block"))
 	style_picker.set_item_text(0,say("Сетка","Grid"));style_picker.set_item_text(1,say("Картография","Cartographic"))
-	for i in 4:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект"][i],["Terrain","Sites","Corridors","Design"][i]))
+	for i in 5:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект","Гидрология"][i],["Terrain","Sites","Corridors","Design","Hydrology"][i]))
 	var menu:=author_menu.get_popup()
 	for i in 7:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration"][i]))
 	privacy.title=say("Локальный проектный экспорт","Local design export")
@@ -223,7 +228,8 @@ func _exports():
 	var disabled:bool=dirty or result.is_empty()
 	requirements_button.disabled=source.is_empty()
 	save_button.disabled=disabled;export_button.disabled=disabled;validate_button.disabled=disabled
-	save_map_button.disabled=disabled or stage_key()=="design";_author_controls()
+	save_map_button.disabled=disabled or stage_key()=="design" or (stage_key()=="hydrology" and (hydro_result.is_empty() or preview.texture==null))
+	hydro_button.visible=stage_key()=="hydrology";hydro_button.disabled=disabled or hydro_result.is_empty();_author_controls()
 
 func _organic_selected(index:int):
 	if index>=0 and index<3:load_preset([ORGANIC_CONTINENT,ORGANIC_ISLANDS,ORGANIC_ALTERNATE][index])
@@ -238,7 +244,7 @@ func _form_changed(index:int):
 
 func _mark_dirty(_value:Variant=null):
 	if filling:return
-	dirty=true;result={};preview.texture=null;details.text="";_drop_author();_refresh_markers()
+	dirty=true;result={};hydro_result={};hydro_error="";preview.texture=null;details.text="";_drop_author();_refresh_markers()
 	banner.text=say("Параметры изменены","Parameters changed")
 	status.text=say("Создай мир заново. Старый результат не экспортируется.","Regenerate. Old results cannot be exported.")
 	_exports()
@@ -274,7 +280,7 @@ func current_spec()->Dictionary:
 	return doc
 
 func _fail(message:String):
-	dirty=true;result={};preview.texture=null;details.text="";_drop_author();_refresh_markers()
+	dirty=true;result={};hydro_result={};hydro_error="";preview.texture=null;details.text="";_drop_author();_refresh_markers()
 	banner.text=say("ОШИБКА / HOLD","ERROR / HOLD")
 	status.text=say("Не создано. Исправь параметры и повтори: ","Not generated. Correct the source and retry: ")+message
 	_exports()
@@ -285,7 +291,7 @@ func apply_source(spec:Variant)->bool:
 	return _accept_built(built)
 
 func _accept_built(built:Dictionary)->bool:
-	_drop_author();source=built.preset;result=built;dirty=false;populate(source);_render();_exports()
+	_drop_author();hydro_result={};hydro_error="";source=built.preset;result=built;dirty=false;populate(source);_render();_exports()
 	return not dirty
 
 func load_preset(path:String)->bool:
@@ -305,7 +311,7 @@ func _requirements():
 func _commit_requirements(built:Dictionary,pin:String)->bool:
 	if source.is_empty() or T.json_text(current_spec())!=pin or not built.get("ok",false):return false
 	if not dirty and T.json_text(built.preset)==T.json_text(source):return true
-	var stage:String="corridors" if stage_key()=="design" else stage_key()
+	var stage:String="corridors" if stage_key()=="design" else ("terrain" if stage_key()=="hydrology" else stage_key())
 	var probe:=Image.new()
 	var body:String=W.svg(built,stage,cartographic())
 	if body.is_empty() or probe.load_svg_from_string(body,1.0)!=OK:
@@ -332,7 +338,7 @@ func _style_changed(_unused:int):
 func cartographic()->bool:return style_picker.selected==1
 
 func stage_key()->String:
-	return ["terrain","sites","corridors","design"][maxi(0,stage_picker.selected)]
+	return ["terrain","sites","corridors","design","hydrology"][maxi(0,stage_picker.selected)]
 
 func status_name(code:String)->String:
 	if not ru:return code
@@ -380,17 +386,43 @@ func _render():
 			banner.text=say("HOLD — нет принятой декларации","HOLD — no accepted declaration")
 			banner.add_theme_color_override("font_color",Color("#f2a66d"))
 			status.text=say("Выбери декларацию в меню «Проект». Кандидаты сохранены.","Choose a declaration under Design. Candidates unchanged.")
-	save_map_button.disabled=stage=="design"
-	var body:String=W.svg(result,"corridors" if stage=="design" else stage,cartographic())
+	if stage=="hydrology":
+		if hydro_result.is_empty() and hydro_error.is_empty():
+			var analyzed:=H.analyze(t)
+			if analyzed.ok:hydro_result=analyzed.value
+			else:hydro_error=str(analyzed.error)
+		if hydro_result.is_empty():
+			banner.text=say("HOLD • Анализ стока недоступен","HOLD • Hydrology unavailable")
+			status.text=hydro_error
+		else:
+			var hydro:Dictionary=hydro_result.summary
+			banner.text=say("Отсчёты во впадинах %d | условно %d","Source sink contributors %d | conditional %d")%[hydro.source_to_dry_sink_land_cells,hydro.potential_conditional_land_cells]
+			if hydro_result.status=="HOLD_NO_OCEAN_OUTLET":banner.text=say("HOLD • Нет выхода к берегу","HOLD • No boundary-connected outlet")
+			banner.add_theme_color_override("font_color",Color("#f2a66d"))
+			status.text=say("Впадины %d | макс. дефицит высоты %d м | отсчёты, не объём.","Basins %d | max fill gap %d m | contributing samples, not volume.")%[hydro.land_basins,hydro.maximum_land_fill_gap_m]
+		notice.text=say("Расчёт возможности перелива, не реальная вода. Высоты и условия площадок не меняются; локальный отчёт может быть конфиденциальным.","Hypothetical overflow, not water. Terrain and site constraints unchanged; local report may be sensitive.")
+	hydro_button.visible=stage=="hydrology";hydro_button.disabled=hydro_result.is_empty()
+	save_map_button.disabled=stage=="design" or (stage=="hydrology" and hydro_result.is_empty())
+	var body:String=H.svg_text(t,hydro_result,cartographic()) if stage=="hydrology" and not hydro_result.is_empty() else W.svg(result,"corridors" if stage=="design" else ("terrain" if stage=="hydrology" else stage),cartographic())
 	if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:
 		if cartographic():
 			style_picker.select(0);_render();status.text=say("Картография недоступна; показан исходный сеточный вид.","Cartography unavailable; original grid shown.");return
+		if stage=="hydrology":
+			preview.texture=null;save_map_button.disabled=true;status.text=say("Вид стока недоступен; исходный мир сохранён.","Hydrology view unavailable; original world retained.");return
 		_fail(say("Не удалось создать карту.","Map render failed."));return
 	var w:int=t.parameters.width;var h:int=t.parameters.height;var scale:=minf(790.0/float(w),510.0/float(h))
 	var crop:=Rect2i(16,72,ceili(float(w)*scale)+24,ceili(float(h)*scale)+24)
 	preview.texture=ImageTexture.create_from_image(raster.get_region(crop));_refresh_markers()
 	var lines:=PackedStringArray([])
-	if stage=="design":
+	if stage=="hydrology":
+		if hydro_result.is_empty():lines.append(hydro_error)
+		else:
+			var hs:Dictionary=hydro_result.summary
+			lines.append(say("Исходный сток: к берегу %d | замкнутая низина %d | сухие впадины %d.","Source downhill: to boundary sea %d | enclosed low cells %d | dry sinks %d.")%[hs.source_to_boundary_connected_land_cells,hs.source_to_enclosed_below_sea_land_cells,hs.source_to_dry_sink_land_cells])
+			lines.append(say("Потенциал: вниз %d | условно %d | без выхода %d.","Potential: downhill %d | conditional %d | no outlet %d.")%[hs.potential_downhill_land_cells,hs.potential_conditional_land_cells,hs.closed_no_outlet_land_cells])
+			lines.append(say("Синий: исходный граф • зелёный: потенциальный • янтарный пунктир: условный.","Blue: source graph • green: potential • dashed amber: conditional."))
+			lines.append(say("Янтарь: дефицит высоты • фиолетовый: замкнутые низины • красное кольцо: исходная впадина.","Amber cells: fill gap • violet: enclosed below sea • red rings: source dry sinks."))
+	elif stage=="design":
 		lines.append_array(PackedStringArray(_author_details()))
 	elif stage=="terrain":
 		if t.parameters.schema=="wf.terrain_params.v2":lines.append(say("Органика v2 | берег: %d рёбер сетки | рельефная подсветка только для карты.","Organic v2 | coast: %d grid edges | hillshade is map-only.")%t.summary.coast_edges_cardinal)
@@ -413,7 +445,7 @@ func _render():
 
 func marker_rows()->Array:
 	var rows:Array=[]
-	if dirty or result.is_empty() or preview.texture==null or stage_key()=="terrain":return rows
+	if dirty or result.is_empty() or preview.texture==null or stage_key() in ["terrain","hydrology"]:return rows
 	var approved:Dictionary={}
 	if author_ready() and stage_key()=="design":
 		for row in author_result.value.site_approvals:approved[row.candidate_site_id]=true
@@ -598,13 +630,18 @@ func _choose(kind:String):
 	if kind!="load" and (dirty or result.is_empty()):return
 	if kind in ["author_export","author_validate"] and not author_ready():return
 	if kind=="author_export" and confirmed_author_sha!=str(author_result.value.author_document_sha256):return
-	if kind=="map":
-		if stage_key()=="design":return
+	if kind in ["map","hydro_report"]:
+		if stage_key()=="design" or (stage_key()=="hydrology" and hydro_result.is_empty()):return
+		if kind=="hydro_report" and stage_key()!="hydrology":return
+		if kind=="map" and preview.texture==null:return
 		map_stage=stage_key();map_style=cartographic();map_pin=T.json_text(source)
 	action=kind;dialog.clear_filters()
 	if kind in ["load","author_load"]:
 		dialog.file_mode=FileDialog.FILE_MODE_OPEN_FILE;dialog.add_filter("*.json","World studio preset")
 		dialog.title=say("Открыть декларацию","Open author declaration") if kind=="author_load" else say("Открыть пресет","Open preset")
+	elif kind=="hydro_report":
+		dialog.file_mode=FileDialog.FILE_MODE_SAVE_FILE;dialog.add_filter("*.json","Hydrology report")
+		dialog.current_file=source.id+"-hydrology.json";dialog.title=say("Новый отчёт стока","New hydrology report")
 	elif kind=="map":
 		dialog.file_mode=FileDialog.FILE_MODE_SAVE_FILE;dialog.add_filter("*.svg","SVG map")
 		dialog.current_file=source.id+"-"+map_stage+("-cartographic.svg" if map_style else "-grid.svg")
@@ -639,7 +676,14 @@ func _file_selected(path:String):
 	match kind:
 		"map":
 			if stage_key()=="design" or map_stage!=stage_key() or map_style!=cartographic() or pinned_map!=T.json_text(source):return
-			answer=W.save_map(result,map_stage,map_style,path)
+			if map_stage=="hydrology":
+				if hydro_result.is_empty():return
+				var svg:String=H.svg_text(result.terrain,hydro_result,map_style)
+				answer=T.write_new(path,"svg",svg) if not svg.is_empty() else F.issue("Hydrology map unavailable.")
+			else:answer=W.save_map(result,map_stage,map_style,path)
+		"hydro_report":
+			if stage_key()!="hydrology" or pinned_map!=T.json_text(source) or hydro_result.is_empty():return
+			answer=T.write_new(path,"json",T.json_text(hydro_result))
 		"preset":answer=W.write_preset(path,source)
 		"author_template":
 			var template:=D.template(source)
