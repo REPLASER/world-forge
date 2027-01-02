@@ -4,6 +4,7 @@ extends RefCounted
 const F=preload("res://core/forge.gd")
 const R=preload("res://core/region.gd")
 const T=preload("res://core/terrain.gd")
+const K=preload("res://core/cartography.gd")
 const M=preload("res://core/metric.gd")
 
 static func slot_id(role:String,ordinal:int)->String:
@@ -203,7 +204,7 @@ static func atlas_scaffold(result:Dictionary)->Dictionary:
 			"source_ref":"Candidate points derived from terrain SHA256 "+result.terrain_result_sha256},
 		"feature_collection":{"type":"FeatureCollection","features":features},"site_bindings":[],"route_bindings":[],"project":null}
 
-static func svg_text(terrain:Dictionary,result:Dictionary)->String:
+static func svg_text(terrain:Dictionary,result:Dictionary,cartographic:bool=false)->String:
 	# Display threshold only; all candidate water distances used the full
 	# original drainage graph. Do not alter input terrain or generated edges.
 	var display:Dictionary=terrain.duplicate(false)
@@ -212,7 +213,8 @@ static func svg_text(terrain:Dictionary,result:Dictionary)->String:
 	for e in terrain.river_edges:
 		if int(e[2])>=threshold:display.river_edges.append(e)
 	display["summary"]=terrain.summary.duplicate(true);display.summary.river_edge_count=display.river_edges.size()
-	var base:String=T.svg_text(display)
+	var base:String=K.svg_text(display) if cartographic else T.svg_text(display)
+	if base.is_empty():return ""
 	base=base.replace('height="690" viewBox="0 0 1160 690"','height="925" viewBox="0 0 1160 925"').replace('<rect width="1160" height="690"','<rect width="1160" height="925"')
 	base=base.replace("</svg>","")
 	var w:int=terrain.parameters.width;var h:int=terrain.parameters.height;var scale:=minf(790.0/float(w),510.0/float(h))

@@ -226,8 +226,9 @@ static func atlas_scaffold(sites:Dictionary,result:Dictionary)->Dictionary:
 			"properties":{"kind":"route","label":row.route_id,"source_state":row.status,"candidate_status":row.status,"from_site_id":row.from_site_id,"to_site_id":row.to_site_id}})
 	return scaffold
 
-static func svg_text(t:Dictionary,sites:Dictionary,result:Dictionary)->String:
-	var base:String=Q.svg_text(t,sites).replace("River segments: ","Displayed segments: ")
+static func svg_text(t:Dictionary,sites:Dictionary,result:Dictionary,cartographic:bool=false)->String:
+	var base:String=Q.svg_text(t,sites,cartographic).replace("River segments: ","Displayed segments: ")
+	if base.is_empty():return ""
 	var bottom:int=1002+T.div_floor(result.routes.size()+1,2)*22
 	base=base.replace('height="925" viewBox="0 0 1160 925"','height="%d" viewBox="0 0 1160 %d"'%[bottom,bottom]).replace('<rect width="1160" height="925"','<rect width="1160" height="%d"'%bottom)
 	var w:int=t.parameters.width;var h:int=t.parameters.height;var scale:=minf(790.0/float(w),510.0/float(h))

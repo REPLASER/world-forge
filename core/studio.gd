@@ -4,6 +4,7 @@ extends RefCounted
 const F=preload("res://core/forge.gd")
 const R=preload("res://core/region.gd")
 const T=preload("res://core/terrain.gd")
+const K=preload("res://core/cartography.gd")
 const Q=preload("res://core/siting.gd")
 const C=preload("res://core/corridor.gd")
 const M=preload("res://core/metric.gd")
@@ -25,12 +26,18 @@ static func generate(spec:Variant)->Dictionary:
 	var scaffold:=C.atlas_scaffold(sites.value,paths.value)
 	return {"ok":true,"preset":preset,"terrain":t.value,"siting":sites.value,"corridors":paths.value,"atlas":scaffold}
 
-static func svg(result:Dictionary,stage:String)->String:
+static func svg(result:Dictionary,stage:String,cartographic:bool=false)->String:
 	match stage:
-		"terrain":return T.svg_text(result.terrain)
-		"sites":return Q.svg_text(result.terrain,result.siting)
-		"corridors":return C.svg_text(result.terrain,result.siting,result.corridors)
+		"terrain":return K.svg_text(result.terrain) if cartographic else T.svg_text(result.terrain)
+		"sites":return Q.svg_text(result.terrain,result.siting,cartographic)
+		"corridors":return C.svg_text(result.terrain,result.siting,result.corridors,cartographic)
 	return ""
+
+static func save_map(result:Dictionary,stage:String,cartographic:bool,path:String)->Dictionary:
+	if not result.get("ok",false) or stage not in ["terrain","sites","corridors"]:return F.issue("A current validated candidate map and explicit stage are required.")
+	var body:String=svg(result,stage,cartographic)
+	if body.is_empty() or body.to_utf8_buffer().size()>K.MAX_SVG_BYTES:return F.issue("Map preview exceeds bounded SVG size or is unavailable.")
+	return T.write_new(path,"svg",body)
 
 static func prepare(spec:Variant)->Dictionary:
 	var built:=generate(spec)
