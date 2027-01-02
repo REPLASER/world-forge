@@ -1,5 +1,6 @@
 extends Control
 const F = preload("res://core/forge.gd")
+const PP = preload("res://core/parcel_preview.gd")
 const S = preload("res://core/scene_export.gd")
 const P = preload("res://core/project.gd")
 const R = preload("res://core/region.gd")
@@ -23,6 +24,10 @@ var current_building := {}
 var sample_idx := 0
 var previous_plan := {}
 var mask_button: CheckButton
+var parcel_button: CheckButton
+var parcel_summary: Label
+var parcel_error:=""
+
 var replacement: OptionButton
 var replace_button: Button
 var rotate_button: Button
@@ -140,6 +145,19 @@ func _ready():
 	gap.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	toolbar.add_child(gap)
 	button(toolbar,"Другой пример","Other example",_next_example)
+	var parcel_bar:=HBoxContainer.new()
+	right.add_child(parcel_bar)
+	parcel_button=CheckButton.new()
+	parcel_bar.add_child(parcel_button)
+	words(parcel_button,"Эскиз участков","Parcel preview")
+	parcel_button.toggled.connect(_toggle_parcels)
+	parcel_button.gui_input.connect(_parcel_key)
+	parcel_summary=Label.new()
+	parcel_summary.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	parcel_summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	parcel_summary.add_theme_font_size_override("font_size",12)
+	parcel_bar.add_child(parcel_summary)
+	parcel_summary.hide()
 	map = MapCanvas.new()
 	map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(map)
@@ -296,7 +314,51 @@ func use_plan(value: Dictionary, keep_selected: String=""):
 				current_building=b
 				map.select_building(b.id)
 				break
+	_refresh_parcels()
 	refresh_summary()
+
+func _parcel_key(event:InputEvent):
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE and parcel_button.button_pressed:
+		parcel_button.button_pressed=false
+		parcel_button.accept_event()
+
+func _toggle_parcels(_enabled:bool):
+	_refresh_parcels()
+	_pick(current_building)
+
+func _refresh_parcels():
+	parcel_error=""
+	if not parcel_button.button_pressed:
+		map.set_parcel_preview({})
+		_parcel_text()
+		return
+	var checked:=PP.analyze(plan)
+	if not checked.ok:
+		parcel_error=str(checked.error);map.set_parcel_preview({})
+	elif not map.set_parcel_preview(checked.value):
+		parcel_error="Source changed."
+	_parcel_text()
+
+func _parcel_text():
+	parcel_summary.visible=parcel_button.button_pressed
+	if not parcel_button.button_pressed:
+		parcel_summary.text=""
+		return
+	if not parcel_error.is_empty():
+		parcel_summary.text=("Эскиз отклонён (план не изменён): " if ru else "Preview refused (plan unchanged): ")+explain(parcel_error)
+		return
+	if map.parcel_preview.is_empty():return
+	var m:Dictionary=map.parcel_preview.metrics
+	parcel_summary.text=("Варианты %d/%d · +%d кл. · H (нет варианта): %d. Только геометрия; вода и высоты неизвестны. Без прав на землю." if ru else "Proposals %d/%d · +%d cells · H (held): %d. Geometry only; water and heights unknown. No land rights.")%[m.proposal_count,m.reviewed_modules,m.proposed_extra_cells,m.hold_count]
+
+func _parcel_reason(code:String)->String:
+	match code:
+		PP.PROPOSAL:return "геометрический вариант" if ru else "geometry proposal"
+		PP.NO_ROUTE:return "нет выхода по дорогам к границе" if ru else "no grid road route to boundary"
+		PP.UNSUPPORTED:return "непрямоугольный модуль" if ru else "non-rectangular module"
+		PP.NO_EXTENSION:return "нет свободного места" if ru else "no feasible extension"
+		PP.COMPETING:return "место занято другим вариантом" if ru else "competing proposal"
+	return code
 
 func refresh_summary():
 	if plan.is_empty(): return
@@ -327,6 +389,7 @@ func apply_language():
 	lang.text = "EN" if ru else "РУС"
 	map.lang_ru = ru
 	map.queue_redraw()
+	_parcel_text()
 	refresh_summary()
 
 func _pick(info: Dictionary):
@@ -355,6 +418,9 @@ func _pick(info: Dictionary):
 	if not details.is_empty():
 		inspector.text+="\n"+("Маршруты: " if ru else "Road links: ")+"  ·  ".join(details.slice(0,4))
 		if details.size()>4:inspector.text+="  +%d"%(details.size()-4)
+	if map.parcel_rows.has(info.id):
+		var parcel:Dictionary=map.parcel_rows[info.id]
+		inspector.text+="\n"+("Эскиз: " if ru else "Preview: ")+("H · " if parcel.status!=PP.PROPOSAL else "")+_parcel_reason(parcel.status)+(" · +%d кл." if ru else " · +%d cells")%parcel.additional_cells_n
 
 func _load_example(index:int):
 	var paths:=["res://examples/woodlot.plan.json","res://examples/wetland.plan.json","res://examples/market.free.plan.json","res://examples/market.plan.json"]
@@ -528,11 +594,21 @@ func _chosen(path:String):
 	if not result.ok: notice(explain(result.error),true)
 
 func notice(s: String, problem:bool=false):
+	# A rejected edit leaves the original plan, but still refresh the opt-in
+	# overlay from that actual source rather than an attempted change.
+	if problem and is_instance_valid(parcel_button) and parcel_button.button_pressed:
+		_refresh_parcels();_pick(current_building)
 	status.text=s
 	status.modulate=Color("#ffa98d") if problem else Color("#b9c9b8")
 
 
 const ERROR_RU := {
+	"Source changed.":"Исходный план изменился.",
+	"HOLD has geometry.":"Удержанный вариант содержит недопустимую геометрию.",
+	"Parcel preview geometric invariant failed.":"Не пройдена проверка геометрии эскиза.",
+	"Parcel envelope mismatch.":"Границы эскиза не совпадают.",
+	"Parcel footprint mismatch.":"Эскиз не включает исходный модуль.",
+	"Parcel envelope bounds mismatch.":"Эскиз вышел за допустимые границы.",
 	"Program requires wf.program.v1, quotas and links.":"Нужно ТЗ формата wf.program.v1 с квотами и связями.",
 	"Program requires an integer footprint-cell budget.":"Укажи допустимый бюджет клеток застройки.",
 	"Program supports 1-16 roles and 0-12 links.":"Допустимо 1–16 ролей и 0–12 связей.",

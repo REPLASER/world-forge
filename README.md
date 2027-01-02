@@ -1,7 +1,7 @@
 # World Forge · procedural world design studio
-**Version 0.32 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+**Version 0.33 (development preview). MIT licensed.** [Русская версия](README.ru.md)
 
-**[Download for Windows x86_64 (verified 0.31 preview)](https://github.com/REPLASER/world-forge/releases/download/v0.31.0-preview/WorldForge-0.31.0-dev-Windows-x86_64.zip).** Extract the entire ZIP into one folder, then run the EXE. Godot is not required to use the portable build. This preview executable is unsigned. The 0.32 changes described below are source changes.
+**[Download for Windows x86_64 (verified 0.31 preview)](https://github.com/REPLASER/world-forge/releases/download/v0.31.0-preview/WorldForge-0.31.0-dev-Windows-x86_64.zip).** Extract the entire ZIP into one folder, then run the EXE. Godot is not required to use the portable build. This preview executable is unsigned. The 0.33 changes described below are source changes.
 
 World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
 
@@ -34,6 +34,7 @@ godot --headless --path . --script res://cli.gd -- validate-adoption res://examp
 ```
 
 ## Settlement workbench (local layout workflow)
+
 1. Run the project as above. The default Functional Brief example shows exact role quotas and verified street links. Use Other example to browse the two neutral plans and the same settlement generated without functional constraints.
 2. For the traditional placement demo, choose the woodlot example (seed **42**, 28 × 18, target **25**, reserved woodlot). Press **EN** for English. Gold marks show the public door of each building. Click a building for kit, rotation, variant and door position.
 3. Change the site size/count and choose **Rebuild plan**. **Next seed** produces a different street layout. In free layout, if fewer kits fit, the workbench shows the actual count instead of inserting blocked buildings. Functional briefs instead reject incomplete results.
@@ -41,7 +42,21 @@ godot --headless --path . --script res://cli.gd -- validate-adoption res://examp
 5. Switch the brush off, select a building, and replace the kit (same doorway and world-facing direction), rotate 90 degrees or remove it. If a new footprint intersects another building or mask, or its door does not reach a street, the edit is rejected. **Undo** restores the previous plan. **Other example** cycles through the original layouts, the free comparison and the functional plan; masks are generic exclusion areas, not simulated terrain.
 6. **Save plan JSON** exports a portable snapshot including its catalog. **Open plan** verifies it before replacing the view. **Open catalog** accepts a custom kit library, then regenerates with the current parameters. No account, internet access, plugin, Python, textures or editor import scripts are required.
 
+### Parcel preview (0.33)
+Turn on **Parcel preview** to inspect hypothetical rectangular extensions beside existing buildings. It is off by default. Green cells with a dark dashed border are proposals, distinct from hatched reserves; **H** marks a held module (select it for the reason). Existing doors, roads, footprints and reserves remain untouched. The draft is sorted deterministically, prefers constrained sites first, and cannot overlap roads, existing buildings, reserves, other proposals or map bounds. Side extensions need adjoining grid streets; the street graph must reach the map boundary. Non-rectangular footprints and unavailable extensions remain HOLD. A malformed or disconnected source is refused. This is geometry in grid cells, not land ownership, building permission, physical access, water or terrain evidence, or a new economy feature. Preview does not appear in saved JSON, scenes or project reports; it is recalculated from the actual plan after editing, refusal, reload and undo. Toggle it off to return to the original map view.
+
+The independent neutral seed-91 test fixture specifies 13 proposals from 16 modules (+75 cells) and 3 holds, with every per-ID cell set and diagnostic pinned. Different authored plans may produce different or zero proposals.
+
 ## Build integration
+
+The independent Python 3 checker verifies actual serialized XZ door-to-road geometry in the current self-contained blockout, after the plan validator and scene export:
+
+```sh
+python3 -B tools/verify_scene_doors.py plan.json scene.tscn --cell-size 2 --negative-controls
+```
+
+Use the actual export cell size. It checks static marker/reference geometry only, not collision, navigation, rendering or physical walkability. CI invokes it for both open and closed regional sample exports. Interface acceptance gates: [DESIGN.md](DESIGN.md).
+
 Run from this directory (use your installed Godot executable instead of the alias if necessary):
 ```
 godot --headless --path . --script res://tests/run.gd

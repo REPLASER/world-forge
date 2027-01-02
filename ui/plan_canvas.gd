@@ -2,6 +2,7 @@ extends Control
 signal picked(info: Dictionary)
 signal painted(cell: Vector2i, reserve: bool)
 const F = preload("res://core/forge.gd")
+const PP = preload("res://core/parcel_preview.gd")
 const PAPER := Color("#e3dfbd")
 const GRID := Color("#d1cfad")
 const ROAD := Color("#a18c6b")
@@ -24,6 +25,12 @@ var reserved := {}
 var by_id := {}
 var road_set := {}
 var program_links := []
+const PARCEL_FILL:=Color("#abd17e")
+const PARCEL_EDGE:=Color("#345623")
+var parcel_preview:Dictionary={}
+var parcel_rows:Dictionary={}
+var parcel_cells:Dictionary={}
+
 
 func _ready():
 	clip_contents = true
@@ -31,6 +38,7 @@ func _ready():
 	resized.connect(queue_redraw)
 
 func set_plan(value: Dictionary):
+	set_parcel_preview({})
 	plan = value
 	selected = ""
 	index.clear()
@@ -46,6 +54,20 @@ func set_plan(value: Dictionary):
 		for p: Vector2i in F.world_cells(kits[b.kit],F.as_vec(b.door),int(b.turns)):
 			index[p] = b
 	queue_redraw()
+
+# The overlay is a transient independent layer, not part of plan, index or
+# hit testing. Refuse a stale source pin even if a caller bypasses the UI.
+func set_parcel_preview(value:Dictionary)->bool:
+	parcel_preview={};parcel_rows.clear();parcel_cells.clear()
+	if not value.is_empty():
+		if plan.is_empty() or value.get("source_pin")!=PP.pin(plan):
+			queue_redraw();return false
+		parcel_preview=value
+		for row in value.rows:
+			parcel_rows[row.id]=row
+			for cell in row.additional_cells:parcel_cells[F.as_vec(cell)]=row.id
+	queue_redraw()
+	return true
 
 func set_brush(enabled:bool):
 	brush=enabled
@@ -89,6 +111,35 @@ func _gui_input(event: InputEvent):
 			paint(cell_at(event.position))
 			accept_event()
 
+func _draw_parcels():
+	for cell:Vector2i in parcel_cells:
+		draw_rect(Rect2(origin+Vector2(cell)*scale_px,Vector2.ONE*scale_px),PARCEL_FILL)
+	for cell:Vector2i in parcel_cells:
+		var owner:String=parcel_cells[cell]
+		for d:Vector2i in F.CARD:
+			if parcel_cells.get(cell+d,"")==owner:continue
+			var mid:=origin+(Vector2(cell)+Vector2(.5,.5)+Vector2(d)*.5)*scale_px
+			var tang:=Vector2(-d.y,d.x)*scale_px*.5
+			draw_dashed_line(mid-tang,mid+tang,PARCEL_EDGE,2.0 if selected==owner else 1.5,maxf(2.0,scale_px*.22),true)
+
+func _draw_parcel_hold(row:Dictionary,door:Vector2i,face:Vector2i,cells:Array):
+	if parcel_preview.is_empty() or not parcel_rows.has(row.id) or parcel_rows[row.id].status==PP.PROPOSAL or scale_px<8.0:return
+	# Keep the badge on the footprint, away from the street-facing entrance.
+	var target:=door;var distance:=-1
+	for cell:Vector2i in cells:
+		var delta:=cell-door
+		var score:=absi(delta.x)+absi(delta.y)
+		if score>distance:distance=score;target=cell
+	var center:=origin+(Vector2(target)+Vector2(.5,.5))*scale_px
+	if target==door:center-=Vector2(face)*scale_px*.28
+	var font:=ThemeDB.fallback_font
+	var font_size:=clampi(roundi(scale_px*.62),8,12)
+	var glyph:=font.get_string_size("H",HORIZONTAL_ALIGNMENT_LEFT,-1,font_size)
+	var radius:=maxf(4.0,float(font_size)*.63)
+	draw_circle(center,radius,Color("#fff2d1"))
+	draw_circle(center,radius,PARCEL_EDGE,false,1.0,true)
+	draw_string(font,center+Vector2(-glyph.x*.5,float(font_size)*.34),"H",HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,PARCEL_EDGE)
+
 func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("#232f29"))
 	if plan.is_empty(): return
@@ -111,6 +162,7 @@ func _draw():
 			var mid := xy+(Vector2(0.5,0.5)+Vector2(d)*0.5)*scale_px
 			var tangent := Vector2(-d.y,d.x)*scale_px*.5
 			draw_line(mid-tangent,mid+tangent,RESERVE_MARK,1.0)
+	_draw_parcels()
 	for p in plan.roads:
 		draw_rect(Rect2(origin+Vector2(F.as_vec(p))*scale_px,Vector2.ONE*scale_px),ROAD)
 	# Show only the selected building's verified links, along the actual roads.
@@ -140,6 +192,7 @@ func _draw():
 				var tang := Vector2(-d.y,d.x)*scale_px*0.5
 				draw_line(mid-tang,mid+tang,Color.WHITE if selected==b.id else INK,2.0 if selected==b.id else 1.0)
 		var face: Vector2i = F.spin(F.CARD[F.CARD_NAMES.find(kit.port[2])],int(b.turns))
+		_draw_parcel_hold(b,door,face,cells)
 		var center := origin+(Vector2(door)+Vector2(0.5,0.5))*scale_px
 		draw_line(center+Vector2(face)*scale_px*.24,center+Vector2(face)*scale_px*.65,EDGE,maxf(2.0,scale_px*.18))
 	var font := ThemeDB.fallback_font
