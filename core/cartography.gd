@@ -120,26 +120,28 @@ static func add_path(groups:Dictionary,color:String,path:String):
 	if not groups.has(color):groups[color]=[]
 	groups[color].append(path)
 
-static func svg_text(t:Dictionary)->String:
+static func svg_text(t:Dictionary,readable_atlas:bool=false)->String:
 	var q:Dictionary=t.parameters;var w:int=q.width;var h:int=q.height;var sea:int=q.sea_level_m
 	var scale:Array=map_scale(q)
 	var s:float=float(scale[0])/float(scale[1])
 	var water:Dictionary={};var land:Dictionary={};var coasts:Dictionary={};var contours:Dictionary={}
 	var shade:Array=[]
-	for z in h:
-		for x in w:shade.append(shade_at(t,x,z))
+	if not readable_atlas:
+		for z in h:
+			for x in w:shade.append(shade_at(t,x,z))
 	for z in range(h-1):
 		for x in range(w-1):
 			for second in [false,true]:
 				var vs:Array=triangle(t,x,z,second)
 				var low:int=mini(vs[0][2],mini(vs[1][2],vs[2][2]));var high:int=maxi(vs[0][2],maxi(vs[1][2],vs[2][2]))
 				var light:int=0
-				for v in vs:light+=int(shade[int(v[1])*w+int(v[0])])
-				light=T.div_floor(light,3)
+				if not readable_atlas:
+					for v in vs:light+=int(shade[int(v[1])*w+int(v[0])])
+					light=T.div_floor(light,3)
 				if low<=sea:
-					add_path(water,tint(t,vs,false,light),path_polygon(polygon_at(vs,sea,false),scale))
+					add_path(water,"#37566b" if readable_atlas else tint(t,vs,false,light),path_polygon(polygon_at(vs,sea,false),scale))
 				if high>sea:
-					add_path(land,tint(t,vs,true,light),path_polygon(polygon_at(vs,sea,true),scale))
+					add_path(land,"#d8d7be" if readable_atlas else tint(t,vs,true,light),path_polygon(polygon_at(vs,sea,true),scale))
 					if low<=sea:
 						var shore:Array=line_at(vs,sea)
 						if not shore.is_empty():coasts[segment_key(shore[0],shore[1])]=path_line(shore,scale)
@@ -152,7 +154,7 @@ static func svg_text(t:Dictionary)->String:
 						if not contours.has(level):contours[level]={}
 						contours[level][segment_key(line[0],line[1])]=path_line(line,scale)
 	var lines:=PackedStringArray(['<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="690" viewBox="0 0 1160 690" font-family="sans-serif">',
-		'<rect width="1160" height="690" fill="#1c2d2b"/>',T.label(28,33,"CARTOGRAPHIC VIEW | "+q.id,"#f1e3bf",25),
+		'<rect width="1160" height="690" fill="#1c2d2b"/>',T.label(28,33,("READABLE ATLAS PREVIEW | " if readable_atlas else "CARTOGRAPHIC VIEW | ")+q.id,"#f1e3bf",25),
 		T.label(28,58,q.landform+" | seed "+str(q.seed)+" | same OBJ triangles | 200 m contours"),
 		'<rect x="28" y="84" width="%.3f" height="%.3f" fill="#203b43"/>'%[w*s,h*s],
 		'<g id="interpolated-triangle-fills" shape-rendering="geometricPrecision">'])
@@ -171,7 +173,8 @@ static func svg_text(t:Dictionary)->String:
 		var paths:=PackedStringArray([])
 		for key in keys:paths.append(parts[key])
 		contour_count+=paths.size()
-		lines.append('<path class="elevation-contour" data-height-m="%d" data-segments="%d" d="%s" fill="none" stroke="#495e53" stroke-opacity="0.45" stroke-width="0.65"/>'%[level,paths.size()," ".join(paths)])
+		if readable_atlas:lines.append('<path class="elevation-contour" data-height-m="%d" data-segments="%d" d="%s" fill="none" stroke="#526a54" stroke-opacity="1" stroke-width="1"/>'%[level,paths.size()," ".join(paths)])
+		else:lines.append('<path class="elevation-contour" data-height-m="%d" data-segments="%d" d="%s" fill="none" stroke="#495e53" stroke-opacity="0.45" stroke-width="0.65"/>'%[level,paths.size()," ".join(paths)])
 	var shore_keys:Array=coasts.keys();shore_keys.sort();var coast_paths:=PackedStringArray([])
 	for key in shore_keys:coast_paths.append(coasts[key])
 	if not coast_paths.is_empty():
@@ -187,6 +190,11 @@ static func svg_text(t:Dictionary)->String:
 		lines.append('<line x1="%.3f" y1="%.3f" x2="%.3f" y2="%.3f" stroke="#79c8d3" stroke-width="%.2f" stroke-linecap="round"/>'%[ax,az,bx,bz,ribbon])
 	for lock in q.height_locks:
 		lines.append('<circle cx="%.3f" cy="%.3f" r="3.2" stroke="#fff0ba" stroke-width="1.1" fill="#aa6e42"/>'%[28+(float(lock.x)+0.5)*s,84+(float(lock.z)+0.5)*s])
+	if readable_atlas:
+		# The native atlas owns its real legend and metric bar. No hidden legacy tint legend.
+		lines.append("</svg>")
+		var preview:String="\n".join(lines)+"\n"
+		return preview if preview.to_utf8_buffer().size()<=MAX_SVG_BYTES else ""
 	var summary:Dictionary=t.summary
 	lines.append(T.label(850,104,"CARTOGRAPHY","#f1e3bf",19))
 	lines.append(T.label(850,132,"%d × %d original samples"%[w,h]))

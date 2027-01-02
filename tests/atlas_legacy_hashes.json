@@ -1,0 +1,192 @@
+{
+  "classic_continent": {
+    "candidate-atlas.json": {
+      "bytes": 14067,
+      "sha256": "b9c1854eb860a0489642aad1080c6674d858726f098585f01e4f247e38fd082b"
+    },
+    "corridors.json": {
+      "bytes": 19260,
+      "sha256": "c719abd0698059709d475ecd0a5766cfca7f01870284f1ae698888a642bd6e88"
+    },
+    "corridors.svg": {
+      "bytes": 150372,
+      "sha256": "576b93ae1cdbb334d62e6ed8683ffdf53e063ff984370d51a70cd426229cbd5a"
+    },
+    "manifest.json": {
+      "bytes": 3625,
+      "sha256": "5499191224e5eca83ac30ea3041e4187c0e0a3ba2208a63ffe064a25a0f83d05"
+    },
+    "preset.json": {
+      "bytes": 3187,
+      "sha256": "e78fc94c98ac3794f549c9690764b51daf1c57524cf4877e3888afa3335fd560"
+    },
+    "sites.json": {
+      "bytes": 6370,
+      "sha256": "ad08b60a088ae49b1b6309884615e379142e4bc7952f43a2df6c96a7f352fa2c"
+    },
+    "sites.svg": {
+      "bytes": 141312,
+      "sha256": "9afedcc9eb872ef1883a3ded9d104f375657fbdef19cbfd7e102e701245c9695"
+    },
+    "terrain.json": {
+      "bytes": 244239,
+      "sha256": "61c8e93f2d1222c965ac155fed432647ab379617df46f35212fbf36dc68a1433"
+    },
+    "terrain.obj": {
+      "bytes": 304030,
+      "sha256": "80695e0a267022648d38ede995ea967c1bfdb8e9ee0e1d17ec4afbc2c28d9d19"
+    },
+    "terrain.svg": {
+      "bytes": 156765,
+      "sha256": "fce57e75b75380384d467883a75e50e879bff033ba7d0caf827c21220fe45f4c"
+    }
+  },
+  "organic_continent": {
+    "candidate-atlas.json": {
+      "bytes": 3577,
+      "sha256": "ce885ca0cf717f09cde57704db6db4230a1f28a61a1714c579d4d7e70ed7ae4f"
+    },
+    "corridors.json": {
+      "bytes": 4630,
+      "sha256": "c2dca1364f87ab533acb76686c063ba7139b4945fd2b706494debc46a71017ca"
+    },
+    "corridors.svg": {
+      "bytes": 237506,
+      "sha256": "4b06ee5cea984bd7d723cf40fb6bf3ed5db8a8272180a445cae2f457eea137cc"
+    },
+    "manifest.json": {
+      "bytes": 3686,
+      "sha256": "d0f9ccdfcf2a94ef43b43e34d9f3404dd94ba4f391063882d9421b53eb6cf505"
+    },
+    "preset.json": {
+      "bytes": 3328,
+      "sha256": "81acd0b556bf37308420d8c48f2667028ac08ba7c05c2c5e7ac795e1935f0904"
+    },
+    "sites.json": {
+      "bytes": 6458,
+      "sha256": "43ee7cd4826dc61ac8e7bd3c211fdd9cba0d8b4224a80b38b9027d5c21692870"
+    },
+    "sites.svg": {
+      "bytes": 235863,
+      "sha256": "9d86a6bc430dae9a2a8eb1ee5afd74902d06e0cc7b7c4a38a5e7eac922859b79"
+    },
+    "terrain.json": {
+      "bytes": 243179,
+      "sha256": "b57fb129a9f4ff94d676ebb0f9b71f7fc4ba8adecdd140248e17a6e0511916f2"
+    },
+    "terrain.obj": {
+      "bytes": 307429,
+      "sha256": "639bbad8641c227e10974b2ad75a7654de24b80382b7de4293519c5f2d150f5b"
+    },
+    "terrain.svg": {
+      "bytes": 244010,
+      "sha256": "cabb144d5e60e3df54ea9af1a09b533a17b4fcb4da14e4444384fab206d64bdc"
+    }
+  },
+  "classic_islands": {
+    "candidate-atlas.json": {
+      "bytes": 3269,
+      "sha256": "e26dd6d2fc589ea1296e610823b7aa1ae4b4c60ebfcfbf26416440a3929b2f81"
+    },
+    "corridors.json": {
+      "bytes": 4296,
+      "sha256": "b9cb7e8ed8f5f947fc2db80549a5fd0954ac9f08e17894e4dc6204afff5907bf"
+    },
+    "corridors.svg": {
+      "bytes": 152502,
+      "sha256": "cb9dd51b6f04e71e4854f2ae67f9155d05a079d4c8e81dc8cbeefd7b9dc57603"
+    },
+    "manifest.json": {
+      "bytes": 3173,
+      "sha256": "ad305493ed8b3bda1ee8ff78ac1f90efcf382722d54fc339ac1b81f0e4cf70a9"
+    },
+    "preset.json": {
+      "bytes": 2378,
+      "sha256": "57dca085c56e6d3f2f225251242955535849b7b372ee246b6dcf35be3dc0bcfe"
+    },
+    "sites.json": {
+      "bytes": 5355,
+      "sha256": "49094c304271964a7fe4d00431265ac13249d74f2b100ed214b3e35a6a97d269"
+    },
+    "sites.svg": {
+      "bytes": 150873,
+      "sha256": "63b3ac6f12e8a7cfc698e38d76905550f8e1acbc2bb1e4c87cfdc9515aa9871c"
+    },
+    "terrain.json": {
+      "bytes": 245544,
+      "sha256": "1f1b58aef4a2308103add8b9d89647756ad41df54940102d65936631297161ff"
+    },
+    "terrain.obj": {
+      "bytes": 307693,
+      "sha256": "82eabe5f04a56a4cdb35aaccd18a54a54654bbceda73b9b1b5c0152e83a72133"
+    },
+    "terrain.svg": {
+      "bytes": 190317,
+      "sha256": "a3fc498f4941f639526951ebcf46d0d69e6dd8706ab54b85e45dfec86f26a585"
+    }
+  },
+  "organic_continent_cartographic": {
+    "terrain": {
+      "bytes": 849997,
+      "sha256": "64d4e9a2702bf87638aa30a0faa8fc4573f8a8ca5beb577f16dde4316f61b734"
+    },
+    "corridors": {
+      "bytes": 843493,
+      "sha256": "0073cae73b39df7d1166b5583cb102e5531cc243367aa639c8684e3b6bbcb37d"
+    }
+  },
+  "accepted_islands": {
+    "adoption-report.json": {
+      "bytes": 3480,
+      "sha256": "6697f908f7c097b7db8f4e1eaee7158c46daf4576c31a253964d10bccc02cb30"
+    },
+    "atlas-report.json": {
+      "bytes": 61336,
+      "sha256": "95fd41fba27a40e1b67cced66c6f093e09c2d668fee832672c36080db01b08e1"
+    },
+    "author-approval.json": {
+      "bytes": 8608,
+      "sha256": "d6c80123efbf84cee02b1b27445b6248440736c87ee11d9eb9c619b7819e43ba"
+    },
+    "bundle/manifest.json": {
+      "bytes": 1236,
+      "sha256": "ed595ba494303baa2f96a193b83208c0f966a668d553c6327321ce667273f493"
+    },
+    "bundle/placements.csv": {
+      "bytes": 2437,
+      "sha256": "906a70050e0f68161b00842ba1de569fca9d2ddbf9ddb85e420b08fb95e65cb1"
+    },
+    "bundle/site_camp.json": {
+      "bytes": 5761,
+      "sha256": "660b6143b40c8d8887df9a8e26e6f071f5d1a3b70a50cdb673e9166504b78d3a"
+    },
+    "bundle/site_spring.json": {
+      "bytes": 5825,
+      "sha256": "723330720e6839d992904620f48a70b1108b25fc87714d6bb9ff0426db96a440"
+    },
+    "bundle/site_station.json": {
+      "bytes": 6181,
+      "sha256": "5ff38fb9a1fe3da1fbe5ff79f2506f8e62ff9a93d6171044034f7d7a56a1b76a"
+    },
+    "bundle/world.json": {
+      "bytes": 10554,
+      "sha256": "c70f75e89dfa32071235874e7f6bbda8e65343e4f3f6a59a8f1c980f169999e4"
+    },
+    "candidate-atlas.json": {
+      "bytes": 3269,
+      "sha256": "e26dd6d2fc589ea1296e610823b7aa1ae4b4c60ebfcfbf26416440a3929b2f81"
+    },
+    "declared-atlas.json": {
+      "bytes": 11434,
+      "sha256": "1fec73df318554afe64462d43c1dc2905dbc3f503635387ebf2b2913db5fd6b9"
+    },
+    "manifest.json": {
+      "bytes": 2483,
+      "sha256": "32db5e70bc9c1e47c8b97beb11674610ce27eaed421cbf69de95f91c0e91e6fd"
+    },
+    "preset.json": {
+      "bytes": 2378,
+      "sha256": "57dca085c56e6d3f2f225251242955535849b7b372ee246b6dcf35be3dc0bcfe"
+    }
+  }
+}

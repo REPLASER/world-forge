@@ -14,6 +14,8 @@ const D=preload("res://core/adoption.gd")
 const T=preload("res://core/terrain.gd")
 const H=preload("res://core/hydrology.gd")
 const Guide=preload("res://ui/world_guide.gd")
+const AtlasMetrics=preload("res://ui/atlas_view_metrics.gd")
+const AtlasLegend=preload("res://ui/atlas_legend.gd")
 const CONTINENT:="res://examples/world.continent.json"
 const ISLANDS:="res://examples/world.islands.json"
 const ORGANIC_CONTINENT:="res://examples/world.organic.continent.json"
@@ -51,7 +53,10 @@ var hydro_result:Dictionary={}
 var hydro_error:=""
 var map_stage:=""
 var map_style:=false
+var map_style_index:=-1
 var map_pin:=""
+var atlas_preferred:=false
+var atlas_legend:AtlasLegend
 var form_picker:OptionButton
 var algorithm_picker:OptionButton
 var organic_menu:MenuButton
@@ -181,7 +186,7 @@ func _ready():
 	stage_picker=OptionButton.new();top.add_child(stage_picker);stage_picker.fit_to_longest_item=false;stage_picker.custom_minimum_size.x=150
 	stage_picker.add_item("Terrain");stage_picker.add_item("Sites");stage_picker.add_item("Corridors");stage_picker.add_item("Design");stage_picker.add_item("Hydrology");stage_picker.item_selected.connect(_stage_changed)
 	style_picker=OptionButton.new();top.add_child(style_picker);style_picker.fit_to_longest_item=false;style_picker.custom_minimum_size.x=152
-	style_picker.add_item("Grid");style_picker.add_item("Cartographic");style_picker.item_selected.connect(_style_changed)
+	style_picker.add_item("Grid");style_picker.add_item("Cartographic");style_picker.add_item("Readable atlas");style_picker.item_selected.connect(_style_changed)
 	save_map_button=button(top,"SVG карты","Map SVG",_choose.bind("map"))
 	save_map_button.tooltip_text="Local, new SVG; no physical approval."
 	hydro_button=button(top,"Сток JSON","Hydro JSON",_choose.bind("hydro_report"));hydro_button.hide()
@@ -191,6 +196,7 @@ func _ready():
 	marker_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	marker_overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	marker_overlay.draw.connect(_draw_markers);preview.resized.connect(_refresh_markers)
+	atlas_legend=AtlasLegend.new();right.add_child(atlas_legend);atlas_legend.hide()
 	details=RichTextLabel.new();right.add_child(details);details.custom_minimum_size.y=106;details.bbcode_enabled=false;details.scroll_active=true;details.selection_enabled=true
 	details.add_theme_font_size_override("normal_font_size",13)
 	status=Label.new();layout.add_child(status);status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -259,7 +265,7 @@ func _language():
 	for i in 3:presets.set_item_text(i,say(["Органический континент","Органический архипелаг","Другой seed"][i],["Organic continent","Organic archipelago","Alternate seed"][i]))
 	form_picker.set_item_text(0,say("Континент","Continent"));form_picker.set_item_text(1,say("Архипелаг","Archipelago"))
 	drainage_picker.set_item_text(0,say("Проверка","Review"));drainage_picker.set_item_text(1,say("Запрет","Block"))
-	style_picker.set_item_text(0,say("Сетка","Grid"));style_picker.set_item_text(1,say("Картография","Cartographic"))
+	style_picker.set_item_text(0,say("Сетка","Grid"));style_picker.set_item_text(1,say("Картография","Cartographic"));style_picker.set_item_text(2,say("Читаемый атлас","Readable atlas"))
 	for i in 5:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект","Гидрология"][i],["Terrain","Sites","Corridors","Design","Hydrology"][i]))
 	var menu:=author_menu.get_popup()
 	for i in 13:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально","Мастер новой декларации","Редактор экономического сценария","Редактор профиля и каталога","Как начать: от профиля к проекту"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally","New declaration wizard","Economic scenario editor","Profile & catalog editor","Quick start: profile to design"][i]))
@@ -281,7 +287,8 @@ func _exports():
 	var disabled:bool=dirty or result.is_empty()
 	requirements_button.disabled=source.is_empty()
 	save_button.disabled=disabled;export_button.disabled=disabled;validate_button.disabled=disabled
-	save_map_button.disabled=disabled or stage_key()=="design" or (stage_key()=="hydrology" and (hydro_result.is_empty() or preview.texture==null))
+	save_map_button.disabled=disabled or atlas_readable() or stage_key()=="design" or (stage_key()=="hydrology" and (hydro_result.is_empty() or preview.texture==null))
+	_atlas_ui()
 	hydro_button.visible=stage_key()=="hydrology";hydro_button.disabled=disabled or hydro_result.is_empty();_author_controls()
 	if guided_mode:
 		if preview.texture==null:save_map_button.disabled=true
@@ -379,13 +386,13 @@ func _commit_requirements(built:Dictionary,pin:String)->bool:
 	if not dirty and T.json_text(built.preset)==T.json_text(source):return true
 	var stage:String="corridors" if stage_key()=="design" else ("terrain" if stage_key()=="hydrology" else stage_key())
 	var probe:=Image.new()
-	var use_style:=cartographic()
-	var body:String=W.svg(built,stage,use_style)
+	var use_style:int=2 if atlas_readable() or (guided_mode and atlas_preferred) else (1 if cartographic() else 0)
+	var body:String=W.svg(built,stage,use_style==1,use_style==2)
 	if body.is_empty() or probe.load_svg_from_string(body,1.0)!=OK:
-		use_style=false;body=W.svg(built,stage,false)
+		use_style=0;body=W.svg(built,stage,false)
 		if body.is_empty() or probe.load_svg_from_string(body,1.0)!=OK:return false
 	if guided_mode:
-		guide.resumed();stage_picker.select(2 if stage=="corridors" else (1 if stage=="sites" else 0));style_picker.select(1 if use_style else 0)
+		guide.resumed();stage_picker.select(2 if stage=="corridors" else (1 if stage=="sites" else 0));style_picker.select(use_style)
 		return _accept_built(built,probe)
 	return _accept_built(built)
 
@@ -404,19 +411,48 @@ func _apply_advanced():
 	apply_source(parser.data)
 
 func _stage_changed(_unused:int):
-	_render();_exports()
+	map_pin=""
+	_sync_atlas_style(true);_render();_exports()
 
-func _style_changed(_unused:int):
-	_render();_exports()
+func _style_changed(index:int):
+	map_pin="";atlas_preferred=index==2
+	_sync_atlas_style(false);_render();_exports()
 
 func cartographic()->bool:return style_picker.selected==1
+func atlas_supported()->bool:return stage_key() in ["terrain","sites","corridors"]
+func atlas_readable()->bool:return style_picker.selected==2 and atlas_supported()
+
+func _sync_atlas_style(restore:bool=false):
+	var supported:bool=atlas_supported()
+	style_picker.set_item_disabled(2,not supported)
+	if not supported and style_picker.selected==2:
+		atlas_preferred=true;style_picker.select(1)
+	elif supported and restore and atlas_preferred:style_picker.select(2)
+
+func _atlas_ui():
+	if not is_instance_valid(atlas_legend) or not is_instance_valid(details):return
+	var active:bool=atlas_readable() and not dirty and not result.is_empty() and preview.texture!=null
+	atlas_legend.visible=active;details.custom_minimum_size.y=88 if active else 106
+	style_picker.custom_minimum_size.x=176.0 if atlas_readable() else 152.0
+	save_map_button.tooltip_text=say("Атлас только для просмотра; SVG доступен в сетке или картографии.","Atlas preview only; use Grid or Cartographic for SVG.") if atlas_readable() else say("Новый локальный SVG; не подтверждение физических прав.","Local SVG; no physical approval.")
+	if not active:atlas_legend.clear_view();return
+	var metric:Dictionary=AtlasMetrics.metric_frame(result.terrain,dirty)
+	if not metric.ok:atlas_legend.set_view(metric,stage_key(),result.terrain,ru,Vector2.ZERO,Vector2.ZERO,Vector2.ZERO);return
+	atlas_legend.set_view(metric,stage_key(),result.terrain,ru,sample_center([0,0]),sample_center([metric.width-1,0]),sample_center([0,metric.height-1]))
+
+func _atlas_fit_rect()->Rect2:
+	if preview.texture==null:return Rect2()
+	var size_px:Vector2=Vector2(preview.texture.get_size())
+	var fit:float=minf(preview.size.x/size_px.x,preview.size.y/size_px.y)
+	var shown:Vector2=size_px*fit
+	return Rect2((preview.size-shown)*.5,shown)
 
 func stage_key()->String:
 	return ["terrain","sites","corridors","design","hydrology"][maxi(0,stage_picker.selected)]
 
 func status_name(code:String)->String:
 	var text:String=_localized_status(code)
-	return text+" ["+code+"]" if guided_mode and ru and code.begins_with("HOLD_") else text
+	return text+" ["+code+"]" if (guided_mode or atlas_readable()) and ru and code.begins_with("HOLD_") else text
 
 func _localized_status(code:String)->String:
 	if not ru:return code
@@ -433,11 +469,13 @@ func _localized_status(code:String)->String:
 	return code
 
 func _render(verified_raster:Image=null):
+	_sync_atlas_style()
 	if not source.is_empty():
 		var count:=0
 		for req in source.siting.requests:count+=int(req.count)
 		spec_info.text=say("%d площадок • %d фиксаций • %d пар дорог. Детали — JSON.","%d site slots • %d locks • %d route pairs. Details: JSON.")%[count,source.siting.locks.size(),source.corridors.routes.size()]
 	if dirty or result.is_empty():
+		_atlas_ui()
 		if guided_mode:guide.refresh()
 		return
 	var t:Dictionary=result.terrain;var s:Dictionary=result.siting.summary;var c:Dictionary=result.corridors.summary
@@ -482,10 +520,12 @@ func _render(verified_raster:Image=null):
 			status.text=say("Впадины %d | макс. дефицит высоты %d м | отсчёты, не объём.","Basins %d | max fill gap %d m | contributing samples, not volume.")%[hydro.land_basins,hydro.maximum_land_fill_gap_m]
 		notice.text=say("Расчёт возможности перелива, не реальная вода. Высоты и условия площадок не меняются; локальный отчёт может быть конфиденциальным.","Hypothetical overflow, not water. Terrain and site constraints unchanged; local report may be sensitive.")
 	hydro_button.visible=stage=="hydrology";hydro_button.disabled=hydro_result.is_empty()
-	save_map_button.disabled=stage=="design" or (stage=="hydrology" and hydro_result.is_empty())
+	save_map_button.disabled=atlas_readable() or stage=="design" or (stage=="hydrology" and hydro_result.is_empty())
 	if verified_raster==null:
-		var body:String=H.svg_text(t,hydro_result,cartographic()) if stage=="hydrology" and not hydro_result.is_empty() else W.svg(result,"corridors" if stage=="design" else ("terrain" if stage=="hydrology" else stage),cartographic())
+		var body:String=H.svg_text(t,hydro_result,cartographic()) if stage=="hydrology" and not hydro_result.is_empty() else W.svg(result,"corridors" if stage=="design" else ("terrain" if stage=="hydrology" else stage),cartographic(),atlas_readable())
 		if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:
+			if atlas_readable():
+				style_picker.select(1);atlas_preferred=false;_render();status.text=say("Атлас недоступен; показана картография.","Atlas unavailable; Cartographic shown.");return
 			if cartographic():
 				style_picker.select(0);_render();status.text=say("Картография недоступна; показан исходный сеточный вид.","Cartography unavailable; original grid shown.");return
 			if stage=="hydrology":
@@ -514,19 +554,37 @@ func _render(verified_raster:Image=null):
 		lines.append(say("Суша: %d | море: %d | массивы суши: %d","Land: %d | sea: %d | land masses: %d")%[t.summary.land_samples,t.summary.sea_samples,t.summary.land_components_cardinal])
 		lines.append(say("Высота: %d..%d м; полный сток: %d сегментов, не объём воды.","Height: %d..%d m; full drainage: %d segments, not water volume.")%[t.summary.minimum_height_m,t.summary.maximum_height_m,t.summary.river_edge_count])
 		lines.append(say("Порог показа стока применяется только к площадкам и дорогам.","Drainage display threshold applies only to sites and corridors."))
-		if cartographic():lines.append(say("Картография: интерполяция треугольников OBJ, горизонтали 200 м, новых отсчётов нет. Цвет высот, не биомов.","Cartography: same OBJ triangles, 200 m contours, no new samples. Height tint, not biomes."))
+		if atlas_readable():lines.append(say("Атлас: те же треугольники OBJ, берег и горизонтали 200 м. Суша/вода, не биомы.","Atlas: same OBJ triangles, coast and 200 m contours. Land/water, not biomes."))
+		elif cartographic():lines.append(say("Картография: интерполяция треугольников OBJ, горизонтали 200 м, новых отсчётов нет. Цвет высот, не биомов.","Cartography: same OBJ triangles, 200 m contours, no new samples. Height tint, not biomes."))
 		else:lines.append(say("Синий: море • песочный: берег • светло-зелёный: луг • тёмно-зелёный: лес • охра: сухая степь • серый: горы • белый: снег","Blue: sea • tan: coast • light green: grassland • dark green: woodland • ochre: dryland • gray: mountain • white: snow"))
 	elif stage=="sites":
-		if cartographic():lines.append(say("Берег и горизонтали интерполированы; точки остаются исходными.","Interpolated coastline / contours; original site samples unchanged."))
-		lines.append(say("Золото: кандидат • зелёный: фиксация • красный: HOLD","Gold: candidate • green: locked • red: HOLD"))
+		if cartographic() or atlas_readable():lines.append(say("Берег и горизонтали интерполированы; точки остаются исходными.","Interpolated coastline / contours; original site samples unchanged."))
+		if not atlas_readable():lines.append(say("Золото: кандидат • зелёный: фиксация • красный: HOLD","Gold: candidate • green: locked • red: HOLD"))
 		for row in result.siting.sites:lines.append("#%d %s | %s"%[marker_number(row.site_id),row.site_id,status_name(row.status)])
 	else:
-		if cartographic():lines.append(say("Картография только меняет фон; исходные пути не изменены.","Cartographic base only; original route samples unchanged."))
-		lines.append(say("Светлый: кандидат • пунктир: HOLD • без линии: нет пути","Cream: candidate • dashed: HOLD • no line: no path"))
+		if cartographic() or atlas_readable():lines.append(say("Картография только меняет фон; исходные пути не изменены.","Cartographic base only; original route samples unchanged."))
+		if not atlas_readable():lines.append(say("Светлый: кандидат • пунктир: HOLD • без линии: нет пути","Cream: candidate • dashed: HOLD • no line: no path"))
 		for row in result.corridors.routes:
 			var length:String="" if row.horizontal_length_m==null else " | %d m"%row.horizontal_length_m
 			lines.append("#%d–#%d %s | %s%s"%[marker_number(row.from_site_id),marker_number(row.to_site_id),row.route_id,status_name(row.status),length])
-	details.text="\n".join(lines)
+	if atlas_readable():
+		if stage=="sites":
+			var blocker:Dictionary={}
+			for row in result.siting.sites:
+				if row.sample_xz==null:blocker=row;break
+			if blocker.is_empty():
+				for row in result.siting.sites:
+					if str(row.status).begins_with("HOLD"):blocker=row;break
+			if not blocker.is_empty():
+				lines.insert(0,say("Проверить: ","Review: ")+"#%d %s · %s"%[marker_number(blocker.site_id),blocker.site_id,status_name(blocker.status)]+(say(" · нет места на карте"," · not placed on map") if blocker.sample_xz==null else ""))
+		elif stage=="corridors":
+			for row in result.corridors.routes:
+				if str(row.status).begins_with("HOLD"):
+					lines.insert(0,say("Проверить: ","Review: ")+str(row.route_id)+" · "+status_name(row.status)+(say(" · нет линии"," · no line") if row.path_samples_xz.is_empty() else ""));break
+		notice.text=say("Атлас только для просмотра. Геометрия не подтверждает реальные дороги, воду или права.","Atlas preview only. Design geometry does not establish real roads, water or rights.")
+	elif not atlas_supported() and atlas_preferred:
+		notice.text+=" "+say("Атлас: только рельеф, поселения и дороги.","Atlas: Terrain, Settlements and Roads only.")
+	details.text="\n".join(lines);_atlas_ui()
 	if guided_mode:guide.refresh()
 
 func marker_rows()->Array:
@@ -539,7 +597,12 @@ func marker_rows()->Array:
 		var row:Dictionary=result.siting.sites[i]
 		if row.sample_xz==null:continue
 		var color:Color=Color("#f4d17d") if row.status=="GENERATED_CANDIDATE" else (Color("#83d8b6") if row.status=="LOCKED_CANDIDATE" else Color("#e58976"))
-		rows.append({"number":i+1,"site_id":row.site_id,"center":sample_center(row.sample_xz),"color":color,"author_approved":approved.has(row.site_id)})
+		var shown:Dictionary={"number":i+1,"site_id":row.site_id,"center":sample_center(row.sample_xz),"color":color,"author_approved":approved.has(row.site_id)}
+		if atlas_readable():
+			var symbol:Dictionary=AtlasMetrics.site_view(AtlasMetrics.metric_frame(result.terrain,dirty),row)
+			if symbol.symbol=="NONE":continue
+			shown["symbol"]=symbol.symbol
+		rows.append(shown)
 	return rows
 
 # Pure presentation callouts: actual marker_rows() centers remain the exact
@@ -556,6 +619,7 @@ func marker_callouts()->Array:
 		if not row.leader:occupied.append(row.center)
 	var directions:Array=[Vector2(-1,-1),Vector2(1,1),Vector2(-1,1),Vector2(1,-1),Vector2(0,-1),Vector2(0,1),Vector2(-1,0),Vector2(1,0)]
 	var bounds:=Rect2(Vector2(12,12),marker_overlay.size-Vector2(24,24))
+	if atlas_readable():bounds=bounds.intersection(_atlas_fit_rect().grow(-12.0))
 	for i in rows.size():
 		if not clustered.has(i):continue
 		var anchor:Vector2=rows[i].center;var chosen:Variant=null
@@ -578,7 +642,43 @@ func marker_callouts()->Array:
 		out[i].label_center=chosen;occupied.append(chosen)
 	return out
 
+func _atlas_marker(at:Vector2,shape:String,color:Color,r:float):
+	var ink:=Color("#23312b")
+	match shape:
+		"DIAMOND":
+			marker_overlay.draw_colored_polygon(AtlasLegend.diamond(at,r),ink)
+			marker_overlay.draw_colored_polygon(AtlasLegend.diamond(at,r-2.0),color)
+		"TRIANGLE_H":
+			marker_overlay.draw_colored_polygon(AtlasLegend.triangle(at,r+1.0),ink)
+			marker_overlay.draw_colored_polygon(AtlasLegend.triangle(at,r-1.0),color)
+		_:
+			marker_overlay.draw_circle(at,r,ink);marker_overlay.draw_circle(at,r-2.0,color)
+
+func _draw_atlas_markers():
+	if dirty or result.is_empty() or preview.texture==null:return
+	var metric:Dictionary=AtlasMetrics.metric_frame(result.terrain,dirty)
+	if not metric.ok:return
+	var a:Vector2=sample_center([0,0]);var b:Vector2=sample_center([metric.width-1,metric.height-1])
+	# This frame encloses source samples, not continents or the padded raster.
+	marker_overlay.draw_rect(Rect2(a,b-a),Color("#d8d7be"),false,1.0,true)
+	var font:Font=marker_overlay.get_theme_default_font()
+	for marker in marker_callouts():
+		var center:Vector2=marker.label_center
+		if marker.leader:
+			if marker.label_visible:
+				marker_overlay.draw_line(marker.center,center,Color("#23312b"),3.0,true)
+				marker_overlay.draw_line(marker.center,center,marker.color,1.2,true)
+			_atlas_marker(marker.center,str(marker.symbol),marker.color,5.0)
+		if not marker.label_visible:continue
+		_atlas_marker(center,str(marker.symbol),marker.color,11.0)
+		var label_text:String=("H" if marker.symbol=="TRIANGLE_H" else "")+str(marker.number)
+		var font_size:int=10 if marker.symbol=="TRIANGLE_H" else 12
+		var width:float=font.get_string_size(label_text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+		var y:float=(font.get_ascent(font_size)-font.get_descent(font_size))*.5
+		marker_overlay.draw_string(font,center+Vector2(-width*.5,y+1.0),label_text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color("#23312b"))
+
 func _draw_markers():
+	if atlas_readable():_draw_atlas_markers();return
 	var font:Font=marker_overlay.get_theme_default_font()
 	for route in author_path_rows():
 		var points:PackedVector2Array=route.points
@@ -603,6 +703,7 @@ func _draw_markers():
 
 func _refresh_markers():
 	if is_instance_valid(marker_overlay):marker_overlay.queue_redraw()
+	_atlas_ui()
 
 func marker_number(site_id:String)->int:
 	for i in result.siting.sites.size():
@@ -824,7 +925,7 @@ func _resume_busy()->bool:
 	return handoff_in_progress or requirements_editor.visible or balance_editor.visible or declaration_editor.visible or scenario_editor.visible or profile_editor.visible or advanced_dialog.visible or privacy.visible or (guided_mode and guide.confirm.visible)
 
 func _resume_pin()->String:
-	var state:Dictionary={"source":source,"controls":current_spec(),"dirty":dirty,"author":author_doc,"author_pin":_author_pin(),"stage":stage_key(),"style":cartographic(),"epoch":handoff_epoch}
+	var state:Dictionary={"source":source,"controls":current_spec(),"dirty":dirty,"author":author_doc,"author_pin":_author_pin(),"stage":stage_key(),"style":cartographic(),"style_index":style_picker.selected,"atlas_preferred":atlas_preferred,"epoch":handoff_epoch}
 	if guided_mode:state["guided_draft"]=guide.state_pin()
 	return T.json_text(state)
 
@@ -852,7 +953,7 @@ func _preview_resume(path:String):
 		for resource in region.resource_order:unmet+=int(site.ledger[resource].unmet)
 	# Build the prospective map without touching the visible source. Refuse
 	# if this exact world cannot be rendered, rather than clearing it on load.
-	var use_cartography:bool=cartographic()
+	var use_cartography:bool=cartographic() or style_picker.selected==2
 	var raster:=Image.new()
 	var body:String=W.svg(replay.adopted.world,"corridors",use_cartography)
 	if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:
@@ -976,8 +1077,8 @@ func _choose(kind:String):
 	if kind in ["map","hydro_report"]:
 		if stage_key()=="design" or (stage_key()=="hydrology" and hydro_result.is_empty()):return
 		if kind=="hydro_report" and stage_key()!="hydrology":return
-		if kind=="map" and preview.texture==null:return
-		map_stage=stage_key();map_style=cartographic();map_pin=T.json_text(source)
+		if kind=="map" and (preview.texture==null or atlas_readable() or style_picker.selected==2):return
+		map_stage=stage_key();map_style=cartographic();map_style_index=style_picker.selected;map_pin=T.json_text(source)
 	action=kind;dialog.clear_filters()
 	if kind in ["load","author_load"]:
 		dialog.file_mode=FileDialog.FILE_MODE_OPEN_FILE;dialog.add_filter("*.json","World studio preset")
@@ -1025,14 +1126,14 @@ func _file_selected(path:String):
 	var answer:Dictionary={}
 	match kind:
 		"map":
-			if stage_key()=="design" or map_stage!=stage_key() or map_style!=cartographic() or pinned_map!=T.json_text(source):return
+			if style_picker.selected==2 or stage_key()=="design" or map_stage!=stage_key() or map_style_index!=style_picker.selected or map_style!=cartographic() or pinned_map!=T.json_text(source):return
 			if map_stage=="hydrology":
 				if hydro_result.is_empty():return
 				var svg:String=H.svg_text(result.terrain,hydro_result,map_style)
 				answer=T.write_new(path,"svg",svg) if not svg.is_empty() else F.issue("Hydrology map unavailable.")
 			else:answer=W.save_map(result,map_stage,map_style,path)
 		"hydro_report":
-			if stage_key()!="hydrology" or pinned_map!=T.json_text(source) or hydro_result.is_empty():return
+			if stage_key()!="hydrology" or map_style_index!=style_picker.selected or pinned_map!=T.json_text(source) or hydro_result.is_empty():return
 			answer=T.write_new(path,"json",T.json_text(hydro_result))
 		"preset":answer=W.write_preset(path,source)
 		"author_template":
