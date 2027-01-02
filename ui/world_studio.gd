@@ -73,6 +73,9 @@ var advanced_dialog:ConfirmationDialog
 var advanced_text:TextEdit
 var author_menu:MenuButton
 var privacy:ConfirmationDialog
+var start_guide:AcceptDialog
+var handoff_in_progress:=false
+var handoff_epoch:=0
 var author_doc:Dictionary={}
 var author_result:Dictionary={}
 var author_error:=""
@@ -130,9 +133,9 @@ func _ready():
 	save_button=button(toolbar,"Сохранить пресет","Save preset",_choose.bind("preset"))
 	author_menu=MenuButton.new();toolbar.add_child(author_menu);translate(author_menu,"Проект","Design")
 	author_menu.get_popup().id_pressed.connect(_author_selected)
-	for i in 12:author_menu.get_popup().add_item("",i)
+	for i in 13:author_menu.get_popup().add_item("",i)
 	var spacer:=Control.new();toolbar.add_child(spacer);spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	export_button=button(toolbar,"Экспорт папки","Export folder",_choose.bind("export"))
+	export_button=button(toolbar,"Экспорт мира","World export",_choose.bind("export"))
 	validate_button=button(toolbar,"Проверить","Validate folder",_choose.bind("validate"))
 	var split:=HBoxContainer.new();layout.add_child(split);split.size_flags_vertical=Control.SIZE_EXPAND_FILL;split.add_theme_constant_override("separation",14)
 	var left:=VBoxContainer.new();split.add_child(left);left.custom_minimum_size.x=280
@@ -191,9 +194,10 @@ func _ready():
 	requirements_editor=E.new();add_child(requirements_editor)
 	balance_editor=EB.new();add_child(balance_editor)
 	declaration_editor=AW.new();add_child(declaration_editor)
-	scenario_editor=SE.new();add_child(scenario_editor)
+	scenario_editor=SE.new();add_child(scenario_editor);scenario_editor.continue_requested.connect(_continue_scenario)
 	profile_editor=PE.new();add_child(profile_editor)
 	privacy=ConfirmationDialog.new();add_child(privacy);privacy.dialog_autowrap=true;privacy.confirmed.connect(_confirm_author_export);privacy.canceled.connect(_cancel)
+	start_guide=AcceptDialog.new();add_child(start_guide);start_guide.dialog_autowrap=true;start_guide.wrap_controls=false
 	organic_fields.hide();_language();_exports()
 
 
@@ -209,6 +213,7 @@ func open_screen(language_ru:bool):
 	generate_button.grab_focus()
 
 func _close():
+	handoff_epoch+=1;handoff_in_progress=false
 	if is_instance_valid(requirements_editor) and requirements_editor.visible:requirements_editor.hide();requirements_editor._cancel()
 	if is_instance_valid(balance_editor) and balance_editor.visible:balance_editor.hide();balance_editor._cancel()
 	if is_instance_valid(declaration_editor) and declaration_editor.visible:declaration_editor.hide();declaration_editor._cancel()
@@ -236,10 +241,11 @@ func _language():
 	style_picker.set_item_text(0,say("Сетка","Grid"));style_picker.set_item_text(1,say("Картография","Cartographic"))
 	for i in 5:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект","Гидрология"][i],["Terrain","Sites","Corridors","Design","Hydrology"][i]))
 	var menu:=author_menu.get_popup()
-	for i in 12:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально","Мастер новой декларации","Редактор экономического сценария","Редактор профиля и каталога"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally","New declaration wizard","Economic scenario editor","Profile & catalog editor"][i]))
+	for i in 13:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально","Мастер новой декларации","Редактор экономического сценария","Редактор профиля и каталога","Как начать: от профиля к проекту"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally","New declaration wizard","Economic scenario editor","Profile & catalog editor","Quick start: profile to design"][i]))
 	privacy.title=say("Локальный проектный экспорт","Local design export")
 	privacy.get_ok_button().text=say("Экспорт локально","Export locally")
 	privacy.get_cancel_button().text=say("Отмена","Cancel")
+	export_button.tooltip_text=say("Экспорт рельефа и кандидатов, не принятого проекта.","Exports terrain and candidate geometry, not an accepted design.")
 	notice.text=say("Кандидаты, не утверждённые поселения и дороги. Экспорт локальный; пресет и координаты могут быть конфиденциальными.",
 		"Candidates only, not approved roads or settlements. Local export retains preset data and coordinates; they may be sensitive.")
 	advanced_dialog.title=say("Все параметры пресета JSON","All preset parameters JSON")
@@ -580,6 +586,7 @@ func _author_selected(id:int):
 		9:_open_declaration()
 		10:_open_scenario()
 		11:_open_profile()
+		12:_show_start_guide()
 
 func _author_demo(closed:bool):
 	if not load_preset(ISLANDS):return
@@ -660,6 +667,49 @@ func _prepare_profile(doc:Dictionary)->Dictionary:
 	var exact:=G.checked(canonical.value)
 	if not exact.ok:return exact
 	return canonical
+
+func _show_start_guide():
+	start_guide.title=say("От профиля к проекту","From profile to design")
+	start_guide.get_ok_button().text=say("Понятно","Got it")
+	start_guide.dialog_text=say(
+		"1. Создай мир. В требованиях выбери ID профиля и необходимые роли. Для знакомства выбери классические острова.\n\n2. Проект → редактор сценария: открой подходящий локальный или встроенный профиль; введи явные площадки, запасы, цели и маршруты. Сохрани новый JSON.\n\n3. Нажми «В мастер декларации». Или открой в мастере только встроенный профиль и свой сценарий. Все назначения будут пустыми: выбери кандидатов, размеры и источники явно.\n\nЭкспорт мира — рельеф и кандидаты. Экспорт проекта в меню «Проект» — принятая декларация и рассчитанные локальные планы. Ни один экспорт не подтверждает физические права. Для собственных правил открой редактор профиля и каталога.",
+		"1. Generate a world. In Requirements choose its profile ID and required roles. For a first walkthrough use classic Islands.\n\n2. Design → Economic scenario editor: open a compatible local or bundled profile, explicitly enter sites, stock, targets and routes. Save a new JSON.\n\n3. Choose Continue to declaration, or open a bundled profile only and your own scenario in the wizard. Every mapping starts blank: choose candidates, cell sizes and references.\n\nWorld export is terrain and candidate geometry. Export design folder in Design is the accepted declaration and calculated local plans. Neither proves physical rights. For custom rules use the Profile & catalog editor.")
+	start_guide.min_size=Vector2i.ZERO;start_guide.max_size=Vector2i(670,440);start_guide.min_size=Vector2i(670,440);start_guide.size=Vector2i(670,440);start_guide.popup_centered(Vector2i(670,440))
+
+func _handoff_checked(handoff:Dictionary)->Dictionary:
+	if dirty or result.is_empty() or T.json_text(source)!=handoff.get("source_pin"):
+		return F.issue("Candidate source changed; open a fresh scenario.")
+	if not handoff.get("profile") is Dictionary or not handoff.get("scenario") is Dictionary or T.json_text(handoff.profile)!=handoff.get("profile_text") or T.json_text(handoff.scenario)!=handoff.get("scenario_text"):
+		return F.issue("Validated profile/scenario copies differ.")
+	if not handoff.get("path") is String or not SE.file_matches(handoff.path,handoff.scenario_text):
+		return F.issue("Saved local scenario changed; save a fresh file.")
+	var exact:=_prepare_scenario(handoff.profile,handoff.scenario,handoff.source_pin)
+	if not exact.ok:return exact
+	if exact.text!=handoff.scenario_text:return F.issue("Scenario canonical replay changed.")
+	return {"ok":true}
+
+func _continue_scenario(handoff:Dictionary):
+	if handoff_in_progress or not scenario_editor.visible:return
+	var checked:=_handoff_checked(handoff)
+	if not checked.ok:scenario_editor._refuse(str(checked.error));return
+	var previous_author:String=_author_pin()
+	handoff_in_progress=true
+	var epoch:int=handoff_epoch
+	# Both modal viewports need a completed close before opening the next.
+	# The copies remain private, not a scenario or site approval.
+	scenario_editor.hide();scenario_editor._cancel()
+	if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
+	else:await get_tree().process_frame
+	if epoch!=handoff_epoch:return
+	handoff_in_progress=false
+	checked=_handoff_checked(handoff)
+	if not visible or not checked.ok or _author_pin()!=previous_author:
+		status.text=say("Передача черновика отклонена: ","Draft handoff refused: ")+(str(checked.error) if not checked.ok else "Current accepted design changed.");return
+	var template:=D.template(source)
+	if not template.ok:status.text=str(template.error);return
+	declaration_editor.open_draft(template.value,result,T.json_text(source),previous_author,ru,_apply_declaration)
+	var loaded:=declaration_editor.load_validated_handoff(handoff)
+	if not loaded.ok:declaration_editor._refuse(str(loaded.error))
 
 func _open_scenario():
 	if dirty or result.is_empty():return
