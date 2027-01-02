@@ -118,6 +118,53 @@ jobs:
             exit 1
           fi
 
+      - name: World Studio map navigation and source-preserving zoom
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/world-forge-navigation.XXXXXX")"
+          log="$scratch/navigation.log"
+          export WORLD_FORGE_QA_DIR="$scratch"
+          timeout 120s godot --headless --path . --script res://tests/world_map_navigation_ui.gd 2>&1 | tee "$log"
+          grep -Eq '^WORLD_MAP_NAVIGATION ([1-9][0-9]*)/\1; failures=0$' "$log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
+            exit 1
+          fi
+
+      - name: Replay high-precision metric reports and verify exact numeric tamper controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/world-forge-metric.XXXXXX")"
+          export WORLD_FORGE_METRIC_QA_DIR="$scratch"
+          run_metric_cli() {
+            log="$scratch/$1.log"
+            shift
+            timeout 60s godot --headless --path . --script res://cli.gd -- "$@" 2>&1 | tee "$log"
+            grep -Fq '"ok":true' "$log"
+            if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
+              exit 1
+            fi
+          }
+          for version in 3 4; do
+            spec="res://examples/metric.precision_neutral_v$version.json"
+            run_metric_cli "v$version-write" metric "$spec" "$scratch/v$version.json"
+            run_metric_cli "v$version-validate" validate-metric "$spec" "$scratch/v$version.json"
+          done
+          log="$scratch/metric-precision.log"
+          timeout 60s godot --headless --path . --script res://tests/metric_precision_candidate.gd 2>&1 | tee "$log"
+          grep -Eq '^NEUTRAL_CANDIDATE_EXACT_REPLAY checks=[1-9][0-9]* failures=0$' "$log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
+            exit 1
+          fi
+          python3 -B tools/verify_metric_precision.py --log "$log" --reports "$scratch"
+          export WORLD_FORGE_QA_DIR="$scratch"
+          timeout 90s godot --headless --path . --script res://tests/metric_ui.gd 2>&1 | tee "$scratch/metric-ui.log"
+          grep -Eq '^METRIC_UI ([1-9][0-9]*)/\1; failures=0$' "$scratch/metric-ui.log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$scratch/metric-ui.log"; then
+            exit 1
+          fi
+
       - name: Bounded independent parcel property probe
         shell: bash
         run: |

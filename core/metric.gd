@@ -341,9 +341,10 @@ static func read_metric_report(path:String,source:Dictionary)->Dictionary:
 	if not source.data is Dictionary or not (source.data.get("schema") in ["wf.metric_site.v3","wf.metric_site.v4"]):return F.read_json(path)
 	var f:=FileAccess.open(path,FileAccess.READ)
 	if f==null or not v3_report_length_allowed(f.get_length()):return F.issue("Metric v4 report must exist and be 1-8388608 bytes." if source.data.schema=="wf.metric_site.v4" else "Metric v3 report must exist and be 1-8388608 bytes.")
+	var raw:=f.get_buffer(f.get_length())
 	var parser:=JSON.new()
-	if parser.parse(f.get_as_text())!=OK:return F.issue("Invalid metric v4 report JSON." if source.data.schema=="wf.metric_site.v4" else "Invalid metric v3 report JSON.")
-	return {"ok":true,"value":parser.data}
+	if parser.parse(raw.get_string_from_utf8())!=OK:return F.issue("Invalid metric v4 report JSON." if source.data.schema=="wf.metric_site.v4" else "Invalid metric v3 report JSON.")
+	return {"ok":true,"value":parser.data,"raw_bytes":raw}
 
 static func analyze_source(source:Dictionary)->Dictionary:
 	if not source.data is Dictionary or not (source.data.get("schema") in ["wf.metric_site.v3","wf.metric_site.v4"]):
@@ -361,7 +362,7 @@ static func analyze_source(source:Dictionary)->Dictionary:
 	result.value["source_document_base64"]=Marshalls.raw_to_base64(original)
 	return result
 
-static func audit_source(source:Dictionary,report:Variant)->Dictionary:
+static func audit_source(source:Dictionary,report:Variant,report_bytes:PackedByteArray=PackedByteArray())->Dictionary:
 	if not source.data is Dictionary or not (source.data.get("schema") in ["wf.metric_site.v3","wf.metric_site.v4"]):
 		return audit(source.data,source.sha256,report)
 	var rebuilt:=analyze_source(source)
@@ -376,9 +377,29 @@ static func audit_source(source:Dictionary,report:Variant)->Dictionary:
 	var restored:=Marshalls.base64_to_raw(encoded)
 	if restored!=source.raw_bytes or digest(restored)!=source.sha256:
 		return F.issue("Metric v4 original-byte evidence fails exact decoding or hash." if source.data.schema=="wf.metric_site.v4" else "Metric v3 original-byte evidence fails exact decoding or hash.")
-	if R.normalized(rebuilt.value)!=R.normalized(report):
-		return F.issue("Metric report differs from exact source hash or recomputed geometry/roles.")
-	return {"ok":true,"status":rebuilt.value.status,"errors":rebuilt.value.errors,"holds":rebuilt.value.holds,"source_sha256":source.sha256}
+	# Preserve exact in-memory comparison. File replay also proves the
+	# supplied parsed value belongs to its original report bytes. If the exact
+	# writer -> engine decoder roundtrip for this report is not idempotent,
+	# require the entire regenerated canonical file: no epsilon, no author
+	# coordinate rounding and no alternate byte representation in that case.
+	var expected:Variant=R.normalized(rebuilt.value)
+	var supplied:Variant=R.normalized(report)
+	var canonical_file_replay:=false
+	if not report_bytes.is_empty():
+		if not v3_report_length_allowed(report_bytes.size()):return F.issue("Metric report bytes exceed the bounded format.")
+		var decoded_report:=JSON.new()
+		if decoded_report.parse(report_bytes.get_string_from_utf8())!=OK or decoded_report.data!=report:return F.issue("Metric report value does not correspond to supplied file bytes.")
+		var canonical_text:=report_text(rebuilt.value)
+		var canonical:=JSON.new()
+		if canonical.parse(canonical_text)!=OK:return F.issue("Metric canonical report could not be decoded.")
+		if R.normalized(canonical.data)!=expected:
+			if report_bytes!=canonical_text.to_utf8_buffer():return F.issue("Metric report differs from exact source hash or recomputed geometry/roles.")
+			canonical_file_replay=true
+		elif supplied!=expected:return F.issue("Metric report differs from exact source hash or recomputed geometry/roles.")
+	elif supplied!=expected:return F.issue("Metric report differs from exact source hash or recomputed geometry/roles.")
+	var verified:Dictionary={"ok":true,"status":rebuilt.value.status,"errors":rebuilt.value.errors,"holds":rebuilt.value.holds,"source_sha256":source.sha256}
+	if canonical_file_replay:verified["canonical_file_replay"]=true
+	return verified
 
 static func analyze(d:Variant,source_sha:String)->Dictionary:
 	var ck:=checked(d)

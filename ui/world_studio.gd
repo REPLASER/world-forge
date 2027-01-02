@@ -16,6 +16,7 @@ const H=preload("res://core/hydrology.gd")
 const Guide=preload("res://ui/world_guide.gd")
 const AtlasMetrics=preload("res://ui/atlas_view_metrics.gd")
 const AtlasLegend=preload("res://ui/atlas_legend.gd")
+const MapPreview=preload("res://ui/map_preview.gd")
 const CONTINENT:="res://examples/world.continent.json"
 const ISLANDS:="res://examples/world.islands.json"
 const ORGANIC_CONTINENT:="res://examples/world.organic.continent.json"
@@ -35,7 +36,14 @@ var filling:=false
 var fields:Dictionary={}
 var words:Array=[]
 var action:=""
-var preview:TextureRect
+var preview:MapPreview
+var map_toolbar:PanelContainer
+var map_controls:BoxContainer
+var map_fit_button:Button
+var map_minus_button:Button
+var map_plus_button:Button
+var map_zoom_label:Label
+var map_source_pin:=""
 var marker_overlay:Control
 var active_window:Window
 var saved_aspect:Window.ContentScaleAspect=Window.CONTENT_SCALE_ASPECT_KEEP
@@ -190,12 +198,42 @@ func _ready():
 	save_map_button=button(top,"SVG карты","Map SVG",_choose.bind("map"))
 	save_map_button.tooltip_text="Local, new SVG; no physical approval."
 	hydro_button=button(top,"Сток JSON","Hydro JSON",_choose.bind("hydro_report"));hydro_button.hide()
-	preview=TextureRect.new();right.add_child(preview);preview.size_flags_vertical=Control.SIZE_EXPAND_FILL;preview.custom_minimum_size=Vector2(320,180)
-	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	preview=MapPreview.new();right.add_child(preview);preview.size_flags_vertical=Control.SIZE_EXPAND_FILL;preview.custom_minimum_size=Vector2(320,180)
 	marker_overlay=Control.new();preview.add_child(marker_overlay)
 	marker_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	marker_overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	marker_overlay.draw.connect(_draw_markers);preview.resized.connect(_refresh_markers)
+	marker_overlay.draw.connect(_draw_markers)
+	# A compact viewport-local toolbar; never consumes an additional layout row.
+	map_toolbar=PanelContainer.new();preview.add_child(map_toolbar)
+	map_toolbar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	# Vertical controls fit the narrower side gutter of both previous styles.
+	map_toolbar.offset_left=-90;map_toolbar.offset_right=-4;map_toolbar.offset_top=4;map_toolbar.offset_bottom=90
+	map_toolbar.grow_horizontal=Control.GROW_DIRECTION_BEGIN
+	var toolbar_panel:=StyleBoxFlat.new();toolbar_panel.bg_color=Color("#1c2d2b");toolbar_panel.border_color=Color("#6b8176")
+	toolbar_panel.set_border_width_all(1);toolbar_panel.set_corner_radius_all(4)
+	for margin in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:toolbar_panel.set_content_margin(margin,3)
+	map_toolbar.add_theme_stylebox_override("panel",toolbar_panel)
+	map_toolbar.mouse_filter=Control.MOUSE_FILTER_STOP;map_toolbar.mouse_force_pass_scroll_events=false
+	map_controls=BoxContainer.new();map_controls.vertical=true;map_toolbar.add_child(map_controls)
+	map_controls.add_theme_constant_override("separation",2)
+	map_controls.mouse_filter=Control.MOUSE_FILTER_STOP;map_controls.mouse_force_pass_scroll_events=false
+	map_fit_button=button(map_controls,"Вписать","Fit",_map_fit);map_fit_button.custom_minimum_size.x=62
+	var zoom_row:=HBoxContainer.new();map_controls.add_child(zoom_row);zoom_row.add_theme_constant_override("separation",2)
+	zoom_row.mouse_filter=Control.MOUSE_FILTER_STOP;zoom_row.mouse_force_pass_scroll_events=false
+	map_minus_button=button(zoom_row,"−","−",_map_zoom.bind(-1));map_minus_button.custom_minimum_size.x=30
+	map_plus_button=button(zoom_row,"+","+",_map_zoom.bind(1));map_plus_button.custom_minimum_size.x=30
+	map_minus_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;map_plus_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	map_zoom_label=Label.new();map_controls.add_child(map_zoom_label);map_zoom_label.custom_minimum_size.x=40;map_zoom_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	map_zoom_label.add_theme_font_size_override("font_size",13);map_zoom_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	for action_button:Button in [map_fit_button,map_minus_button,map_plus_button]:
+		action_button.mouse_force_pass_scroll_events=false;action_button.add_theme_font_size_override("font_size",13)
+		for item in ["normal","hover","pressed","disabled","focus"]:
+			var compact_style:StyleBox=action_button.get_theme_stylebox(item).duplicate()
+			compact_style.set_content_margin(SIDE_TOP,5);compact_style.set_content_margin(SIDE_BOTTOM,5)
+			action_button.add_theme_stylebox_override(item,compact_style)
+	map_toolbar.item_rect_changed.connect(marker_overlay.queue_redraw)
+	map_toolbar.hide()
+	preview.view_changed.connect(_refresh_markers)
 	atlas_legend=AtlasLegend.new();right.add_child(atlas_legend);atlas_legend.hide()
 	details=RichTextLabel.new();right.add_child(details);details.custom_minimum_size.y=106;details.bbcode_enabled=false;details.scroll_active=true;details.selection_enabled=true
 	details.add_theme_font_size_override("normal_font_size",13)
@@ -266,6 +304,10 @@ func _language():
 	form_picker.set_item_text(0,say("Континент","Continent"));form_picker.set_item_text(1,say("Архипелаг","Archipelago"))
 	drainage_picker.set_item_text(0,say("Проверка","Review"));drainage_picker.set_item_text(1,say("Запрет","Block"))
 	style_picker.set_item_text(0,say("Сетка","Grid"));style_picker.set_item_text(1,say("Картография","Cartographic"));style_picker.set_item_text(2,say("Читаемый атлас","Readable atlas"))
+	map_fit_button.tooltip_text=say("Вписать всю карту (Home).","Fit the whole map (Home).")
+	map_minus_button.tooltip_text=say("Отдалить (−).","Zoom out (−).")
+	map_plus_button.tooltip_text=say("Приблизить (+). Колесо над картой; перетяни карту для перемещения.","Zoom in (+). Wheel over map; drag to pan.")
+	preview.tooltip_text=say("Колесо над картой: масштаб. Перетяни увеличенную карту. Home — вписать.","Wheel over map to zoom; drag enlarged map to pan. Home fits.")
 	for i in 5:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект","Гидрология"][i],["Terrain","Sites","Corridors","Design","Hydrology"][i]))
 	var menu:=author_menu.get_popup()
 	for i in 13:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально","Мастер новой декларации","Редактор экономического сценария","Редактор профиля и каталога","Как начать: от профиля к проекту"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally","New declaration wizard","Economic scenario editor","Profile & catalog editor","Quick start: profile to design"][i]))
@@ -430,6 +472,7 @@ func _sync_atlas_style(restore:bool=false):
 	elif supported and restore and atlas_preferred:style_picker.select(2)
 
 func _atlas_ui():
+	_map_view_controls()
 	if not is_instance_valid(atlas_legend) or not is_instance_valid(details):return
 	var active:bool=atlas_readable() and not dirty and not result.is_empty() and preview.texture!=null
 	atlas_legend.visible=active;details.custom_minimum_size.y=88 if active else 106
@@ -440,12 +483,40 @@ func _atlas_ui():
 	if not metric.ok:atlas_legend.set_view(metric,stage_key(),result.terrain,ru,Vector2.ZERO,Vector2.ZERO,Vector2.ZERO);return
 	atlas_legend.set_view(metric,stage_key(),result.terrain,ru,sample_center([0,0]),sample_center([metric.width-1,0]),sample_center([0,metric.height-1]))
 
-func _atlas_fit_rect()->Rect2:
-	if preview.texture==null:return Rect2()
-	var size_px:Vector2=Vector2(preview.texture.get_size())
-	var fit:float=minf(preview.size.x/size_px.x,preview.size.y/size_px.y)
-	var shown:Vector2=size_px*fit
-	return Rect2((preview.size-shown)*.5,shown)
+func _atlas_fit_rect()->Rect2:return preview.map_rect()
+
+func _map_view_controls():
+	if not is_instance_valid(map_controls):return
+	var map_ready:bool=not dirty and not result.is_empty() and preview.texture!=null
+	preview.set_navigation_enabled(map_ready)
+	map_toolbar.visible=map_ready
+	map_fit_button.disabled=not map_ready or preview.zoom_index==0
+	map_minus_button.disabled=not map_ready or preview.zoom_index==0
+	map_plus_button.disabled=not map_ready or preview.zoom_index>=MapPreview.STEPS.size()-1
+	map_zoom_label.text="%d%%"%roundi(preview.zoom_factor()*100.0)
+	if map_ready:_map_toolbar_layout()
+
+func _map_toolbar_layout():
+	var fitted:=preview.map_rect()
+	# Wide custom maps may have no right gutter at Fit, but a generous top
+	# gutter. Rotate the same controls without changing the viewport size.
+	var horizontal:bool=preview.zoom_index==0 and preview.size.x-fitted.end.x<90.0 and fitted.position.y>=38.0
+	map_controls.vertical=not horizontal
+	map_toolbar.offset_left=-180.0 if horizontal else -90.0
+	map_toolbar.offset_right=-4.0
+	map_toolbar.offset_top=2.0 if horizontal else 4.0
+	map_toolbar.offset_bottom=38.0 if horizontal else 90.0
+
+func _map_toolbar_exclusion()->Rect2:
+	if not map_toolbar.visible:return Rect2()
+	var panel:=Rect2(map_toolbar.get_global_rect().position-marker_overlay.get_global_rect().position,map_toolbar.size)
+	return panel.grow(14.0) if panel.intersects(preview.clip_rect()) else Rect2()
+
+func _map_fit():
+	if preview.navigation_enabled:preview.reset_view()
+
+func _map_zoom(delta:int):
+	if preview.navigation_enabled:preview.zoom_center(delta)
 
 func stage_key()->String:
 	return ["terrain","sites","corridors","design","hydrology"][maxi(0,stage_picker.selected)]
@@ -536,6 +607,9 @@ func _render(verified_raster:Image=null):
 			_fail(say("Не удалось создать карту.","Map render failed."));return
 	var w:int=t.parameters.width;var h:int=t.parameters.height;var scale:=minf(790.0/float(w),510.0/float(h))
 	var crop:=Rect2i(16,72,ceili(float(w)*scale)+24,ceili(float(h)*scale)+24)
+	var next_map_source_pin:=T.json_text(source)
+	if next_map_source_pin!=map_source_pin:
+		map_source_pin=next_map_source_pin;preview.reset_view()
 	preview.texture=ImageTexture.create_from_image(raster.get_region(crop));_refresh_markers()
 	var lines:=PackedStringArray([])
 	if stage=="hydrology":
@@ -610,6 +684,14 @@ func marker_rows()->Array:
 # other. Deterministic candidate positions; no source/SVG export changes.
 func marker_callouts()->Array:
 	var rows:Array=marker_rows();var clustered:Dictionary={};var occupied:Array=[];var out:Array=[]
+	var bounds:=Rect2(Vector2(12,12),marker_overlay.size-Vector2(24,24))
+	if atlas_readable() or preview.zoom_index>0:bounds=bounds.intersection(_atlas_fit_rect().grow(-12.0))
+	var toolbar_exclusion:=_map_toolbar_exclusion()
+	if preview.zoom_index>0:
+		var shown_map:=preview.clip_rect()
+		rows=rows.filter(func(row):return shown_map.has_point(row.center))
+	for i in rows.size():
+		if (preview.zoom_index>0 and not bounds.has_point(rows[i].center)) or toolbar_exclusion.has_point(rows[i].center):clustered[i]=true
 	for i in rows.size():
 		for j in range(i+1,rows.size()):
 			if rows[i].center.distance_to(rows[j].center)<26.0:clustered[i]=true;clustered[j]=true
@@ -618,15 +700,13 @@ func marker_callouts()->Array:
 		out.append(row)
 		if not row.leader:occupied.append(row.center)
 	var directions:Array=[Vector2(-1,-1),Vector2(1,1),Vector2(-1,1),Vector2(1,-1),Vector2(0,-1),Vector2(0,1),Vector2(-1,0),Vector2(1,0)]
-	var bounds:=Rect2(Vector2(12,12),marker_overlay.size-Vector2(24,24))
-	if atlas_readable():bounds=bounds.intersection(_atlas_fit_rect().grow(-12.0))
 	for i in rows.size():
 		if not clustered.has(i):continue
 		var anchor:Vector2=rows[i].center;var chosen:Variant=null
 		for radius in [25.0,39.0,53.0,67.0,81.0,95.0,109.0,123.0,137.0]:
 			for direction in directions:
 				var pos:Vector2=anchor+Vector2(direction)*float(radius)
-				if not bounds.has_point(pos):continue
+				if not bounds.has_point(pos) or toolbar_exclusion.has_point(pos):continue
 				var free:=true
 				for existing in occupied:
 					if pos.distance_to(existing)<26.0:free=false;break
@@ -1049,11 +1129,8 @@ func sample_center(sample:Array)->Vector2:
 	var t:Dictionary=result.terrain
 	var w:int=t.parameters.width;var h:int=t.parameters.height
 	var scale:float=minf(790.0/float(w),510.0/float(h))
-	var texture_size:Vector2=preview.texture.get_size()
-	var factor:float=minf(preview.size.x/texture_size.x,preview.size.y/texture_size.y)
-	var offset:Vector2=(preview.size-texture_size*factor)*0.5
 	var q:=Vector2(28+(float(sample[0])+0.5)*scale-16,84+(float(sample[1])+0.5)*scale-72)
-	return offset+q*factor
+	return preview.project_texture(q)
 
 func author_path_rows()->Array:
 	var paths:Array=[]
