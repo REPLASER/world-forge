@@ -1,4 +1,6 @@
 extends Control
+signal home_requested(language_ru:bool)
+const Presentation = preload("res://ui/studio_theme.gd")
 const F = preload("res://core/forge.gd")
 const PP = preload("res://core/parcel_preview.gd")
 const S = preload("res://core/scene_export.gd")
@@ -46,6 +48,20 @@ var metric_audit
 var metric_button: Button
 var world_button: Button
 var world_studio
+var simple_mode:=false
+var refs:Dictionary={}
+var home_button:Button
+var advanced_toggle:CheckButton
+var data_toggle:CheckButton
+var help_toggle:CheckButton
+var export_toggle:Button
+var example_prompt:ConfirmationDialog
+var count_reason:Label
+var origin_kind:="example"
+var previous_origin_kind:="example"
+var example_pin:=""
+var previous_example_pin:=""
+var layout_valid:=false
 
 func _ready():
 	var full := MarginContainer.new()
@@ -54,23 +70,23 @@ func _ready():
 	full.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for s in ["left","right","top","bottom"]: full.add_theme_constant_override("margin_"+s,20)
 	var root := VBoxContainer.new()
-	full.add_child(root)
+	full.add_child(root);refs.root=root
 	root.add_theme_constant_override("separation",10)
 	var mast := HBoxContainer.new()
-	root.add_child(mast)
+	root.add_child(mast);refs.mast=mast
 	var title := Label.new()
 	title.text = "WORLD FORGE"
 	title.add_theme_font_size_override("font_size",28)
 	title.add_theme_color_override("font_color",Color("#efd395"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mast.add_child(title)
+	mast.add_child(title);refs.title=title
 	metric_button=button(mast,"Проверить карту","Metric audit",_open_metric_audit)
 	world_button=button(mast,"Студия мира","World studio",_open_world_studio)
 	lang = Button.new()
 	mast.add_child(lang)
 	lang.pressed.connect(_language)
 	var sub := Label.new()
-	root.add_child(sub)
+	root.add_child(sub);refs.subtitle=sub
 	words(sub,"Верстак планировок  /  улицы, модули и доступные входы","Settlement workbench  /  streets, modules and accessible doors")
 	var split := HBoxContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -79,9 +95,9 @@ func _ready():
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(260,0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	split.add_child(scroll)
+	split.add_child(scroll);refs.scroll=scroll
 	var side := VBoxContainer.new()
-	scroll.add_child(side)
+	scroll.add_child(side);refs.side=side
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.add_theme_constant_override("separation",5)
 	heading(side,"ПАРАМЕТРЫ","PARAMETERS")
@@ -89,21 +105,21 @@ func _ready():
 	field(side,"width","Ширина","Width",16,64,32)
 	field(side,"height","Высота","Height",12,48,20)
 	field(side,"target","Число зданий","Building target",1,128,18)
-	button(side,"Пересобрать план","Rebuild plan",request_rebuild.bind(false))
-	button(side,"Следующий ключ →","Next seed →",request_rebuild.bind(true))
+	refs.rebuild=button(side,"Пересобрать план","Rebuild plan",request_rebuild.bind(false))
+	refs.next=button(side,"Следующий ключ →","Next seed →",request_rebuild.bind(true))
 	side.add_child(HSeparator.new())
 	heading(side,"ДАННЫЕ","DATA")
-	button(side,"Открыть каталог…","Load kit catalog…",_choose.bind("catalog"))
-	button(side,"Открыть ТЗ…","Load functional brief…",_choose.bind("program"))
-	button(side,"Открыть проект…","Open regional project…",_choose.bind("project"))
+	refs.catalog=button(side,"Открыть каталог…","Load kit catalog…",_choose.bind("catalog"))
+	refs.program=button(side,"Открыть ТЗ…","Load functional brief…",_choose.bind("program"))
+	refs.project=button(side,"Открыть проект…","Open regional project…",_choose.bind("project"))
 	project_save=button(side,"Сохранить отчёт…","Save project report…",_choose.bind("save_project"))
 	project_save.disabled=true
 	detach_button=button(side,"Свободный режим","Free layout",_detach_program)
-	button(side,"Открыть план…","Open plan…",_choose.bind("plan"))
-	button(side,"Сохранить план JSON…","Save plan JSON…",_choose.bind("save"))
+	refs.open_plan=button(side,"Открыть план…","Open plan…",_choose.bind("plan"))
+	refs.save_plan=button(side,"Сохранить план JSON…","Save plan JSON…",_choose.bind("save"))
 	heading(side,"ЭКСПОРТ 3D","3D EXPORT")
 	var scale_row:=HBoxContainer.new()
-	side.add_child(scale_row)
+	side.add_child(scale_row);refs.scale_row=scale_row
 	var scale_label:=Label.new()
 	scale_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scale_row.add_child(scale_label)
@@ -115,7 +131,7 @@ func _ready():
 	scale_control.value=2.0
 	scale_control.custom_minimum_size.x=90
 	scale_row.add_child(scale_control)
-	button(side,"Сцена Godot .tscn…","Godot scene .tscn…",_choose.bind("scene"))
+	refs.scene=button(side,"Сцена Godot .tscn…","Godot scene .tscn…",_choose.bind("scene"))
 	side.add_child(HSeparator.new())
 	heading(side,"КАТАЛОГ","KIT CATALOG")
 	legend = Label.new()
@@ -123,17 +139,17 @@ func _ready():
 	side.add_child(legend)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	split.add_child(right)
+	split.add_child(right);refs.right=right
 	headline = Label.new()
 	headline.add_theme_font_size_override("font_size",19)
 	right.add_child(headline)
 	var toolbar:=HBoxContainer.new()
-	right.add_child(toolbar)
+	right.add_child(toolbar);refs.toolbar=toolbar
 	mask_button=CheckButton.new()
 	toolbar.add_child(mask_button)
 	words(mask_button,"Резерв: кисть","Reserve brush")
 	mask_button.toggled.connect(_brush)
-	button(toolbar,"Очистить резерв","Clear reserve",_clear_reserve)
+	refs.clear_reserve=button(toolbar,"Очистить резерв","Clear reserve",_clear_reserve)
 	project_picker=OptionButton.new()
 	project_picker.fit_to_longest_item=false
 	project_picker.clip_text=true
@@ -144,9 +160,9 @@ func _ready():
 	var gap:=Control.new()
 	gap.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	toolbar.add_child(gap)
-	button(toolbar,"Другой пример","Other example",_next_example)
+	refs.example=button(toolbar,"Другой пример","Other example",_next_example)
 	var parcel_bar:=HBoxContainer.new()
-	right.add_child(parcel_bar)
+	right.add_child(parcel_bar);refs.parcel_bar=parcel_bar
 	parcel_button=CheckButton.new()
 	parcel_bar.add_child(parcel_button)
 	words(parcel_button,"Эскиз участков","Parcel preview")
@@ -185,6 +201,7 @@ func _ready():
 	dialog.access = FileDialog.ACCESS_FILESYSTEM
 	dialog.filters = PackedStringArray(["*.json ; JSON"])
 	dialog.file_selected.connect(_chosen)
+	dialog.canceled.connect(_file_cancelled)
 	add_child(dialog)
 	dialog.current_dir = ProjectSettings.globalize_path("res://")
 	rebuild_prompt=ConfirmationDialog.new()
@@ -203,6 +220,106 @@ func _ready():
 	world_studio.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	world_studio.hide()
 	world_studio.close_requested.connect(_close_world_studio)
+
+# Only the new start scene opts into this presentation. The same actual
+# controls and callbacks are reparented once; res://ui/main.tscn stays legacy.
+func _retitle(control:Control,a:String,b:String):
+	for pair in label_pairs:
+		if pair[0]==control:
+			pair[1]=a;pair[2]=b;control.text=a if ru else b;return
+	words(control,a,b)
+
+func _move_control(control:Control,parent:Control):
+	control.reparent(parent,false);control.show()
+
+func _section(parent:VBoxContainer,a:String,b:String)->Dictionary:
+	var toggle:=CheckButton.new();parent.add_child(toggle);words(toggle,a,b)
+	toggle.custom_minimum_size.y=36
+	var body:=VBoxContainer.new();body.add_theme_constant_override("separation",6);parent.add_child(body);body.hide()
+	toggle.toggled.connect(func(enabled:bool):body.visible=enabled)
+	return {"toggle":toggle,"body":body}
+
+func _help(parent:Control,a:String,b:String)->Label:
+	var text:=Label.new();text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	text.add_theme_color_override("font_color",Presentation.MUTED);parent.add_child(text);words(text,a,b)
+	return text
+
+func set_simple_mode(enabled:bool=true)->bool:
+	if not enabled:return not simple_mode
+	if simple_mode:return true
+	simple_mode=true;main_panel.theme=Presentation.make()
+	var mast:HBoxContainer=refs.mast;var root:VBoxContainer=refs.root
+	var title:Label=refs.title;title.add_theme_font_size_override("font_size",24)
+	root.add_theme_constant_override("separation",6)
+	main_panel.add_theme_constant_override("margin_top",14);main_panel.add_theme_constant_override("margin_bottom",14)
+	home_button=button(mast,"Домой","Home",_go_home);mast.move_child(home_button,0)
+	home_button.custom_minimum_size.y=40
+	var side:VBoxContainer=refs.side
+	for child in side.get_children():child.hide()
+	var basic:=VBoxContainer.new();side.add_child(basic);basic.add_theme_constant_override("separation",6)
+	heading(basic,"РАЗМЕР УЧАСТКА","LAYOUT SIZE")
+	for key in ["width","height","target"]:_move_control(editor_fields[key].get_parent(),basic)
+	count_reason=_help(basic,"Число задано правилами поселения.","Set by settlement rules.")
+	count_reason.add_theme_font_size_override("font_size",12)
+	_move_control(refs.rebuild,basic);_retitle(refs.rebuild,"Обновить план","Rebuild layout")
+	_move_control(refs.example,basic)
+	refs.rebuild.custom_minimum_size.y=40;refs.example.custom_minimum_size.y=40
+	var section:=_section(side,"Доп. настройки","Layout options");advanced_toggle=section.toggle
+	var body:VBoxContainer=section.body
+	var seed_row:Control=editor_fields.seed.get_parent();_move_control(seed_row,body)
+	_retitle(seed_row.get_child(0),"Вариант генерации","Layout seed")
+	editor_fields.seed.tooltip_text="Одно число воспроизводит тот же план при тех же параметрах / Same number reproduces the layout for the same inputs."
+	_move_control(refs.next,body);_retitle(refs.next,"Следующий вариант","Next seed")
+	_move_control(detach_button,body);_retitle(detach_button,"Свободная расстановка","Allow free layout")
+	_help(body,"Правила поселения отвязываются; геометрия сохраняется.","Detaches the rules; keeps the layout.")
+	section=_section(side,"Данные и проверка","Data & validation");data_toggle=section.toggle;body=section.body
+	for control in [refs.open_plan,refs.catalog,refs.program,refs.project,project_save,metric_button,refs.clear_reserve]:
+		_move_control(control,body)
+	_retitle(refs.program,"Открыть правила…","Open settlement rules…")
+	_retitle(metric_button,"Проверить план","Audit layout")
+	section=_section(side,"Справка и модули","Help & kits");help_toggle=section.toggle;body=section.body
+	_help(body,"Правила поселения задают число модулей, допустимую площадь и связи по улицам. Эскиз показывает возможность, а не разрешение на строительство.",
+		"Settlement rules define module quotas, area and street links. The preview is a geometric hypothesis, not building permission.")
+	_move_control(legend,body)
+	# Save and the explicit export action are always visible in the header.
+	var sub:Label=refs.subtitle;sub.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;sub.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_move_control(refs.save_plan,mast);mast.move_child(refs.save_plan,2);_retitle(refs.save_plan,"Сохранить план…","Save layout…")
+	refs.save_plan.theme_type_variation="PrimaryButton";refs.save_plan.custom_minimum_size.y=40
+	export_toggle=Button.new();mast.add_child(export_toggle);mast.move_child(export_toggle,3);words(export_toggle,"Экспорт 3D","3D export")
+	export_toggle.toggle_mode=true;export_toggle.custom_minimum_size.y=40
+	var export_body:=VBoxContainer.new();side.add_child(export_body);export_body.hide()
+	heading(export_body,"МАСШТАБ 3D СХЕМЫ","3D BLOCKOUT SCALE")
+	_move_control(refs.scale_row,export_body);_move_control(refs.scene,export_body)
+	_retitle(refs.scene,"Сохранить сцену Godot…","Save Godot scene…")
+	export_toggle.toggled.connect(func(active:bool):
+		export_body.visible=active
+		if active:refs.scroll.call_deferred("ensure_control_visible",refs.scene))
+	var toolbar:HBoxContainer=refs.toolbar
+	_move_control(parcel_button,toolbar);toolbar.move_child(parcel_button,1)
+	_retitle(mask_button,"Оставить место","Reserve space");_retitle(parcel_button,"Варианты расширения","Plot extensions")
+	_retitle(undo_button,"Отменить правку","Undo edit")
+	var right:VBoxContainer=refs.right
+	var map_legend:=_help(right,"Здания · улицы · штриховка: резерв · пунктир: вариант · H: нет варианта",
+		"Buildings · streets · hatch: reserve · dashed: proposal · H: held")
+	map_legend.add_theme_font_size_override("font_size",12)
+	right.move_child(map_legend,map.get_index()+1)
+	example_prompt=ConfirmationDialog.new();example_prompt.dialog_autowrap=true;add_child(example_prompt)
+	example_prompt.confirmed.connect(func():_load_example((sample_idx+1)%4))
+	apply_language()
+	return true
+
+func _go_home():
+	# Do not hide open editors/file dialogs or implicitly cancel a draft.
+	if not main_panel.visible or dialog.visible or rebuild_prompt.visible or (is_instance_valid(example_prompt) and example_prompt.visible):return
+	home_requested.emit(ru)
+
+func _remember_plan():
+	previous_plan=plan.duplicate(true)
+	previous_origin_kind=origin_kind;previous_example_pin=example_pin
+
+func _file_cancelled():
+	if simple_mode and action in ["plan","project","catalog","program"]:
+		action="";notice("Не открыто. Предыдущий план сохранён." if ru else "Not opened. Previous layout unchanged.")
 
 func _open_world_studio():
 	main_panel.hide()
@@ -286,7 +403,7 @@ func _detach_program():
 	if not result.ok:
 		notice(explain(result.error),true)
 		return
-	previous_plan=plan.duplicate(true)
+	_remember_plan()
 	use_plan(result.value)
 	notice("ТЗ снято, план и здания сохранены. Теперь доступны свободные правки." if ru else "Brief detached; geometry retained. Free editing is now available.")
 
@@ -295,14 +412,15 @@ func regenerate():
 	if not result.ok:
 		notice(("Пересборка отклонена. Проверь размер и резерв. " if ru else "Rebuild rejected. ")+explain(result.error),true)
 		return
-	previous_plan=plan.duplicate(true)
+	_remember_plan()
 	use_plan(result.value)
 	notice("План пересобран с учётом резерва. Золотая метка — вход." if ru else "Rebuilt around reserved cells. Gold ticks mark doors.")
 
 func use_plan(value: Dictionary, keep_selected: String=""):
 	plan=value
 	catalog=value.catalog
-	validation_links=F.validate(value).get("program_links",[])
+	var validated:=F.validate(value)
+	layout_valid=validated.ok;validation_links=validated.get("program_links",[])
 	detach_button.disabled=not value.has("program")
 	editor_fields.target.editable=not value.has("program")
 	for prop in ["seed","width","height","target"]: editor_fields[prop].value = int(plan[prop])
@@ -341,6 +459,7 @@ func _refresh_parcels():
 
 func _parcel_text():
 	parcel_summary.visible=parcel_button.button_pressed
+	if simple_mode:refs.parcel_bar.visible=parcel_button.button_pressed
 	if not parcel_button.button_pressed:
 		parcel_summary.text=""
 		return
@@ -349,6 +468,12 @@ func _parcel_text():
 		return
 	if map.parcel_preview.is_empty():return
 	var m:Dictionary=map.parcel_preview.metrics
+	if simple_mode:
+		if m.proposal_count==0:
+			parcel_summary.text="Нет вариантов: выбери здание. Только геометрия; без прав на землю; вода и высоты неизвестны." if ru else "No extensions: select a building. Geometry only; no land rights; water and heights unknown."
+		else:
+			parcel_summary.text=("Варианты %d/%d · +%d кл. · H: %d. Только геометрия; без прав на землю; вода и высоты неизвестны." if ru else "Proposals %d/%d · +%d cells · H: %d. Geometry only; no land rights; water and heights unknown.")%[m.proposal_count,m.reviewed_modules,m.proposed_extra_cells,m.hold_count]
+		return
 	parcel_summary.text=("Варианты %d/%d · +%d кл. · H (нет варианта): %d. Только геометрия; вода и высоты неизвестны. Без прав на землю." if ru else "Proposals %d/%d · +%d cells · H (held): %d. Geometry only; water and heights unknown. No land rights.")%[m.proposal_count,m.reviewed_modules,m.proposed_extra_cells,m.hold_count]
 
 func _parcel_reason(code:String)->String:
@@ -365,8 +490,18 @@ func refresh_summary():
 	var count: int = plan.buildings.size()
 	var cap := int(plan.target)
 	headline.text = ("Участок %d · %d/%d зданий · резерв %d" if ru else "Site %d · %d/%d buildings · reserve %d") % [int(plan.seed),count,cap,plan.get("reserved",[]).size()]
+	if simple_mode:
+		var origin:String
+		match origin_kind:
+			"example":origin="Пример · учебные данные" if ru else "Example · sample data"
+			"regional":origin="Региональный план" if ru else "Regional layout"
+			_:origin="Локальный план" if ru else "Local layout"
+		var quality:String=("План прошёл проектную проверку" if ru else "Plan passed layout checks") if layout_valid else ("План не прошёл проверку" if ru else "Layout did not pass checks")
+		refs.subtitle.text=origin+" · "+quality
+		headline.text=("%d из %d зданий · %d×%d клеток" if ru else "%d of %d buildings · %d×%d cells")%[count,cap,int(plan.width),int(plan.height)]
+		count_reason.visible=plan.has("program");refs.clear_reserve.visible=not plan.get("reserved",[]).is_empty()
 	if count < cap: headline.text += " · недобор" if ru else " · shortfall"
-	if plan.has("program"):headline.text+=(" · ТЗ: %d связей" if ru else " · brief: %d links")%validation_links.size()
+	if plan.has("program"):headline.text+=((" · %d связей" if ru else " · %d links") if simple_mode else (" · ТЗ: %d связей" if ru else " · brief: %d links"))%validation_links.size()
 	var totals := {}
 	for b in plan.buildings: totals[b.kit] = int(totals.get(b.kit,0))+1
 	var rows := PackedStringArray()
@@ -399,11 +534,12 @@ func _pick(info: Dictionary):
 	rotate_button.disabled=not can_edit
 	delete_button.disabled=not can_edit
 	replacement.disabled=not can_edit
+	if simple_mode and not can_edit:replacement.select(-1)
 	if map.brush:
 		inspector.text="Кисть: проведи по свободным клеткам. Повторный штрих снимает резерв." if ru else "Brush: paint free cells. Start on a reserved cell to erase."
 		return
 	if info.is_empty():
-		inspector.text = "Нажми на здание: увидишь модуль, поворот и координаты входа." if ru else "Select a building to inspect its kit, rotation and entrance."
+		inspector.text = ("Выбери здание на карте, чтобы увидеть вход, тип и доступные правки." if ru else "Select a building on the map to see its entrance, type and available edits.") if simple_mode else ("Нажми на здание: увидишь модуль, поворот и координаты входа." if ru else "Select a building to inspect its kit, rotation and entrance.")
 		return
 	var kit: Dictionary = map.kits[info.kit]
 	for i in replacement.item_count:
@@ -415,12 +551,17 @@ func _pick(info: Dictionary):
 	for e in validation_links:
 		if e.consumer==info.id or e.supplier==info.id:
 			details.append("%s %s→%s %d/%d"%[e.resource,e.supplier,e.consumer,int(e.steps),int(e.max_steps)])
+	var links_text:=""
 	if not details.is_empty():
-		inspector.text+="\n"+("Маршруты: " if ru else "Road links: ")+"  ·  ".join(details.slice(0,4))
-		if details.size()>4:inspector.text+="  +%d"%(details.size()-4)
+		links_text="\n"+("Маршруты: " if ru else "Road links: ")+"  ·  ".join(details.slice(0,4))
+		if details.size()>4:links_text+="  +%d"%(details.size()-4)
+	if not simple_mode:inspector.text+=links_text
 	if map.parcel_rows.has(info.id):
 		var parcel:Dictionary=map.parcel_rows[info.id]
-		inspector.text+="\n"+("Эскиз: " if ru else "Preview: ")+("H · " if parcel.status!=PP.PROPOSAL else "")+_parcel_reason(parcel.status)+(" · +%d кл." if ru else " · +%d cells")%parcel.additional_cells_n
+		var heading_text:String="Эскиз: " if ru else "Preview: "
+		if simple_mode and parcel.status!=PP.PROPOSAL:heading_text="H · Нет варианта: " if ru else "H · Held: "
+		inspector.text+=("  |  " if simple_mode else "\n")+heading_text+("H · " if not simple_mode and parcel.status!=PP.PROPOSAL else "")+_parcel_reason(parcel.status)+(" · +%d кл." if ru else " · +%d cells")%parcel.additional_cells_n
+	if simple_mode:inspector.text+=links_text
 
 func _load_example(index:int):
 	var paths:=["res://examples/woodlot.plan.json","res://examples/wetland.plan.json","res://examples/market.free.plan.json","res://examples/market.plan.json"]
@@ -433,14 +574,20 @@ func _load_example(index:int):
 	if not valid.ok:
 		notice(explain(valid.error),true)
 		return
-	previous_plan=plan.duplicate(true)
-	sample_idx=index
+	_remember_plan()
+	sample_idx=index;origin_kind="example";example_pin=PP.pin(read.value)
 	use_plan(read.value)
 	var names_ru:=["Лесной резерв","Влажная низина","Случайное размещение","Функциональный план: квоты и рыночные связи"]
 	var names_en:=["Reserved woodlot","Reserved wetland","Random placement","Functional plan: quotas and market links"]
 	notice(("Пример: " if ru else "Example: ")+(names_ru[index] if ru else names_en[index]))
 
 func _next_example():
+	if simple_mode and (origin_kind!="example" or PP.pin(plan)!=example_pin):
+		example_prompt.title="Другой пример?" if ru else "Switch example?"
+		example_prompt.dialog_text="Текущий план будет заменён учебным примером. Его можно вернуть отменой правки; файлы не меняются." if ru else "Replace the current layout with a sample? Undo restores it; no files are changed."
+		example_prompt.get_ok_button().text="Заменить" if ru else "Replace"
+		example_prompt.get_cancel_button().text="Отмена" if ru else "Cancel"
+		example_prompt.popup_centered(Vector2i(560,220));return
 	_load_example((sample_idx+1)%4)
 
 func _brush(active:bool):
@@ -454,7 +601,7 @@ func _paint(cell:Vector2i, reserve:bool):
 	if not result.ok:
 		notice(explain(result.error)+(" План не изменён." if ru else " Plan unchanged."),true)
 		return
-	previous_plan=plan.duplicate(true)
+	_remember_plan()
 	use_plan(result.value)
 	notice("Резерв обновлён. Застройка сохранена." if ru else "Mask edited; streets and buildings unchanged.")
 
@@ -463,7 +610,7 @@ func _clear_reserve():
 	if not result.ok:
 		notice(explain(result.error),true)
 		return
-	previous_plan=plan.duplicate(true)
+	_remember_plan()
 	use_plan(result.value)
 	notice("Резерв очищен. Застройка сохранена." if ru else "Reserve cleared; layout unchanged.")
 
@@ -473,16 +620,22 @@ func _edit(operation:String):
 	var kit: String=str(replacement.get_selected_metadata()) if operation=="replace" else ""
 	var result:=F.edit_building(plan,id,operation,kit)
 	if not result.ok:
-		notice(explain(result.error)+(" План не изменён." if ru else " Plan unchanged."),true)
+		if simple_mode:
+			var detail:String=str(result.error)
+			var why:String="Причина: " if ru else "Reason: "
+			if detail.begins_with("Edit rejected: Program quota mismatch: "):
+				why="Не выполнено обязательное число зданий данного типа. " if ru else "Required building count not met. "
+			notice(why+detail,true);status.tooltip_text=detail
+		else:notice(explain(result.error)+(" План не изменён." if ru else " Plan unchanged."),true)
 		return
-	previous_plan=plan.duplicate(true)
+	_remember_plan()
 	use_plan(result.value,id)
 	notice("Правка проверена и сохранена в плане." if ru else "Edit validated and applied to plan.")
 
 func _undo():
 	if previous_plan.is_empty(): return
 	var restore:=previous_plan
-	previous_plan={}
+	previous_plan={};origin_kind=previous_origin_kind;example_pin=previous_example_pin
 	use_plan(restore)
 	notice("Последняя правка отменена." if ru else "Last edit undone.")
 
@@ -490,7 +643,7 @@ func _undo():
 func _load_project(spec:Variant):
 	var result:=P.solve(spec)
 	if not result.ok:
-		notice(explain(result.error),true)
+		notice((("Не открыто. Предыдущий план сохранён. " if ru else "Not opened. Previous layout unchanged. ") if simple_mode else "")+explain(result.error),true)
 		return
 	project_report=result.value
 	project_picker.clear()
@@ -512,7 +665,7 @@ func _select_project_site(index:int):
 	if not extracted.ok:
 		notice(explain(extracted.error),true)
 		return
-	previous_plan=plan.duplicate(true)
+	_remember_plan();origin_kind="regional";example_pin=""
 	use_plan(extracted.value)
 	var unmet:=0
 	for good in project_report.region.resource_order:
@@ -565,7 +718,7 @@ func _chosen(path:String):
 			if checked.ok:
 				var proposal:=build_current(result.value)
 				if proposal.ok:
-					previous_plan=plan.duplicate(true)
+					_remember_plan()
 					use_plan(proposal.value)
 					notice("Каталог загружен, план пересобран." if ru else "Catalog loaded; layout rebuilt.")
 					return
@@ -578,7 +731,7 @@ func _chosen(path:String):
 		elif result.ok and action=="program":
 			var proposal:=F.generate_program(catalog,n("seed"),n("width"),n("height"),result.value,plan.get("reserved",[]))
 			if proposal.ok:
-				previous_plan=plan.duplicate(true)
+				_remember_plan()
 				use_plan(proposal.value)
 				notice("ТЗ выполнено: квоты, площадь и маршруты проверены." if ru else "Functional brief satisfied: quotas, area and routes verified.")
 				return
@@ -586,19 +739,22 @@ func _chosen(path:String):
 		elif result.ok and action=="plan":
 			var checked:=F.validate(result.value)
 			if checked.ok:
-				previous_plan=plan.duplicate(true)
+				_remember_plan();origin_kind="plan";example_pin=""
 				use_plan(result.value)
 				notice("План прочитан и проверен." if ru else "Plan loaded and validated.")
 				return
 			result=checked
-	if not result.ok: notice(explain(result.error),true)
+	if not result.ok: notice((("Не открыто. Предыдущий план сохранён. " if ru else "Not opened. Previous layout unchanged. ") if simple_mode and action in ["plan","project","program","catalog"] else "")+explain(result.error),true)
 
 func notice(s: String, problem:bool=false):
 	# A rejected edit leaves the original plan, but still refresh the opt-in
 	# overlay from that actual source rather than an attempted change.
 	if problem and is_instance_valid(parcel_button) and parcel_button.button_pressed:
 		_refresh_parcels();_pick(current_building)
+	if simple_mode and problem and not s.begins_with("Не открыто") and not s.begins_with("Not opened"):
+		s=("Действие отклонено. План сохранён. " if ru else "Action refused. Layout unchanged. ")+s
 	status.text=s
+	if simple_mode:status.tooltip_text=""
 	status.modulate=Color("#ffa98d") if problem else Color("#b9c9b8")
 
 
