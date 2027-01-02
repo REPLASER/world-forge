@@ -1,0 +1,186 @@
+{
+  "archetypes": [
+    {
+      "base_roles": [
+        "home"
+      ],
+      "demand_resources": [],
+      "id": "pit_role",
+      "links": [
+        {
+          "capacity": 1,
+          "consumer": "dispatch",
+          "max_steps": 24,
+          "resource": "ore",
+          "supplier": "store"
+        }
+      ],
+      "profiles": [
+        {
+          "capacity": 20,
+          "kind": "provisioning",
+          "kit": "store",
+          "metric": "opening",
+          "resource": "ore"
+        },
+        {
+          "capacity": 20,
+          "kind": "provisioning",
+          "kit": "dispatch",
+          "metric": "exports",
+          "resource": "ore"
+        }
+      ],
+      "recipes": [],
+      "stock_resources": [
+        "ore"
+      ]
+    },
+    {
+      "base_roles": [
+        "home"
+      ],
+      "demand_resources": [
+        "ingot"
+      ],
+      "id": "forge_role",
+      "links": [
+        {
+          "capacity": 2,
+          "consumer": "smelter",
+          "max_steps": 24,
+          "resource": "ore",
+          "supplier": "store"
+        }
+      ],
+      "profiles": [
+        {
+          "capacity": 20,
+          "kind": "provisioning",
+          "kit": "store",
+          "metric": "imports",
+          "resource": "ore"
+        },
+        {
+          "capacity": 1,
+          "kind": "recipe_batches",
+          "kit": "smelter",
+          "recipe": "smelt"
+        },
+        {
+          "capacity": 16,
+          "kind": "final_service",
+          "kit": "dispatch",
+          "resource": "ingot"
+        }
+      ],
+      "recipes": [
+        {
+          "id": "smelt",
+          "inputs_g": {
+            "ore": 10
+          },
+          "outputs_g": {
+            "ingot": 8,
+            "slag": 2
+          }
+        }
+      ],
+      "stock_resources": []
+    }
+  ],
+  "catalog": {
+    "kits": [
+      {
+        "cells": [
+          [
+            0,
+            0
+          ]
+        ],
+        "color": "#999A89",
+        "id": "home",
+        "name": "Worker shelter",
+        "port": [
+          0,
+          0,
+          "S"
+        ],
+        "variants": 1
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#58778D",
+        "id": "store",
+        "name": "Material store",
+        "port": [
+          0,
+          0,
+          "S"
+        ],
+        "variants": 1
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "color": "#8A8373",
+        "id": "smelter",
+        "name": "Material processing kit",
+        "port": [
+          0,
+          1,
+          "S"
+        ],
+        "variants": 1
+      },
+      {
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "color": "#B7A976",
+        "id": "dispatch",
+        "name": "Service and dispatch kit",
+        "port": [
+          0,
+          0,
+          "S"
+        ],
+        "variants": 1
+      }
+    ],
+    "schema": "wf.catalog.v1"
+  },
+  "id": "local_workshop",
+  "label": "Neutral material workshop",
+  "quantity_unit": "g",
+  "resources": [
+    "ore",
+    "ingot",
+    "slag"
+  ],
+  "schema": "wf.profile.v1"
+}
