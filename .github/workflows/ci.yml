@@ -102,6 +102,19 @@ jobs:
             exit 1
           fi
 
+      - name: Guided design result, local export and contextual validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/world-forge-handoff.XXXXXX")"
+          log="$scratch/handoff.log"
+          export WORLD_FORGE_QA_DIR="$scratch"
+          timeout 120s godot --headless --path . --script res://tests/world_handoff_ui.gd 2>&1 | tee "$log"
+          grep -Eq '^WORLD_HANDOFF_UI ([1-9][0-9]*)/\1; failures=0$' "$log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
+            exit 1
+          fi
+
       - name: Readable atlas geometry, metric frame and UI guards
         shell: bash
         run: |
