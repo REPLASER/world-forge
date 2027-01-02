@@ -6,7 +6,7 @@ The same inputs reproduce the same design; missing resources and impossible layo
 
 **MIT · English / Russian · local-first, no account required** | [Русская версия](README.ru.md)
 
-- [Download the Windows portable preview (0.34)](https://github.com/REPLASER/world-forge/releases/download/v0.34.0-preview/WorldForge-0.34.0-dev-Windows-x86_64.zip) — no separate Godot editor, unsigned.
+- [Download the Windows portable preview (0.36)](https://github.com/REPLASER/world-forge/releases/download/v0.36.0-preview/WorldForge-0.36.0-dev-Windows-x86_64.zip) — no separate Godot editor, unsigned.
 - [Download the current editable source (0.36)](https://github.com/REPLASER/world-forge/releases/download/v0.36.0-preview/WorldForge-0.36-REPLASER-local-release.zip) — open in Godot 4.8.
 - [Actual 0.36 screenshot: Readable atlas, Organic continent (RU)](https://github.com/REPLASER/world-forge/releases/download/v0.36.0-preview/organic_atlas_ru.png) · [Road review and scale (EN)](https://github.com/REPLASER/world-forge/releases/download/v0.36.0-preview/classic_continent_roads_en.png)
 - [Download the Frontier Colony tutorial (WorldForge-Frontier-Colony-Demo-0.35-verified.zip)](https://github.com/REPLASER/world-forge/releases/download/v0.36.0-preview/WorldForge-Frontier-Colony-Demo-0.35-verified.zip) — separate MIT walkthrough replayed with 0.35 source: 3 sites, 2 routes, 20 planned buildings; compare open and restricted supply.
@@ -28,14 +28,14 @@ These are design models. The tool does not confirm land rights, physical accessi
 
 ## 1. Start the program
 
-**Windows, easiest way:** extract the entire 0.34 ZIP into one folder and open WorldForge.exe with its PCK and companion files beside it.
-This is an unsigned development preview. Verify the known file using the [release notes and checksum](https://github.com/REPLASER/world-forge/releases/tag/v0.34.0-preview); do not disable security protections.
+**Windows, easiest way:** extract the entire 0.36 ZIP into one folder and open WorldForge.exe with its PCK and companion files beside it.
+This is an unsigned development preview. Verify the known file using the [release notes and checksum](https://github.com/REPLASER/world-forge/releases/tag/v0.36.0-preview); do not disable security protections.
 
 **Source, newer features:** extract the 0.36 source ZIP to a writable folder; install the standard [Godot 4.8](https://godotengine.org/download/archive/4.8-stable/) (no .NET needed).
 In Godot Project Manager choose Import, select project.godot, open it and press F5.
 Or run `godot --path .` from the extracted project folder.
 
-The portable preview is 0.34: its packed default screen and normal start/close were verified; full interaction checks were performed on matching source, not independently repeated in the packed program. The 0.36 editable source includes the guided World Studio and the optional Readable atlas. It opens on the start screen: **Try an example**, **Create a world** or **Open a project**. No 0.36 portable build is claimed here.
+The 0.36 portable preview was verified as a complete downloaded ZIP (SHA-256: `1dfc13e2322c1b0037901e9b08887a81019d35805090df0dd93151ab640400f2`). The packed program started and closed normally, with four actual startup captures; full interaction was tested on matching source, not independently repeated in the packed program. Both 0.36 builds include the guided World Studio and the optional Readable atlas. The start screen offers **Try an example**, **Create a world** or **Open a project**. The previous [0.34 preview](https://github.com/REPLASER/world-forge/releases/tag/v0.34.0-preview) remains available in release history.
 
 ## 2. Try a settlement first
 
@@ -77,7 +77,7 @@ For developers, run the core test suite from source:
 ```sh
 godot --headless --path . --script res://tests/run.gd
 ```
-0.36 passed 435 assertion checks on Windows (atlas 161 headless and 176 native, cartographic regression 17, hydrology 20, guided Studio 61), including repeated coverage. Nine real native captures at 1140×760 and 1280×720 verified the old/new maps and statuses; each shown atlas has the same 789×534 rendered crop, and the 5 km scale bar matches the actual logical display transform within 0.5 px. All 30 old default exports, two old Cartographic SVGs and 23 actual saved candidate/design files matched their pinned prior bytes. The 0.35 Linux headless CI passed; see the current release workflow for 0.36. Linux GUI, macOS, mobile and web are not claimed tested. The verified portable preview is specifically 0.34.
+0.36 passed 435 initial targeted assertion checks on Windows (atlas 161 headless and 176 native, cartographic regression 17, hydrology 20, guided Studio 61), including repeated coverage. A test-only correction later passed 166/166 Windows headless checks without changing production code. Nine real native source captures at 1140×760 and 1280×720 verified the old/new maps and statuses; each shown atlas has the same 789×534 rendered crop, and the 5 km scale bar matches the actual logical display transform within 0.5 px. All 30 old default exports, two old Cartographic SVGs and 23 actual saved candidate/design files matched their pinned prior Windows bytes. The [0.36 Linux headless CI](https://github.com/REPLASER/world-forge/actions/runs/53272814420/job/164977239320?pr=32) passed 169/169 atlas checks and the full regression workflow, reproducing all 45 prior Linux export files from the pinned 0.35 release. Historical cross-platform byte differences were confined to presentation SVGs and their candidate manifests; generated world data remained exact. Linux GUI, macOS, mobile and web are not claimed tested.
 
 Found a problem? Please include the version, OS, the smallest reproducible example and expected/observed behavior. Do not post private project data.
 
