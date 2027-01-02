@@ -7,7 +7,9 @@ The same inputs reproduce the same design; missing resources and impossible layo
 **MIT · English / Russian · local-first, no account required** | [Русская версия](README.ru.md)
 
 - [Download the Windows portable preview (0.34)](https://github.com/REPLASER/world-forge/releases/download/v0.34.0-preview/WorldForge-0.34.0-dev-Windows-x86_64.zip) — no separate Godot editor, unsigned.
-- [Download the current editable source (0.35)](https://github.com/REPLASER/world-forge/releases/download/v0.35.0-preview/WorldForge-0.35-REPLASER-local-release.zip) — open in Godot 4.8.
+- [Download the current editable source (0.36)](https://github.com/REPLASER/world-forge/releases/download/v0.36.0-preview/WorldForge-0.36-REPLASER-local-release.zip) — open in Godot 4.8.
+- [Actual 0.36 screenshot: Readable atlas, Organic continent (RU)](https://github.com/REPLASER/world-forge/releases/download/v0.36.0-preview/organic_atlas_ru.png) · [Road review and scale (EN)](https://github.com/REPLASER/world-forge/releases/download/v0.36.0-preview/classic_continent_roads_en.png)
+- [Download the Frontier Colony tutorial (WorldForge-Frontier-Colony-Demo-0.35-verified.zip)](https://github.com/REPLASER/world-forge/releases/download/v0.36.0-preview/WorldForge-Frontier-Colony-Demo-0.35-verified.zip) — separate MIT walkthrough replayed with 0.35 source: 3 sites, 2 routes, 20 planned buildings; compare open and restricted supply.
 - [Actual screenshot: guided Studio start, 0.35 source (RU)](https://github.com/REPLASER/world-forge/releases/download/v0.35.0-preview/guide_empty_ru.png) · [Organic continent after generation, 0.35 source (EN)](https://github.com/REPLASER/world-forge/releases/download/v0.35.0-preview/guide_organic_continent_en.png)
 - [Historical actual screenshot: settlement and parcel preview, 0.33 source](https://github.com/REPLASER/world-forge/releases/download/v0.33.0-preview/parcel_on_ru_1140.png) — green areas are proposed extensions, hatching is reserved land, H means no proposal.
 
@@ -29,11 +31,11 @@ These are design models. The tool does not confirm land rights, physical accessi
 **Windows, easiest way:** extract the entire 0.34 ZIP into one folder and open WorldForge.exe with its PCK and companion files beside it.
 This is an unsigned development preview. Verify the known file using the [release notes and checksum](https://github.com/REPLASER/world-forge/releases/tag/v0.34.0-preview); do not disable security protections.
 
-**Source, newer features:** extract the 0.35 source ZIP to a writable folder; install the standard [Godot 4.8](https://godotengine.org/download/archive/4.8-stable/) (no .NET needed).
+**Source, newer features:** extract the 0.36 source ZIP to a writable folder; install the standard [Godot 4.8](https://godotengine.org/download/archive/4.8-stable/) (no .NET needed).
 In Godot Project Manager choose Import, select project.godot, open it and press F5.
 Or run `godot --path .` from the extracted project folder.
 
-The portable preview is 0.34: its packed default screen and normal start/close were verified; full interaction checks were performed on matching source, not independently repeated in the packed program. The 0.35 editable source adds the guided World Studio. It opens on the start screen: **Try an example**, **Create a world** or **Open a project**. No 0.35 portable build is claimed here.
+The portable preview is 0.34: its packed default screen and normal start/close were verified; full interaction checks were performed on matching source, not independently repeated in the packed program. The 0.36 editable source includes the guided World Studio and the optional Readable atlas. It opens on the start screen: **Try an example**, **Create a world** or **Open a project**. No 0.36 portable build is claimed here.
 
 ## 2. Try a settlement first
 
@@ -52,6 +54,8 @@ The portable preview is 0.34: its packed default screen and normal start/close w
 5. Resume a complete accepted folder via **Home → Open a project → Saved world design folder**, or **Design → Open saved design folder**. The folder is verified and previewed before explicit replacement. A regional project brief (.json) is a separate input type.
 
 Keep private terrain/coordinates and other author data private. Exports are local and preserve design provenance.
+
+**Readable atlas (0.36).** In Terrain, Settlements or Roads, choose **Readable atlas** in the map style menu. It is optional: the default guided style remains Cartographic. Land/water, 200 m contours, actual drainage, sites and candidate/held paths are more legible. The scale uses the actual distance between the sample endpoints, not the padded map image, and preserves the local +X/right and +Z/down axes. The 96×64, 250 m example spans exactly 23.750×15.750 km. An unavailable site has no invented marker; unavailable routes have no line. The atlas is view-only: Map SVG is disabled in this mode, and Design/Hydrology use the previous Cartographic view. Existing Cartographic, draft map and accepted design exports are unchanged.
 
 ## 4. Use the output in your own game
 
@@ -73,7 +77,7 @@ For developers, run the core test suite from source:
 ```sh
 godot --headless --path . --script res://tests/run.gd
 ```
-0.35 passed 227 current targeted assertions in Windows (guided 61 headless and 70 native, startup 65, legacy Studio 31), with 105 retained requirement/adoption/resume assertions from the prior iteration of the same source; 332 checks including repeated coverage, not 332 unique new features. Nine real Windows captures and 23 byte-exact exported files were verified. Generation core and earlier tests remain unchanged. The 0.34 Linux headless CI passed; see the current 0.35 workflow for its status. Linux GUI, macOS, mobile and web are not claimed tested. The verified portable preview is specifically 0.34.
+0.36 passed 435 assertion checks on Windows (atlas 161 headless and 176 native, cartographic regression 17, hydrology 20, guided Studio 61), including repeated coverage. Nine real native captures at 1140×760 and 1280×720 verified the old/new maps and statuses; each shown atlas has the same 789×534 rendered crop, and the 5 km scale bar matches the actual logical display transform within 0.5 px. All 30 old default exports, two old Cartographic SVGs and 23 actual saved candidate/design files matched their pinned prior bytes. The 0.35 Linux headless CI passed; see the current release workflow for 0.36. Linux GUI, macOS, mobile and web are not claimed tested. The verified portable preview is specifically 0.34.
 
 Found a problem? Please include the version, OS, the smallest reproducible example and expected/observed behavior. Do not post private project data.
 
