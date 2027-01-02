@@ -4,6 +4,8 @@ signal close_requested
 const F=preload("res://core/forge.gd")
 const W=preload("res://core/studio.gd")
 const E=preload("res://ui/requirements.gd")
+const EB=preload("res://ui/balance.gd")
+const R=preload("res://core/region.gd")
 const D=preload("res://core/adoption.gd")
 const T=preload("res://core/terrain.gd")
 const H=preload("res://core/hydrology.gd")
@@ -58,6 +60,7 @@ var language_button:Button
 var advanced_button:Button
 var requirements_button:Button
 var requirements_editor:E
+var balance_editor:EB
 var dialog:FileDialog
 var advanced_dialog:ConfirmationDialog
 var advanced_text:TextEdit
@@ -69,6 +72,8 @@ var author_error:=""
 var author_label:=""
 var author_demo:=false
 var confirmed_author_sha:=""
+var privacy_kind:=""
+var privacy_pin:=""
 
 func say(a:String,b:String)->String:return a if ru else b
 
@@ -118,7 +123,7 @@ func _ready():
 	save_button=button(toolbar,"Сохранить пресет","Save preset",_choose.bind("preset"))
 	author_menu=MenuButton.new();toolbar.add_child(author_menu);translate(author_menu,"Проект","Design")
 	author_menu.get_popup().id_pressed.connect(_author_selected)
-	for i in 7:author_menu.get_popup().add_item("",i)
+	for i in 9:author_menu.get_popup().add_item("",i)
 	var spacer:=Control.new();toolbar.add_child(spacer);spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	export_button=button(toolbar,"Экспорт папки","Export folder",_choose.bind("export"))
 	validate_button=button(toolbar,"Проверить","Validate folder",_choose.bind("validate"))
@@ -177,6 +182,7 @@ func _ready():
 	advanced_dialog=ConfirmationDialog.new();add_child(advanced_dialog);advanced_dialog.title="Preset JSON";advanced_dialog.confirmed.connect(_apply_advanced)
 	advanced_text=TextEdit.new();advanced_dialog.add_child(advanced_text);advanced_text.custom_minimum_size=Vector2(720,460);advanced_text.wrap_mode=TextEdit.LINE_WRAPPING_NONE
 	requirements_editor=E.new();add_child(requirements_editor)
+	balance_editor=EB.new();add_child(balance_editor)
 	privacy=ConfirmationDialog.new();add_child(privacy);privacy.dialog_autowrap=true;privacy.confirmed.connect(_confirm_author_export);privacy.canceled.connect(_cancel)
 	organic_fields.hide();_language();_exports()
 
@@ -194,7 +200,8 @@ func open_screen(language_ru:bool):
 
 func _close():
 	if is_instance_valid(requirements_editor) and requirements_editor.visible:requirements_editor.hide();requirements_editor._cancel()
-	action="";confirmed_author_sha="";map_pin="";hide();_restore_aspect();close_requested.emit()
+	if is_instance_valid(balance_editor) and balance_editor.visible:balance_editor.hide();balance_editor._cancel()
+	action="";confirmed_author_sha="";map_pin="";privacy_kind="";privacy_pin="";hide();_restore_aspect();close_requested.emit()
 
 func _restore_aspect():
 	if aspect_saved and is_instance_valid(active_window):active_window.content_scale_aspect=saved_aspect
@@ -216,9 +223,10 @@ func _language():
 	style_picker.set_item_text(0,say("Сетка","Grid"));style_picker.set_item_text(1,say("Картография","Cartographic"))
 	for i in 5:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект","Гидрология"][i],["Terrain","Sites","Corridors","Design","Hydrology"][i]))
 	var menu:=author_menu.get_popup()
-	for i in 7:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration"][i]))
+	for i in 9:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally"][i]))
 	privacy.title=say("Локальный проектный экспорт","Local design export")
 	privacy.get_ok_button().text=say("Экспорт локально","Export locally")
+	privacy.get_cancel_button().text=say("Отмена","Cancel")
 	notice.text=say("Кандидаты, не утверждённые поселения и дороги. Экспорт локальный; пресет и координаты могут быть конфиденциальными.",
 		"Candidates only, not approved roads or settlements. Local export retains preset data and coordinates; they may be sensitive.")
 	advanced_dialog.title=say("Все параметры пресета JSON","All preset parameters JSON")
@@ -379,7 +387,7 @@ func _render():
 				for resource in region.resource_order:unmet+=int(site.ledger[resource].unmet)
 			banner.text=say("Проект: %d площадок | %d включено | %d отключено | %s","Design: %d sites | %d enabled | %d disabled | %s")%[actual.approved_sites,actual.enabled_routes,actual.disabled_routes,actual.atlas_status]
 			banner.add_theme_color_override("font_color",Color("#f2a66d") if actual.atlas_status=="HOLD" else Color("#d7e8b7"))
-			status.text=say("Планы %d/%d | зданий %d | дефицит %d г | остаток %d г.","Plans %d/%d | buildings %d | unmet %d g | remaining %d g.")%[planned,project.sites.size(),buildings,unmet,region.mass_balance_g.remaining_g]
+			status.text=say("Планы %d/%d | зданий %d | суммарный дефицит %d г | остаток %d г.","Plans %d/%d | buildings %d | aggregate unmet %d g | remaining %d g.")%[planned,project.sites.size(),buildings,unmet,region.mass_balance_g.remaining_g]
 			notice.text=say("Проектная декларация, не физические права. Экспорт хранит полные данные автора и копию проектного атласа.",
 				"Author design only, not physical rights. Local export retains full author data and a copy of the declared atlas.")
 		else:
@@ -534,9 +542,10 @@ func _author_controls():
 	menu.set_item_disabled(0,no_world);menu.set_item_disabled(1,no_world)
 	menu.set_item_disabled(4,not author_ready());menu.set_item_disabled(5,not author_ready())
 	menu.set_item_disabled(6,author_doc.is_empty() and author_error.is_empty())
+	menu.set_item_disabled(7,not author_ready());menu.set_item_disabled(8,not author_ready())
 
 func _drop_author():
-	author_doc={};author_result={};author_error="";author_label="";author_demo=false;confirmed_author_sha=""
+	author_doc={};author_result={};author_error="";author_label="";author_demo=false;confirmed_author_sha="";privacy_kind="";privacy_pin=""
 	_author_controls()
 
 func _clear_author():
@@ -552,6 +561,8 @@ func _author_selected(id:int):
 		4:_request_author_export()
 		5:_choose("author_validate")
 		6:_clear_author()
+		7:_open_balance()
+		8:_request_author_save()
 
 func _author_demo(closed:bool):
 	if not load_preset(ISLANDS):return
@@ -571,17 +582,67 @@ func load_author(path:String,is_demo:bool=false)->bool:
 	stage_picker.select(3);_render();_exports()
 	return true
 
+func _open_balance():
+	if not author_ready():return
+	balance_editor.open_draft(author_doc,author_result,ru,_apply_balance)
+
+func _apply_balance(updated:Dictionary,base_pin:String)->Dictionary:
+	if not author_ready() or base_pin!=str(author_result.value.author_document_sha256):
+		return F.issue("Accepted declaration changed while editing. Open a fresh draft.")
+	var check:=EB.check_edit(author_doc,updated)
+	if not check.ok:return check
+	if T.json_text(updated)==T.json_text(author_doc):return {"ok":true}
+	var text:String=T.json_text(updated)
+	if text.to_utf8_buffer().size()>F.MAX_BYTES:return F.issue("Edited declaration exceeds the 2 MiB input cap.")
+	# The existing file reader decodes integral JSON numbers as floats.
+	# Canonicalize only this new edit to its exact file-backed representation;
+	# never loosen the profile validator or numeric equality. Otherwise an
+	# in-memory integer would save as 15 and reopen as 15.0, changing the
+	# declaration SHA and design-folder bytes despite identical economics.
+	var parser:=JSON.new()
+	if parser.parse(text)!=OK or not parser.data is Dictionary:return F.issue("Edited declaration could not be read as exact JSON.")
+	var accepted:Dictionary=parser.data
+	var before_semantics:Dictionary=R.normalized(updated)
+	var after_semantics:Dictionary=R.normalized(accepted)
+	var canonical:String=T.json_text(accepted)
+	if T.json_text(before_semantics)!=T.json_text(after_semantics) or canonical.to_utf8_buffer().size()>F.MAX_BYTES:return F.issue("Edited declaration changed numeric semantics on JSON replay.")
+	var replay:=JSON.new()
+	if replay.parse(canonical)!=OK or not replay.data is Dictionary or T.json_text(replay.data)!=canonical:return F.issue("Edited declaration has no exact canonical file replay.")
+	var canonical_check:=EB.check_edit(author_doc,accepted)
+	if not canonical_check.ok:return canonical_check
+	if canonical==T.json_text(author_doc):return {"ok":true}
+	var audited:=D.adopt(source,accepted)
+	if not audited.ok:return audited
+	# Commit atomic after exact file-backed and existing adoption validation.
+	author_doc=accepted;author_result=audited;author_error="";author_demo=false
+	author_label=say("Отредактированная декларация","Edited declaration")
+	confirmed_author_sha="";privacy_kind="";privacy_pin="";action=""
+	stage_picker.select(3);_render();_exports()
+	return {"ok":true}
+
+func _request_author_save():
+	if not author_ready():return
+	confirmed_author_sha="";privacy_kind="author_save";privacy_pin=str(author_result.value.author_document_sha256)
+	privacy.title=say("Локальная декларация автора","Local author declaration")
+	privacy.get_ok_button().text=say("Сохранить локально","Save locally")
+	privacy.dialog_text=say("JSON включает выбранные площадки, ресурсы, запасы и источники решений. Не делись приватными данными. Сохранить новый локальный файл?",
+		"JSON contains selected sites, resources, stocks and design references. Do not share private data. Save a new local file?")
+	privacy.popup_centered(Vector2i(590,240))
+
 func _request_author_export():
 	if not author_ready():return
-	confirmed_author_sha=""
+	confirmed_author_sha="";privacy_kind="author_export";privacy_pin=str(author_result.value.author_document_sha256)
+	privacy.title=say("Локальный экспорт проекта","Local design export")
+	privacy.get_ok_button().text=say("Экспорт локально","Export locally")
 	privacy.dialog_text=say("Локальная папка включает полную декларацию автора, координаты, запасы, производственные цели и копию проектного атласа в отчёте. Не публикуй приватные данные. Продолжить локальный экспорт?",
 		"The local folder includes the complete author declaration, coordinates, stocks, production targets and a copy of the declared atlas in its report. Do not share private data. Export locally?")
 	privacy.popup_centered(Vector2i(590,240))
 
 func _confirm_author_export():
-	if author_ready():
-		confirmed_author_sha=str(author_result.value.author_document_sha256)
-		_choose("author_export")
+	var kind:String=privacy_kind;var pin:String=privacy_pin;privacy_kind="";privacy_pin=""
+	if author_ready() and kind in ["author_export","author_save"] and pin==str(author_result.value.author_document_sha256):
+		confirmed_author_sha=pin
+		_choose(kind)
 
 func _author_details()->Array:
 	var lines:Array=[]
@@ -603,6 +664,10 @@ func _author_details()->Array:
 			var unmet:int=site.ledger[resource].unmet
 			if unmet>0:lines.append(say("HOLD: %s / %s — дефицит %d г","HOLD: %s / %s — unmet %d g")%[site.id,resource,unmet])
 	for site in project.sites:lines.append(say("%s: планируемых зданий %d | %s","%s: planned buildings %d | %s")%[site.id,site.planned_building_total,site.layout_status])
+	for resource in region.resource_order:
+		var row:Dictionary=region.totals[resource]
+		lines.append(say("%s: дефицит %d | остаток %d | ввоз %d | вывоз %d г","%s: unmet %d | remaining %d | imports %d | exports %d g")%[resource,row.unmet,row.remaining,row.imports,row.exports])
+	lines.append(say("Полный расчёт ресурсов и использования: меню «Проект» → редактор баланса.","Full resource and usage calculation: Design → Regional balance editor."))
 	return lines
 
 func sample_center(sample:Array)->Vector2:
@@ -628,8 +693,8 @@ func author_path_rows()->Array:
 
 func _choose(kind:String):
 	if kind!="load" and (dirty or result.is_empty()):return
-	if kind in ["author_export","author_validate"] and not author_ready():return
-	if kind=="author_export" and confirmed_author_sha!=str(author_result.value.author_document_sha256):return
+	if kind in ["author_export","author_validate","author_save"] and not author_ready():return
+	if kind in ["author_export","author_save"] and confirmed_author_sha!=str(author_result.value.author_document_sha256):return
 	if kind in ["map","hydro_report"]:
 		if stage_key()=="design" or (stage_key()=="hydrology" and hydro_result.is_empty()):return
 		if kind=="hydro_report" and stage_key()!="hydrology":return
@@ -646,6 +711,9 @@ func _choose(kind:String):
 		dialog.file_mode=FileDialog.FILE_MODE_SAVE_FILE;dialog.add_filter("*.svg","SVG map")
 		dialog.current_file=source.id+"-"+map_stage+("-cartographic.svg" if map_style else "-grid.svg")
 		dialog.title=say("Новый SVG карты","New map SVG")
+	elif kind=="author_save":
+		dialog.file_mode=FileDialog.FILE_MODE_SAVE_FILE;dialog.add_filter("*.json","Author declaration")
+		dialog.current_file=str(author_doc.id)+"-edited.json";dialog.title=say("Новая локальная декларация","New local declaration")
 	elif kind in ["preset","author_template"]:
 		dialog.file_mode=FileDialog.FILE_MODE_SAVE_FILE;dialog.add_filter("*.json","World studio preset");dialog.current_file=source.id+".json"
 		dialog.title=say("Новый шаблон декларации","New approval template") if kind=="author_template" else say("Новый JSON пресет","New JSON preset")
@@ -659,15 +727,15 @@ func _choose(kind:String):
 	dialog.popup_centered_ratio(0.78)
 
 func _cancel():
-	action="";confirmed_author_sha="";map_pin=""
+	action="";confirmed_author_sha="";map_pin="";privacy_kind="";privacy_pin=""
 
 func _file_selected(path:String):
 	var kind:String=action;action=""
 	var pinned_map:String=map_pin;map_pin=""
 	if kind=="load":load_preset(path);return
 	if kind=="author_load":load_author(path);return
-	if kind in ["author_export","author_validate"] and not author_ready():return
-	if kind=="author_export":
+	if kind in ["author_export","author_validate","author_save"] and not author_ready():return
+	if kind in ["author_export","author_save"]:
 		var confirmed:bool=confirmed_author_sha==str(author_result.value.author_document_sha256)
 		confirmed_author_sha=""
 		if not confirmed:return
@@ -688,6 +756,7 @@ func _file_selected(path:String):
 		"author_template":
 			var template:=D.template(source)
 			answer=T.write_new(path,"json",T.json_text(template.value)) if template.ok else template
+		"author_save":answer=T.write_new(path,"json",T.json_text(author_doc))
 		"author_export":answer=D.export_folder(source,author_doc,path)
 		"author_validate":answer=D.validate_folder(source,author_doc,path)
 		"export":answer=W.export_folder(source,path)
