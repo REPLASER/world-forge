@@ -734,8 +734,9 @@ func verify_complex_reserves():
 	expect(exact_report.source_fidelity=="ORIGINAL_SOURCE_BYTES_EMBEDDED_BASE64" and exact_report.source_document_bytes==raw.size(),"file report exact raw-byte provenance labelled")
 	expect(Marshalls.base64_to_raw(exact_report.source_document_base64)==raw and M.digest(raw)==src.sha256,"decoded source exactly original raw bytes and hash")
 	expect(exact_report.reserve_geometry_parsed==src.data.reserved and exact_report.reserve_geometry_parsed==a.value.reserve_geometry_parsed,"computational geometry remains separately parsed")
-	var replay:Variant=JSON.parse_string(M.report_text(exact_report))
-	expect(M.audit_source(src,replay).ok,"actual source-byte plus parsed geometry audit succeeds")
+	var replay_bytes:=M.report_text(exact_report).to_utf8_buffer()
+	var replay:Variant=JSON.parse_string(replay_bytes.get_string_from_utf8())
+	expect(M.audit_source(src,replay,replay_bytes).ok,"actual source-byte plus parsed geometry audit succeeds")
 	expect(not M.audit_source(src,parsed).ok,"parsed-only report cannot pass original-byte file audit")
 	expect(not M.audit(src.data,src.sha256,replay).ok,"pure parsed audit cannot authenticate original-byte evidence")
 	var encoded:String=exact_report.source_document_base64
@@ -893,7 +894,8 @@ func verify_source_road_network():
 	expect(weak.approach_status=="HOLD_UNKNOWN" and not weak.approach_geometry_connected,"building cannot use unresolved candidate road")
 	expect(disabled.approach_status=="HOLD_SOURCE_DISABLED" and disabled.source_access.source_state=="DISABLED" and not disabled.approach_geometry_connected,"disabled approach not activated even on connected road")
 	expect(metric_code(report,"JUNCTION_CANDIDATE_ONLY") and metric_code(report,"JUNCTION_DIFFERENT_LAYER") and metric_code(report,"ROAD_SOURCE_DISABLED") and metric_code(report,"SOURCE_ROUTE_DISABLED"),"explicit unresolved source diagnoses")
-	expect(M.audit_source(source,JSON.parse_string(M.report_text(report))).ok,"v4 exact file-backed raw source and parsed topology replay")
+	var replay_bytes:=M.report_text(report).to_utf8_buffer()
+	expect(M.audit_source(source,JSON.parse_string(replay_bytes.get_string_from_utf8()),replay_bytes).ok,"v4 exact file-backed raw source and parsed topology replay")
 	var fake:Dictionary=report.duplicate(true);fake.roads[0].source_id="Main_market_street"
 	expect(not M.audit_source(source,fake).ok,"tampered original source ID rejected")
 	fake=report.duplicate(true);fake.junctions[1].graph_edge=true

@@ -95,7 +95,7 @@ func _run():
 	await process_frame
 	expect(FileAccess.file_exists(report_path),"user-selected report saved")
 	var proof:=M.read_metric_report(report_path,original)
-	expect(proof.ok and M.audit_source(original,proof.value).ok,"GUI report exact strict source replay")
+	expect(proof.ok and M.audit_source(original,proof.value,proof.get("raw_bytes",PackedByteArray())).ok,"GUI report exact strict source replay")
 	if not proof.ok:quit(2);return
 	var first_hash:=M.digest(FileAccess.get_file_as_bytes(report_path))
 	modal.report_button.pressed.emit()
@@ -159,7 +159,7 @@ func _run():
 	var v4out:=destination.path_join("gui_v4.json")
 	_pick(modal,v4out)
 	var v4source:=M.read_source(V4);var v4proof:=M.read_metric_report(v4out,v4source)
-	expect(v4proof.ok and M.audit_source(v4source,v4proof.value).ok,"v4 GUI exact source-backed report replay")
+	expect(v4proof.ok and M.audit_source(v4source,v4proof.value,v4proof.get("raw_bytes",PackedByteArray())).ok,"v4 GUI exact source-backed report replay")
 	modal.svg_button.pressed.emit()
 	await process_frame
 	var v4svg:=destination.path_join("gui_v4.svg")

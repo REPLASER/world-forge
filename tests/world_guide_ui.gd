@@ -37,6 +37,45 @@ func contained(parent:Control,item:Control)->bool:
 func visible_fit(studio)->bool:
 	return studio.size.y<=760.5 and contained(studio,studio.status) and contained(studio,studio.notice)
 
+# Open the actual visible MenuButton; exercise its PopupMenu item signal, not a direct demo handler.
+func choose_demo(g,variant:int):
+	expect(g.demo_menu.is_visible_in_tree() and not g.demo_menu.disabled,"visible contextual world example action")
+	g.demo_menu.grab_focus();await process_frame
+	expect(g.demo_menu.has_focus(),"world example action can receive keyboard focus")
+	var popup:PopupMenu=g.demo_menu.get_popup()
+	g.demo_menu.show_popup();await process_frame
+	expect(popup.visible and popup.item_count==2 and popup.get_item_id(variant)==variant,"real two-choice example popup shown")
+	popup.hide();popup.id_pressed.emit(variant);await process_frame
+
+# Exercise the real focused MenuButton/PopupMenu keyboard route; direct
+# item-signal tests above remain only for stale/duplicate-signal controls.
+func send_menu_key(target:Viewport,code:Key):
+	var event:=InputEventKey.new();event.keycode=code;event.physical_keycode=code;event.pressed=true;target.push_input(event,true)
+	event=InputEventKey.new();event.keycode=code;event.physical_keycode=code;event.pressed=false;target.push_input(event,true)
+
+# PopupMenu is an embedded subwindow of the root (same Window ID).
+# Route real key events through the root dispatcher, not its inner viewport.
+func keyboard_demo(g,variant:int,actual:bool,path:String,cancel:bool=false):
+	g.demo_menu.grab_focus();await process_frame
+	send_menu_key(root,KEY_ENTER);await process_frame;await process_frame
+	var popup:PopupMenu=g.demo_menu.get_popup()
+	expect(popup.visible and popup.item_count==2,"keyboard Enter opens real complete-world popup")
+	if not popup.visible:return
+	if actual:
+		await RenderingServer.frame_post_draw
+		expect(capture(path),"native popup visibly open before selection")
+	if cancel:
+		send_menu_key(root,KEY_ESCAPE);await process_frame;await process_frame
+		expect(not popup.visible and not g.confirm.visible,"keyboard Escape closes popup without proposal")
+		return
+	if popup.get_focused_item()<0:
+		send_menu_key(root,KEY_DOWN);await process_frame
+	if popup.get_focused_item()!=variant:
+		send_menu_key(root,KEY_DOWN if variant>popup.get_focused_item() else KEY_UP);await process_frame
+	expect(popup.get_focused_item()==variant,"keyboard moves to exact requested example item")
+	send_menu_key(root,KEY_ENTER);await process_frame;await process_frame
+	expect(not popup.visible and g.confirm.visible,"keyboard selection opens explicit confirmation, not direct adoption")
+
 func layout_metric(studio,label:String):
 	print("GUIDE_LAYOUT_METRIC ",JSON.stringify({"state":label,"window_size":str(root.size),"logical_view":str(studio.size),"map_panel":str(studio.preview.size),"details_height":studio.details.size.y,"guide_visible":studio.guide.input_panel.visible}))
 
@@ -57,10 +96,26 @@ func _run():
 	expect(contained(studio,g.generate) and contained(studio,g.steps[3]) and contained(studio,g.project_export) and visible_fit(studio),"empty starter action/footer inside viewport")
 	expect(g.empty_help.is_visible_in_tree() and g.form.selected==0 and g.algorithm.selected==1 and studio.cartographic() and studio.source.is_empty(),"plain empty guide defaults Organic continent/Cartographic, no generation")
 	expect(g.generate.text=="Создать черновую карту" and g.steps[1].text.contains("Поселения") and g.spacing.get_item_text(1).contains("23.750×15.750"),"beginner labels and real size choices")
+	var open_fixture:=F.read_json("res://examples/adoption.islands.json")
+	var closed_fixture:=F.read_json("res://examples/adoption.islands.closed.json")
+	expect(open_fixture.ok and closed_fixture.ok,"original two neutral world design fixtures available")
+	if not open_fixture.ok or not closed_fixture.ok:finish();return
+	expect(contained(studio,g.demo_menu) and g.demo_menu.text=="Готовый пример мира…" and g.demo_menu.get_popup().get_item_text(0)=="Поставка включена" and g.demo_menu.get_popup().get_item_text(1)=="Поставка отключена","empty starter exposes both clear RU demo choices")
 	layout_metric(studio,"empty_ru")
 	if actual:
 		await RenderingServer.frame_post_draw
 		expect(capture(dest.path_join("guide_empty_ru.png")),"native blank starter")
+	# Nothing is generated/admitted simply by opening or selecting a demo.
+	var blank_pin:=pins(studio);var blank_draft:=T.json_text(g.state_pin())
+	await keyboard_demo(g,0,actual,dest.path_join("guide_demo_popup_ru.png"),true)
+	expect(pins(studio)==blank_pin and T.json_text(g.state_pin())==blank_draft and g.pending.is_empty(),"keyboard popup cancel preserves blank input and source")
+	await choose_demo(g,0)
+	expect(g.confirm.visible and T.json_text(g.pending.get("author",{}))==T.json_text(open_fixture.value) and pins(studio)==blank_pin and T.json_text(g.state_pin())==blank_draft,"blank demo uses exact approved input preview, not implicit adoption")
+	var first_pending:=T.json_text(g.pending.get("author",{}))
+	g.demo_menu.get_popup().id_pressed.emit(1);await process_frame
+	expect(g.confirm.visible and T.json_text(g.pending.get("author",{}))==first_pending and pins(studio)==blank_pin,"a second item signal during confirmation cannot replace pending consent")
+	g.confirm.get_cancel_button().pressed.emit();await process_frame
+	expect(not studio.author_ready() and not g.confirm.visible and g.pending.is_empty() and pins(studio)==blank_pin and T.json_text(g.state_pin())==blank_draft and contained(studio,g.demo_menu),"blank demo cancel keeps actual empty workspace and template")
 	# All four controls select the actual bundled neutral template, without W.
 	for land in 2:
 		for algo in 2:
@@ -80,7 +135,7 @@ func _run():
 	g.generate.pressed.emit();await process_frame;await process_frame
 	var classic:=W.generate(islands.value)
 	expect(classic.ok and T.json_text(studio.result)==T.json_text(classic) and not studio.author_ready(),"real candidate output identical to existing W generator")
-	expect(studio.stage_key()=="terrain" and studio.preview.texture!=null and not studio.export_button.disabled and g.project_export.disabled,"terrain step genuine result, candidate-only export")
+	expect(studio.stage_key()=="terrain" and studio.preview.texture!=null and not studio.export_button.disabled and g.project_export.disabled and not g.demo_menu.visible,"terrain step genuine result, candidate-only export, shortcut hidden")
 	expect(studio.result.terrain.frame.sample_extents_xz_m==[0,0,23750,15750],"actual terrain frame extent, not width times spacing")
 	var candidate_pin:=pins(studio)
 	layout_metric(studio,"terrain_ru")
@@ -108,6 +163,7 @@ func _run():
 	g.next.pressed.emit();await process_frame
 	expect(studio.stage_key()=="design" and studio.banner.text.contains("Design not accepted") and studio.details.text.contains("HOLD") and g.design_actions.visible and g.balance.disabled and not g.scenario.disabled and not g.declaration.disabled and g.project_export.disabled,"economy explicit no author and existing tool actions")
 	expect(pins(studio)==candidate_pin and not studio.author_ready(),"no inferred economy from step")
+	expect(contained(studio,g.demo_menu) and g.demo_menu.text=="Try a complete world…" and g.demo_menu.get_popup().get_item_text(0)=="Supply route enabled" and g.demo_menu.get_popup().get_item_text(1)=="Supply route disabled" and visible_fit(studio),"unaccepted Economy has clear EN example action and full footer")
 	layout_metric(studio,"economy_hold_en")
 	if actual:
 		await RenderingServer.frame_post_draw
@@ -130,11 +186,40 @@ func _run():
 	expect(g.confirm.visible and pins(studio)==candidate_pin,"demo requires explicit preview confirmation")
 	g.confirm.get_cancel_button().pressed.emit();await process_frame
 	expect(not studio.author_ready() and pins(studio)==candidate_pin,"cancel demo retains candidate")
-	studio._author_demo(false);await process_frame;g.confirm.get_ok_button().pressed.emit();await process_frame;await process_frame
+	# From the actual Economy screen select the disabled route fixture.
+	g.steps[3].pressed.emit();await process_frame
+	await keyboard_demo(g,1,actual,dest.path_join("guide_demo_popup_en.png"))
+	expect(g.confirm.visible and g.confirm.dialog_text.contains("replaces the current world") and T.json_text(g.pending.get("author",{}))==T.json_text(closed_fixture.value) and pins(studio)==candidate_pin,"existing world is explicitly identified as replacement, exact disabled demo waits")
+	# Deliberate stage change while modal waits: old consent may no longer apply.
+	g.previous.pressed.emit();await process_frame
+	g.confirm.get_ok_button().pressed.emit();await process_frame
+	expect(not studio.author_ready() and pins(studio)==candidate_pin and studio.status.text.contains("changed since preview"),"stale demo consent refuses adoption and keeps candidate")
+	g.steps[3].pressed.emit();await process_frame
+	await choose_demo(g,1)
+	g.confirm.get_cancel_button().pressed.emit();await process_frame
+	expect(not studio.author_ready() and pins(studio)==candidate_pin and g.pending.is_empty() and contained(studio,g.demo_menu),"Economy example cancellation keeps exact candidate")
+	var expected_closed:=D.adopt(islands.value,closed_fixture.value)
+	expect(expected_closed.ok,"closed fixture independently validates using existing D.adopt")
+	if not expected_closed.ok:finish();return
+	var before_demo_files:=DirAccess.get_files_at(dest);var before_demo_dirs:=DirAccess.get_directories_at(dest)
+	await choose_demo(g,1)
+	g.confirm.get_ok_button().pressed.emit();await process_frame;await process_frame
+	expect(studio.author_ready() and studio.author_demo and T.json_text(studio.author_doc)==T.json_text(closed_fixture.value) and T.json_text(studio.author_result)==T.json_text(expected_closed),"visible disabled example accepts exact original source, geometry and all economic calculations")
+	expect(studio.author_result.value.approved_sites==3 and studio.author_result.value.enabled_routes==0 and studio.author_result.value.disabled_routes==1 and studio.author_result.value.atlas_status=="HOLD" and studio.stage_key()=="design" and not g.demo_menu.visible and visible_fit(studio),"accepted example retains HOLD and disables starter shortcut")
+	expect(DirAccess.get_files_at(dest)==before_demo_files and DirAccess.get_directories_at(dest)==before_demo_dirs,"view and accept sample did not write an export")
+	var closed_pin:=pins(studio)
+	g.demo_menu.get_popup().id_pressed.emit(0);await process_frame
+	expect(not g.confirm.visible and pins(studio)==closed_pin,"accepted workspace refuses hidden shortcut signal")
+	if actual:
+		await RenderingServer.frame_post_draw
+		expect(capture(dest.path_join("guide_demo_disabled_en.png")),"native accepted disabled-route example")
+	# Existing advanced sample menu remains usable independently of the shortcut.
+	studio.author_menu.get_popup().id_pressed.emit(2);await process_frame;g.confirm.get_ok_button().pressed.emit();await process_frame;await process_frame
 	var author:=F.read_json("res://examples/adoption.islands.json")
 	expect(studio.author_ready() and T.json_text(studio.author_doc)==T.json_text(author.value) and studio.stage_key()=="design","explicit demo accepted after real D.adopt")
 	expect(g.project_export.visible and not g.project_export.disabled and not g.balance.disabled and studio.banner.text.contains("Accepted design") and visible_fit(studio),"plain accepted design exact export is available and fits")
 	var adopted_pin:=pins(studio)
+	var expected_open_result:=T.json_text(studio.author_result)
 	layout_metric(studio,"accepted_en")
 	if actual:
 		await RenderingServer.frame_post_draw
@@ -224,4 +309,24 @@ func _run():
 	expect(studio.resume_dialog.visible and pins(studio)==dirty_pin and T.json_text(studio.current_spec())==dirty_controls and not studio.author_ready(),"saved folder prospective preview retains dirty workspace")
 	studio.resume_dialog.get_ok_button().pressed.emit();await process_frame
 	expect(studio.author_ready() and T.json_text(studio.author_doc)==T.json_text(author.value) and T.json_text(studio.source)==T.json_text(classic.preset),"resume exact prior accepted author")
-	start.queue_free();await process_frame;finish()
+	var resumed_pin:=pins(studio)
+	expect(not studio.author_demo and not g.demo_menu.visible,"accepted non-demo saved project has no beginner shortcut")
+	g.demo_menu.get_popup().id_pressed.emit(1);await process_frame
+	expect(not g.confirm.visible and pins(studio)==resumed_pin,"stale item signal cannot replace an accepted saved project")
+	# Fresh real launch: the enabled demo can be accepted directly from blank,
+	# without generating a throwaway candidate or loading any manual JSON.
+	start.queue_free();await process_frame
+	root.size=Vector2i(1140,760)
+	var fresh=scene.instantiate();root.add_child(fresh);await process_frame;await process_frame
+	fresh.world_button.pressed.emit();await process_frame;await process_frame
+	var fresh_studio=fresh.workbench.world_studio;var fresh_guide=fresh_studio.guide
+	expect(fresh_studio.source.is_empty() and not fresh_studio.author_ready() and contained(fresh_studio,fresh_guide.demo_menu),"second actual blank launch has direct world demo, no generated candidate")
+	await choose_demo(fresh_guide,0)
+	expect(fresh_guide.confirm.visible and fresh_studio.source.is_empty(),"enabled sample waits for confirmation from blank Studio")
+	fresh_guide.confirm.get_ok_button().pressed.emit();await process_frame;await process_frame
+	expect(fresh_studio.author_ready() and fresh_studio.author_demo and T.json_text(fresh_studio.author_doc)==T.json_text(open_fixture.value) and T.json_text(fresh_studio.author_result)==expected_open_result,"enabled sample visible shortcut reproduces existing exact accepted result")
+	expect(fresh_studio.author_result.value.approved_sites==3 and fresh_studio.author_result.value.enabled_routes==1 and fresh_studio.author_result.value.disabled_routes==0 and fresh_studio.stage_key()=="design" and not fresh_guide.demo_menu.visible and visible_fit(fresh_studio),"fresh confirmed demo shows accepted economy, no hidden reactivation")
+	if actual:
+		await RenderingServer.frame_post_draw
+		expect(capture(dest.path_join("guide_demo_enabled_ru.png")),"native accepted enabled-route example from blank")
+	fresh.queue_free();await process_frame;finish()
