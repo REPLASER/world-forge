@@ -50,6 +50,19 @@ jobs:
             exit 1
           fi
 
+      - name: Resume an exact local design folder without new approvals
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/world-forge-resume.XXXXXX")"
+          log="$scratch/resume.log"
+          export WORLD_FORGE_QA_DIR="$scratch"
+          timeout 90s godot --headless --path . --script res://tests/resume_ui.gd 2>&1 | tee "$log"
+          grep -Eq '^WORLD_RESUME_GUI ([1-9][0-9]*)/\1; failures=0$' "$log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
+            exit 1
+          fi
+
       - name: Reproduce regional and project examples
         shell: bash
         run: |
