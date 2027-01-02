@@ -6,6 +6,8 @@ const W=preload("res://core/studio.gd")
 const E=preload("res://ui/requirements.gd")
 const EB=preload("res://ui/balance.gd")
 const AW=preload("res://ui/declaration.gd")
+const SE=preload("res://ui/scenario_editor.gd")
+const G=preload("res://core/profile.gd")
 const R=preload("res://core/region.gd")
 const D=preload("res://core/adoption.gd")
 const T=preload("res://core/terrain.gd")
@@ -63,6 +65,7 @@ var requirements_button:Button
 var requirements_editor:E
 var balance_editor:EB
 var declaration_editor:AW
+var scenario_editor:SE
 var dialog:FileDialog
 var advanced_dialog:ConfirmationDialog
 var advanced_text:TextEdit
@@ -125,7 +128,7 @@ func _ready():
 	save_button=button(toolbar,"Сохранить пресет","Save preset",_choose.bind("preset"))
 	author_menu=MenuButton.new();toolbar.add_child(author_menu);translate(author_menu,"Проект","Design")
 	author_menu.get_popup().id_pressed.connect(_author_selected)
-	for i in 10:author_menu.get_popup().add_item("",i)
+	for i in 11:author_menu.get_popup().add_item("",i)
 	var spacer:=Control.new();toolbar.add_child(spacer);spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	export_button=button(toolbar,"Экспорт папки","Export folder",_choose.bind("export"))
 	validate_button=button(toolbar,"Проверить","Validate folder",_choose.bind("validate"))
@@ -186,6 +189,7 @@ func _ready():
 	requirements_editor=E.new();add_child(requirements_editor)
 	balance_editor=EB.new();add_child(balance_editor)
 	declaration_editor=AW.new();add_child(declaration_editor)
+	scenario_editor=SE.new();add_child(scenario_editor)
 	privacy=ConfirmationDialog.new();add_child(privacy);privacy.dialog_autowrap=true;privacy.confirmed.connect(_confirm_author_export);privacy.canceled.connect(_cancel)
 	organic_fields.hide();_language();_exports()
 
@@ -205,6 +209,7 @@ func _close():
 	if is_instance_valid(requirements_editor) and requirements_editor.visible:requirements_editor.hide();requirements_editor._cancel()
 	if is_instance_valid(balance_editor) and balance_editor.visible:balance_editor.hide();balance_editor._cancel()
 	if is_instance_valid(declaration_editor) and declaration_editor.visible:declaration_editor.hide();declaration_editor._cancel()
+	if is_instance_valid(scenario_editor) and scenario_editor.visible:scenario_editor.hide();scenario_editor._cancel()
 	action="";confirmed_author_sha="";map_pin="";privacy_kind="";privacy_pin="";hide();_restore_aspect();close_requested.emit()
 
 func _restore_aspect():
@@ -227,7 +232,7 @@ func _language():
 	style_picker.set_item_text(0,say("Сетка","Grid"));style_picker.set_item_text(1,say("Картография","Cartographic"))
 	for i in 5:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект","Гидрология"][i],["Terrain","Sites","Corridors","Design","Hydrology"][i]))
 	var menu:=author_menu.get_popup()
-	for i in 10:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально","Мастер новой декларации"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally","New declaration wizard"][i]))
+	for i in 11:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально","Мастер новой декларации","Редактор экономического сценария"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally","New declaration wizard","Economic scenario editor"][i]))
 	privacy.title=say("Локальный проектный экспорт","Local design export")
 	privacy.get_ok_button().text=say("Экспорт локально","Export locally")
 	privacy.get_cancel_button().text=say("Отмена","Cancel")
@@ -547,7 +552,7 @@ func _author_controls():
 	menu.set_item_disabled(4,not author_ready());menu.set_item_disabled(5,not author_ready())
 	menu.set_item_disabled(6,author_doc.is_empty() and author_error.is_empty())
 	menu.set_item_disabled(7,not author_ready());menu.set_item_disabled(8,not author_ready())
-	menu.set_item_disabled(9,no_world)
+	menu.set_item_disabled(9,no_world);menu.set_item_disabled(10,no_world)
 
 func _drop_author():
 	author_doc={};author_result={};author_error="";author_label="";author_demo=false;confirmed_author_sha="";privacy_kind="";privacy_pin=""
@@ -569,6 +574,7 @@ func _author_selected(id:int):
 		7:_open_balance()
 		8:_request_author_save()
 		9:_open_declaration()
+		10:_open_scenario()
 
 func _author_demo(closed:bool):
 	if not load_preset(ISLANDS):return
@@ -635,6 +641,23 @@ func _canonical_author(updated:Dictionary)->Dictionary:
 
 func _author_pin()->String:
 	return str(author_result.value.author_document_sha256) if author_ready() else ""
+
+func _open_scenario():
+	if dirty or result.is_empty():return
+	scenario_editor.open_draft(source.siting.profile_id,T.json_text(source),ru,_prepare_scenario)
+
+func _prepare_scenario(profile:Dictionary,scenario:Dictionary,source_pin:String)->Dictionary:
+	if dirty or result.is_empty() or T.json_text(source)!=source_pin or profile.get("id")!=source.siting.profile_id:
+		return F.issue("Current world/profile changed. Open a fresh scenario draft.")
+	var compiled:=G.compile(profile,scenario)
+	if not compiled.ok:return compiled
+	var canonical:=_canonical_author(scenario)
+	if not canonical.ok:return canonical
+	var verified:=G.compile(profile,canonical.value)
+	if not verified.ok:return verified
+	if T.json_text(R.normalized(compiled.value))!=T.json_text(R.normalized(verified.value)):
+		return F.issue("Scenario changed profile expansion on exact file replay.")
+	return {"ok":true,"value":canonical.value,"text":canonical.text}
 
 func _open_declaration():
 	if dirty or result.is_empty():return

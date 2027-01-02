@@ -1,5 +1,5 @@
 # World Forge · procedural world design studio
-**Version 0.28 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+**Version 0.29 (development preview). MIT licensed.** [Русская версия](README.ru.md)
 
 World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
 
@@ -50,6 +50,11 @@ For a portable 3D blockout, select the grid size in metres (0.5–8) and **Godot
 ```
 godot --headless --path . --script res://cli.gd -- scene my-plan.json 2.0 my-blockout.tscn
 ```
+### Author a scenario before choosing sites (0.29)
+In a generated world, choose **Design → Economic scenario editor**, open one compatible explicit profile (or choose its neutral bundled profile intentionally), and enter the named planning interval. The new scenario is blank. Add individual sites: ID, name, selected archetype, local seed, width/height and cell budget, and explicitly confirm an empty reserve mask. The selected archetype supplies the required stock, demand, recipe, provisioning and base-role field **keys** only; every numeric value remains blank until entered. Enter zero explicitly where the existing profile contract allows it. No reserve is assumed; custom masks and editing imported scenarios are still handled through the existing JSON contract.
+
+Add explicit route ID, from/to site IDs, enabled/disabled state, capacity in grams per named interval and abstract cost (not metres). Removing/renaming a site never removes or retargets its routes; dangling references fail validation. The editor validates the existing profile compiler and canonical scenario replay; no physical site or route is approved. Confirm the local-data checkbox and **Validate & save** to select a new JSON path; previous files cannot be overwritten, and changes invalidate pending save consent. Open this file in the existing New declaration wizard to make explicit candidate and provenance choices. The scenario has no route-approval references; those are explicitly supplied later in the declaration wizard.
+
 ### Create an explicit author declaration from inputs (0.28)
 In World Studio, generate a world, then choose **Design → New declaration wizard**. Open a local `wf.profile.v1` matching the world's declared profile ID and a local `wf.profile_scenario.v1`. For a neutral walkthrough choose the classic **Islands** preset, `examples/profile.survival.json` and the small `examples/profile.survival.islands.scenario.json`, or explicitly choose **Neutral example inputs (no mappings)** when the world requires the survival profile. No site, route or stock is invented. Each scenario site has an explicit selection of a suitable candidate, a user-declared local cell size in mm and a decision reference. Held/absent candidates are not selectable. Then select every scenario route with exactly ordered site endpoints, a suitable dry geometric path, and three explicit author references: design, capacity, cost. Capacity, enabled state and abstract cost come only from the scenario, not geography. They can be edited afterward in the balance editor.
 
