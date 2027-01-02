@@ -76,6 +76,30 @@ jobs:
             exit 1
           fi
 
+      - name: Real startup scene and simple Workbench
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/world-forge-start.XXXXXX")"
+          log="$scratch/start.log"
+          export WORLD_FORGE_QA_DIR="$scratch"
+          timeout 90s godot --headless --path . --script res://tests/start_ui.gd 2>&1 | tee "$log"
+          grep -Eq '^WORLD_START_UI ([1-9][0-9]*)/\1; failures=0$' "$log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
+            exit 1
+          fi
+
+      - name: Bounded independent parcel property probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/world-forge-parcel-properties.log"
+          timeout 30s godot --headless --path . --script res://tests/parcel_properties.gd 2>&1 | tee "$log"
+          grep -Fq 'PARCEL_PROPERTIES 11/11; failures=0' "$log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
+            exit 1
+          fi
+
       - name: Reproduce regional and project examples
         shell: bash
         run: |
