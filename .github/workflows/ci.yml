@@ -107,7 +107,10 @@ jobs:
         run: |
           set -euo pipefail
           scratch="$(mktemp -d "$RUNNER_TEMP/world-forge-atlas.XXXXXX")"
+          baseline="$(mktemp -d "$RUNNER_TEMP/world-forge-atlas-prior.XXXXXX")"
+          python3 -B tools/build_atlas_baseline.py --scratch "$baseline" --godot godot
           log="$scratch/atlas.log"
+          export WORLD_FORGE_ATLAS_BASELINE="$baseline/outputs/baseline.json"
           export WORLD_FORGE_QA_DIR="$scratch"
           timeout 120s godot --headless --path . --script res://tests/atlas_view_ui.gd 2>&1 | tee "$log"
           grep -Eq '^WORLD_ATLAS_UI ([1-9][0-9]*)/\1; failures=0$' "$log"
