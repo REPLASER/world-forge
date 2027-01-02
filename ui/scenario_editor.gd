@@ -1,6 +1,7 @@
 extends ConfirmationDialog
 ## Author explicit scenario inputs before placement. New site values stay
 ## blank until provided; only keys derive from the already checked profile.
+signal continue_requested(handoff:Dictionary)
 const F=preload("res://core/forge.gd")
 const G=preload("res://core/profile.gd")
 const T=preload("res://core/terrain.gd")
@@ -49,6 +50,11 @@ var file_dialog:FileDialog
 var file_action:=""
 var pending_text:=""
 var pending_draft:=""
+var continue_button:Button
+var saved_path:=""
+var saved_text:=""
+var saved_profile_text:=""
+var saved_draft_pin:=""
 
 func say(a:String,b:String)->String:return a if ru else b
 func label(parent:Control,a:String,b:String,translate:bool=true)->Label:
@@ -115,6 +121,8 @@ func _ready():
 	consent=CheckBox.new();box.add_child(consent);words.append([consent,"Разрешаю новый локальный JSON с запасами и параметрами; не публикую приватные данные.","Save a new local JSON with stocks and parameters; do not share private data."])
 	consent.anchor_right=1.0;consent.anchor_top=1.0;consent.anchor_bottom=1.0;consent.offset_top=-96;consent.offset_bottom=-70
 	summary=RichTextLabel.new();box.add_child(summary);summary.bbcode_enabled=false;summary.scroll_active=true;summary.selection_enabled=true;summary.fit_content=false;summary.custom_minimum_size.y=65;summary.anchor_right=1.0;summary.anchor_top=1.0;summary.anchor_bottom=1.0;summary.offset_top=-65
+	continue_button=add_button("Continue to declaration",true,"continue_declaration");continue_button.disabled=true
+	custom_action.connect(_custom_action)
 	confirmed.connect(_validate_and_save);canceled.connect(_cancel)
 	file_dialog=FileDialog.new();add_child(file_dialog);file_dialog.access=FileDialog.ACCESS_FILESYSTEM;file_dialog.use_native_dialog=false;file_dialog.add_filter("*.json","World Forge JSON");file_dialog.current_dir=ProjectSettings.globalize_path("res://examples")
 	file_dialog.file_selected.connect(_file_selected);file_dialog.canceled.connect(_file_cancel)
@@ -123,12 +131,13 @@ func language():
 	for row in words:row[0].text=say(row[1],row[2])
 	title=say("Редактор сценария","Scenario editor");tabs.set_tab_title(0,say("Профиль и интервал","Profile & interval"));tabs.set_tab_title(1,say("Площадки","Sites"));tabs.set_tab_title(2,say("Маршруты","Routes"))
 	get_ok_button().text=say("Проверить и сохранить","Validate & save");get_cancel_button().text=say("Закрыть черновик","Close draft")
+	continue_button.text=say("В мастер декларации","Continue to declaration")
 	route_state.clear();route_state.add_item(say("— выбрать явно —","— select explicitly —"));route_state.add_item(say("Включён","Enabled"));route_state.add_item(say("Отключён","Disabled"))
 
 func open_draft(profile_id:String,pin:String,language_ru:bool,callback:Callable):
 	required_profile=profile_id;source_pin=pin;validate_cb=callback;ru=language_ru;language()
 	profile={};draft={"schema":"wf.profile_scenario.v1","profile_id":profile_id,"period":"","sites":[],"routes":[]}
-	si=-1;ri=-1;file_action="";pending_text="";pending_draft="";filling=true;period.text="";consent.button_pressed=false;filling=false
+	si=-1;ri=-1;file_action="";pending_text="";pending_draft="";_invalidate_saved();filling=true;period.text="";consent.button_pressed=false;filling=false
 	tabs.current_tab=0;_profile_controls();_lists();_summary()
 	var available:Vector2=get_parent().get_viewport().get_visible_rect().size
 	var target:=Vector2i(maxi(240,mini(1000,int(available.x)-40)),maxi(180,mini(640,int(available.y)-40)))
@@ -169,8 +178,11 @@ func _file_selected(path:String):
 	if not restored.ok or restored.text!=pinned:_refuse("Scenario source or canonical validation changed before save.");return
 	var saved:=T.write_new(path,"json",pinned)
 	if not saved.ok:_refuse(str(saved.error));return
+	# Only an actual verified new local file enables the explicit handoff.
+	if not file_matches(path,pinned):_refuse("Saved scenario file could not be verified.");return
+	saved_path=path;saved_text=pinned;saved_profile_text=T.json_text(profile);saved_draft_pin=T.json_text(draft);continue_button.disabled=false
 	consent.button_pressed=false
-	summary.text=say("Сохранён новый сценарий: ","Saved a new scenario: ")+path.get_file()+"\n"+say("Открой его в мастере новой декларации. Площадки и маршруты пока не назначены.","Open it in New declaration wizard. No sites or roads have been adopted.")
+	summary.text=say("Сохранён новый сценарий: ","Saved a new scenario: ")+path.get_file()+"\n"+say("Нажми «В мастер декларации» или открой файл позже. Площадки и маршруты не назначены.","Continue to declaration or open this file later. No sites or roads have been adopted.")
 
 static func quantity(value:String)->Variant:
 	if value.is_empty():return null
@@ -304,8 +316,27 @@ func _route_number(value:String,key:String):
 func _period_changed(value:String):
 	if filling or draft.is_empty():return
 	draft.period=value;_changed()
+static func file_matches(path:String,text:String)->bool:
+	var source_file:=FileAccess.open(path,FileAccess.READ)
+	return source_file!=null and source_file.get_length()<=F.MAX_BYTES and source_file.get_as_text()==text
+
+func _invalidate_saved():
+	saved_path="";saved_text="";saved_profile_text="";saved_draft_pin="";continue_button.disabled=true
+
 func _changed():
-	pending_text="";pending_draft="";consent.button_pressed=false;_summary()
+	pending_text="";pending_draft="";_invalidate_saved();consent.button_pressed=false;_summary()
+
+func _custom_action(action:String):
+	if action!="continue_declaration":return
+	if draft.is_empty() or saved_path.is_empty() or saved_draft_pin!=T.json_text(draft) or saved_profile_text!=T.json_text(profile):
+		_invalidate_saved();_refuse("Save the current exact scenario before continuing.");return
+	if not file_matches(saved_path,saved_text):
+		_invalidate_saved();_refuse("Saved local scenario changed. Save a fresh file.");return
+	var checked:Dictionary=validate_cb.call(profile,draft,source_pin)
+	if not checked.ok or checked.text!=saved_text:
+		_invalidate_saved();_refuse("Source or validated scenario changed. Save a fresh scenario.");return
+	# Send exact, immutable copies to the coordinator, never assignments.
+	continue_requested.emit({"profile":profile.duplicate(true),"scenario":checked.value.duplicate(true),"profile_text":saved_profile_text,"scenario_text":saved_text,"source_pin":source_pin,"path":saved_path})
 func _summary():
 	summary.text=say("Черновик: площадок %d | маршрутов %d. Заполни значения явно; схема не резервирует и не назначает кандидатов.","Draft: sites %d | routes %d. Enter explicit values; no candidates are reserved or adopted.")%[draft.sites.size(),draft.routes.size()]
 	if profile.is_empty():summary.text+="\n"+say("Сначала выбери профиль.","Choose a profile first.")
@@ -321,4 +352,4 @@ func _validate_and_save():
 	file_dialog.file_mode=FileDialog.FILE_MODE_SAVE_FILE;file_dialog.title=say("Новый локальный сценарий","New local scenario");file_dialog.current_file=str(required_profile)+"-scenario.json";file_dialog.popup_centered_ratio(0.8)
 
 func _cancel():
-	file_dialog.hide();file_action="";pending_text="";pending_draft="";profile={};draft={};source_pin="";validate_cb=Callable();si=-1;ri=-1
+	file_dialog.hide();file_action="";pending_text="";pending_draft="";_invalidate_saved();profile={};draft={};source_pin="";validate_cb=Callable();si=-1;ri=-1

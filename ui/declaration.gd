@@ -24,6 +24,7 @@ var profile_button:Button
 var scenario_button:Button
 var reset_button:Button
 var demo_button:Button
+var builtin_profile_button:Button
 var profile_summary:Label
 var scenario_summary:Label
 var author_id:LineEdit
@@ -86,6 +87,7 @@ func _ready():
 	profile_button=button(input_buttons,"Открыть профиль JSON","Open profile JSON",_choose.bind("profile"))
 	scenario_button=button(input_buttons,"Открыть сценарий JSON","Open scenario JSON",_choose.bind("scenario"))
 	reset_button=button(input_buttons,"Сбросить черновик","Reset draft inputs",_reset)
+	builtin_profile_button=button(inputs,"Выбрать только встроенный профиль","Choose built-in profile only",_builtin_profile_only)
 	demo_button=button(inputs,"Нейтральный пример входов (без назначений)","Neutral example inputs (no mappings)",_demo_inputs)
 	note(inputs,"Открытие профиля и сценария не утверждает ни одну площадку или дорогу. Для замены входов используй явный сброс черновика.","Loading profile and scenario approves no site or road. To replace inputs, explicitly reset the draft.")
 	author_id=LineEdit.new();field(inputs,"ID новой декларации","New declaration ID",author_id);author_id.text_changed.connect(_id_changed)
@@ -139,6 +141,7 @@ func _ready_inputs()->bool:return not draft.is_empty() and draft.profile is Dict
 func _refresh_inputs():
 	profile_button.disabled=draft.profile!=null
 	scenario_button.disabled=draft.profile==null or draft.scenario!=null
+	builtin_profile_button.disabled=draft.profile!=null or str(world.profile_id) not in ["neutral_fantasy","neutral_survival"]
 	demo_button.disabled=draft.profile!=null or str(world.profile_id)!="neutral_survival"
 	tabs.set_tab_disabled(1,not _ready_inputs());tabs.set_tab_disabled(2,not _ready_inputs())
 	profile_summary.text=say("Требуется профиль ID %s, граммы. Профиль пока не выбран.","Required profile ID %s, grams. No profile selected.")%world.profile_id
@@ -160,6 +163,10 @@ func _choose(kind:String):
 	if kind=="scenario" and (draft.profile==null or draft.scenario!=null):return
 	file_kind=kind;file_dialog.title=say("Открыть профиль","Open profile") if kind=="profile" else say("Открыть сценарий","Open scenario")
 	file_dialog.popup_centered_ratio(0.8)
+
+func _builtin_profile_only():
+	if draft.is_empty() or draft.profile!=null or str(world.profile_id) not in ["neutral_fantasy","neutral_survival"]:return
+	file_kind="profile";_file_selected("res://examples/profile.survival.json" if world.profile_id=="neutral_survival" else "res://examples/profile.fantasy.json")
 
 func _demo_inputs():
 	# Explicit built-in data files only; useful even in a portable build.
@@ -187,10 +194,28 @@ func _file_selected(path:String):
 		var compiled:=G.compile(draft.profile,read.value)
 		if not compiled.ok:_refuse(str(compiled.error));return
 		draft.scenario=read.value
-		# Every scenario row remains, with explicit empty selections and refs.
-		for row in draft.scenario.sites:site_rows.append({"site_id":row.id,"candidate_site_id":"","cell_mm":null,"source_ref":""})
-		for row in draft.scenario.routes:route_rows.append({"route_id":row.id,"candidate_route_id":"","source_ref":"","capacity_source_ref":"","travel_cost_source_ref":""})
+		_empty_rows()
 	_refresh_inputs();si=0 if not site_rows.is_empty() else -1;ri=0 if not route_rows.is_empty() else -1;_refresh_lists();_summary()
+
+func _empty_rows():
+	# Every scenario row remains with explicit empty selections and refs.
+	site_rows=[];route_rows=[]
+	for row in draft.scenario.sites:site_rows.append({"site_id":row.id,"candidate_site_id":"","cell_mm":null,"source_ref":""})
+	for row in draft.scenario.routes:route_rows.append({"route_id":row.id,"candidate_route_id":"","source_ref":"","capacity_source_ref":"","travel_cost_source_ref":""})
+
+func load_validated_handoff(handoff:Dictionary)->Dictionary:
+	if not visible or draft.is_empty() or draft.profile!=null or draft.scenario!=null or handoff.source_pin!=source_pin:
+		return F.issue("Declaration draft/source is no longer fresh.")
+	if T.json_text(handoff.profile)!=handoff.profile_text or T.json_text(handoff.scenario)!=handoff.scenario_text:
+		return F.issue("Handoff profile/scenario differs from exact validated copies.")
+	var checked:=G.checked(handoff.profile)
+	if not checked.ok:return checked
+	if handoff.profile.id!=world.profile_id:return F.issue("Handoff profile differs from candidate role profile.")
+	var compiled:=G.compile(handoff.profile,handoff.scenario)
+	if not compiled.ok:return compiled
+	draft.profile=handoff.profile.duplicate(true);draft.scenario=handoff.scenario.duplicate(true)
+	_empty_rows();_refresh_inputs();si=0 if not site_rows.is_empty() else -1;ri=0 if not route_rows.is_empty() else -1;_refresh_lists();tabs.current_tab=1;_summary()
+	return {"ok":true}
 
 func _valid_site()->bool:return _ready_inputs() and si>=0 and si<site_rows.size()
 func _valid_route()->bool:return _ready_inputs() and ri>=0 and ri<route_rows.size()
