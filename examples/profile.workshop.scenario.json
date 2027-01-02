@@ -1,0 +1,62 @@
+{
+  "period": "illustrative workshop interval",
+  "profile_id": "local_workshop",
+  "routes": [
+    {
+      "a": "pit",
+      "b": "forge",
+      "capacity": 20,
+      "enabled": true,
+      "id": "supply",
+      "length": 2
+    }
+  ],
+  "schema": "wf.profile_scenario.v1",
+  "sites": [
+    {
+      "archetype": "pit_role",
+      "base_quotas": {
+        "home": 1
+      },
+      "demand": {},
+      "height": 24,
+      "id": "pit",
+      "max_occupied_cells": 160,
+      "name": "Source worksite",
+      "provisioning_targets": {
+        "dispatch": 20,
+        "store": 20
+      },
+      "recipe_targets": {},
+      "reserved": [],
+      "seed": 41,
+      "stock": {
+        "ore": 20
+      },
+      "width": 36
+    },
+    {
+      "archetype": "forge_role",
+      "base_quotas": {
+        "home": 1
+      },
+      "demand": {
+        "ingot": 16
+      },
+      "height": 24,
+      "id": "forge",
+      "max_occupied_cells": 160,
+      "name": "Processing worksite",
+      "provisioning_targets": {
+        "store": 20
+      },
+      "recipe_targets": {
+        "smelt": 2
+      },
+      "reserved": [],
+      "seed": 43,
+      "stock": {},
+      "width": 36
+    }
+  ]
+}

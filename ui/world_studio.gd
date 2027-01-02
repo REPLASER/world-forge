@@ -7,6 +7,7 @@ const E=preload("res://ui/requirements.gd")
 const EB=preload("res://ui/balance.gd")
 const AW=preload("res://ui/declaration.gd")
 const SE=preload("res://ui/scenario_editor.gd")
+const PE=preload("res://ui/profile_editor.gd")
 const G=preload("res://core/profile.gd")
 const R=preload("res://core/region.gd")
 const D=preload("res://core/adoption.gd")
@@ -66,6 +67,7 @@ var requirements_editor:E
 var balance_editor:EB
 var declaration_editor:AW
 var scenario_editor:SE
+var profile_editor:PE
 var dialog:FileDialog
 var advanced_dialog:ConfirmationDialog
 var advanced_text:TextEdit
@@ -128,7 +130,7 @@ func _ready():
 	save_button=button(toolbar,"Сохранить пресет","Save preset",_choose.bind("preset"))
 	author_menu=MenuButton.new();toolbar.add_child(author_menu);translate(author_menu,"Проект","Design")
 	author_menu.get_popup().id_pressed.connect(_author_selected)
-	for i in 11:author_menu.get_popup().add_item("",i)
+	for i in 12:author_menu.get_popup().add_item("",i)
 	var spacer:=Control.new();toolbar.add_child(spacer);spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	export_button=button(toolbar,"Экспорт папки","Export folder",_choose.bind("export"))
 	validate_button=button(toolbar,"Проверить","Validate folder",_choose.bind("validate"))
@@ -190,6 +192,7 @@ func _ready():
 	balance_editor=EB.new();add_child(balance_editor)
 	declaration_editor=AW.new();add_child(declaration_editor)
 	scenario_editor=SE.new();add_child(scenario_editor)
+	profile_editor=PE.new();add_child(profile_editor)
 	privacy=ConfirmationDialog.new();add_child(privacy);privacy.dialog_autowrap=true;privacy.confirmed.connect(_confirm_author_export);privacy.canceled.connect(_cancel)
 	organic_fields.hide();_language();_exports()
 
@@ -210,6 +213,7 @@ func _close():
 	if is_instance_valid(balance_editor) and balance_editor.visible:balance_editor.hide();balance_editor._cancel()
 	if is_instance_valid(declaration_editor) and declaration_editor.visible:declaration_editor.hide();declaration_editor._cancel()
 	if is_instance_valid(scenario_editor) and scenario_editor.visible:scenario_editor.hide();scenario_editor._cancel()
+	if is_instance_valid(profile_editor) and profile_editor.visible:profile_editor.hide();profile_editor._cancel()
 	action="";confirmed_author_sha="";map_pin="";privacy_kind="";privacy_pin="";hide();_restore_aspect();close_requested.emit()
 
 func _restore_aspect():
@@ -232,7 +236,7 @@ func _language():
 	style_picker.set_item_text(0,say("Сетка","Grid"));style_picker.set_item_text(1,say("Картография","Cartographic"))
 	for i in 5:stage_picker.set_item_text(i,say(["Рельеф","Площадки","Дороги","Проект","Гидрология"][i],["Terrain","Sites","Corridors","Design","Hydrology"][i]))
 	var menu:=author_menu.get_popup()
-	for i in 11:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально","Мастер новой декларации","Редактор экономического сценария"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally","New declaration wizard","Economic scenario editor"][i]))
+	for i in 12:menu.set_item_text(i,say(["Сохранить пустой шаблон","Открыть декларацию","Пример: острова, включено","Пример: острова, отключено","Экспорт проектной папки","Проверить проектную папку","Снять декларацию","Редактор баланса региона","Сохранить декларацию локально","Мастер новой декларации","Редактор экономического сценария","Редактор профиля и каталога"][i],["Save empty approval template","Open author declaration","Demo: islands, enabled","Demo: islands, disabled","Export design folder","Validate design folder","Clear declaration","Regional balance editor","Save declaration locally","New declaration wizard","Economic scenario editor","Profile & catalog editor"][i]))
 	privacy.title=say("Локальный проектный экспорт","Local design export")
 	privacy.get_ok_button().text=say("Экспорт локально","Export locally")
 	privacy.get_cancel_button().text=say("Отмена","Cancel")
@@ -575,6 +579,7 @@ func _author_selected(id:int):
 		8:_request_author_save()
 		9:_open_declaration()
 		10:_open_scenario()
+		11:_open_profile()
 
 func _author_demo(closed:bool):
 	if not load_preset(ISLANDS):return
@@ -641,6 +646,20 @@ func _canonical_author(updated:Dictionary)->Dictionary:
 
 func _author_pin()->String:
 	return str(author_result.value.author_document_sha256) if author_ready() else ""
+
+func _open_profile():
+	profile_editor.open_draft(ru,_prepare_profile)
+
+func _prepare_profile(doc:Dictionary)->Dictionary:
+	var catalog:=F.checked_catalog(doc.get("catalog"))
+	if not catalog.ok:return catalog
+	var checked:=G.checked(doc)
+	if not checked.ok:return checked
+	var canonical:=_canonical_author(doc)
+	if not canonical.ok:return canonical
+	var exact:=G.checked(canonical.value)
+	if not exact.ok:return exact
+	return canonical
 
 func _open_scenario():
 	if dirty or result.is_empty():return

@@ -1,5 +1,5 @@
 # World Forge · procedural world design studio
-**Version 0.29 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+**Version 0.30 (development preview). MIT licensed.** [Русская версия](README.ru.md)
 
 World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
 
@@ -50,6 +50,13 @@ For a portable 3D blockout, select the grid size in metres (0.5–8) and **Godot
 ```
 godot --headless --path . --script res://cli.gd -- scene my-plan.json 2.0 my-blockout.tscn
 ```
+### Author a profile and kit catalog (0.30)
+In **World Studio → Design → Profile & catalog editor**, start an independent blank profile. Enter an explicit ID/label, select the only currently supported quantity unit (grams), and list ordered resource IDs one per line. Create compact grid kits with explicit ID, name, color, variant count, X,Z footprint cells (one comma-separated pair per line) and an outward door coordinate/direction. Alternatively explicitly import a local valid catalog or the catalog from a valid profile; importing the catalog does not import its economy.
+
+Create archetypes, their explicit stock/demand resource keys and base-kit IDs, and the selected archetype's recipe, capacity-role and functional-link rows. Recipe inputs/outputs use `resource=grams` per line; IDs must be declared, positive integer mass must balance and every input precedes outputs in resource order. Capacity roles use one of the existing three kinds, explicit kit/capacity and matching fields. Links use explicit resource and supplier/consumer kit IDs, link capacity and maximum steps. Removal never silently rewrites references. These are design rules/types, not actual stock, target quantities, authority, physical access or production.
+
+Validate existing catalog/profile checks and canonical replay, then explicitly confirm and save a new local profile JSON without overwrite. To use it, set its ID and appropriate site roles/routes explicitly in **Site & route requirements**, then open the saved profile in **Economic scenario editor**; no automatic world changes. The independent neutral `examples/profile.workshop.json` and `examples/profile.workshop.scenario.json` illustrate a two-site read-only design calculation with a balanced mass recipe and a coproduct, not realistic metal production or a particular game.
+
 ### Author a scenario before choosing sites (0.29)
 In a generated world, choose **Design → Economic scenario editor**, open one compatible explicit profile (or choose its neutral bundled profile intentionally), and enter the named planning interval. The new scenario is blank. Add individual sites: ID, name, selected archetype, local seed, width/height and cell budget, and explicitly confirm an empty reserve mask. The selected archetype supplies the required stock, demand, recipe, provisioning and base-role field **keys** only; every numeric value remains blank until entered. Enter zero explicitly where the existing profile contract allows it. No reserve is assumed; custom masks and editing imported scenarios are still handled through the existing JSON contract.
 
