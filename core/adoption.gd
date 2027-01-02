@@ -138,6 +138,9 @@ static func adopt(preset:Variant,author:Variant)->Dictionary:
 static func prepare(preset:Variant,author:Variant)->Dictionary:
 	var built:=adopt(preset,author)
 	if not built.ok:return built
+	return _prepare_adopted(built,author)
+
+static func _prepare_adopted(built:Dictionary,author:Dictionary)->Dictionary:
 	var files:Dictionary={"preset.json":T.json_text(built.world.preset).to_utf8_buffer(),"author-approval.json":T.json_text(author).to_utf8_buffer(),
 		"candidate-atlas.json":T.json_text(built.world.atlas).to_utf8_buffer(),"declared-atlas.json":built.declared_source.raw_bytes,
 		"atlas-report.json":A.report_text(built.report).to_utf8_buffer(),"adoption-report.json":T.json_text(built.value).to_utf8_buffer()}
@@ -169,32 +172,145 @@ static func export_folder(preset:Variant,author:Variant,directory:String)->Dicti
 	if not B.write_bytes(path.path_join("manifest.json"),built.files["manifest.json"]):return F.issue("Incomplete adoption manifest.")
 	return {"ok":true,"files":built.files.size(),"atlas_status":built.manifest.atlas_status,"regional_complete":built.manifest.regional_complete,"local_plans":built.manifest.all_local_plans_generated,"physical_or_service_authority":false}
 
-static func validate_folder(preset:Variant,author:Variant,directory:String)->Dictionary:
-	var built:=prepare(preset,author)
-	if not built.ok:return built
-	var path:=B.absolute(directory)
-	if path.is_empty():return F.issue("Adoption folder unavailable.")
-	var parent:=DirAccess.open(path.get_base_dir());var root:=DirAccess.open(path)
-	if parent==null or root==null or parent.is_link(path.get_file()):return F.issue("Linked or unavailable adoption folder.")
-	root.include_hidden=true;root.include_navigational=false
-	var dirs:=root.get_directories()
-	if dirs!=PackedStringArray(["bundle"]) or root.is_link("bundle"):return F.issue("Adoption directory set differs.")
-	var bundle_dir:=DirAccess.open(path.path_join("bundle"))
-	if bundle_dir==null:return F.issue("Missing portable bundle.")
-	bundle_dir.include_hidden=true;bundle_dir.include_navigational=false
-	if not bundle_dir.get_directories().is_empty():return F.issue("Unexpected bundle subdirectories.")
-	var outer:=PackedStringArray([]);var inner:=PackedStringArray([])
-	for name in built.files:
+# Resume an existing export, not a new approval. Only fixed local filenames
+# are read. Never follow paths in a supplied manifest or load exported scenes.
+const MAX_RESUME_ENTRIES:=128
+const OUTER_FILES:=["adoption-report.json","atlas-report.json","author-approval.json","candidate-atlas.json","declared-atlas.json","manifest.json","preset.json"]
+
+static func _plain_dir(directory:String)->Dictionary:
+	var path:String=directory.replace("\\","/").trim_suffix("/")
+	if path.is_empty() or path.length()>2048 or path.begins_with("//"):
+		return F.issue("Select an ordinary absolute local design folder.")
+	var start:String="/"
+	var tail:String=path.substr(1)
+	if OS.get_name()=="Windows":
+		if path.length()<4 or path.substr(1,2)!=":/" or not "ABCDEFGHIJKLMNOPQRSTUVWXYZ".contains(path.substr(0,1).to_upper()):
+			return F.issue("Use a local drive path, not a network or device path.")
+		start=path.left(3);tail=path.substr(3)
+	elif not path.begins_with("/"):
+		return F.issue("Use an absolute local folder path.")
+	var parts:=tail.split("/",true)
+	if parts.size()>64:return F.issue("Design path is too deep.")
+	var cursor:String=start
+	var directory_handle:=DirAccess.open(cursor)
+	if directory_handle==null:return F.issue("Design folder root unavailable.")
+	for part in parts:
+		if part.is_empty() or part=="." or part==".." or part.contains(":") or part.ends_with(".") or part.ends_with(" "):
+			return F.issue("Ambiguous design folder path.")
+		# Check every component BEFORE opening it. On Windows Godot is_link
+		# checks FILE_ATTRIBUTE_REPARSE_POINT, including directory junctions.
+		if directory_handle.is_link(part) or not directory_handle.dir_exists(part):
+			return F.issue("Linked or unavailable design directory.")
+		cursor=cursor.path_join(part)
+		directory_handle=DirAccess.open(cursor)
+		if directory_handle==null:return F.issue("Design directory unavailable.")
+	return {"ok":true,"path":cursor,"dir":directory_handle}
+
+static func _directory_entries(directory:DirAccess)->Dictionary:
+	directory.include_hidden=true;directory.include_navigational=false
+	if directory.list_dir_begin()!=OK:return F.issue("Cannot list design directory.")
+	var names:Array=[];var dirs:Array=[]
+	var name:String=directory.get_next()
+	while not name.is_empty():
+		if names.size()+dirs.size()>=MAX_RESUME_ENTRIES or directory.is_link(name) or name.contains("/") or name.contains("\\") or name.contains(":"):
+			directory.list_dir_end()
+			return F.issue("Linked, ambiguous or oversized design directory.")
+		if directory.current_is_dir():dirs.append(name)
+		else:names.append(name)
+		name=directory.get_next()
+	directory.list_dir_end()
+	names.sort();dirs.sort()
+	return {"ok":true,"files":names,"dirs":dirs}
+
+static func _design_entries(directory:String)->Dictionary:
+	var outer:=_plain_dir(directory)
+	if not outer.ok:return outer
+	var listed:=_directory_entries(outer.dir)
+	if not listed.ok:return listed
+	if listed.dirs!=["bundle"] or listed.files!=OUTER_FILES:return F.issue("Adoption file or directory set differs.")
+	var inner:=_plain_dir(str(outer.path).path_join("bundle"))
+	if not inner.ok:return inner
+	var sub:=_directory_entries(inner.dir)
+	if not sub.ok:return sub
+	if not sub.dirs.is_empty():return F.issue("Unexpected bundle subdirectories.")
+	return {"ok":true,"path":outer.path,"outer":listed.files,"inner":sub.files}
+
+static func _read_design_file(path:String,name:String,limit:int,expected_size:int=-1)->Dictionary:
+	# path is the parent directory; name is fixed code or an independently
+	# reproduced export filename, never an input manifest path.
+	var folder:=_plain_dir(path)
+	if not folder.ok:return folder
+	var dir:DirAccess=folder.dir
+	if dir.is_link(name) or not dir.file_exists(name):return F.issue("Linked or unavailable design file: "+name)
+	var f:=FileAccess.open(str(folder.path).path_join(name),FileAccess.READ)
+	if f==null:return F.issue("Cannot read design file: "+name)
+	var length:int=f.get_length()
+	if length<0 or length>limit or (expected_size>=0 and length!=expected_size):
+		f.close()
+		return F.issue("Design file size differs or exceeds cap: "+name)
+	var bytes:=f.get_buffer(length)
+	var stable:bool=bytes.size()==length and f.get_length()==length
+	f.close()
+	if not stable:return F.issue("Design file changed during read: "+name)
+	return {"ok":true,"bytes":bytes}
+
+static func _parse_design_input(path:String,name:String)->Dictionary:
+	var raw:=_read_design_file(path,name,F.MAX_BYTES)
+	if not raw.ok:return raw
+	var json:=JSON.new()
+	if json.parse(raw.bytes.get_string_from_utf8())!=OK or not json.data is Dictionary:
+		return F.issue("Invalid design JSON: "+name)
+	return {"ok":true,"value":json.data}
+
+static func _verify_prepared_folder(files:Dictionary,directory:String)->Dictionary:
+	var listing:=_design_entries(directory)
+	if not listing.ok:return listing
+	var outer:Array=[];var inner:Array=[]
+	for name in files:
 		if str(name).begins_with("bundle/"):inner.append(str(name).get_file())
 		else:outer.append(name)
 	outer.sort();inner.sort()
-	var actual_outer:=root.get_files();actual_outer.sort()
-	var actual_inner:=bundle_dir.get_files();actual_inner.sort()
-	if actual_outer!=outer or actual_inner!=inner:return F.issue("Adoption file set differs.")
-	for n in built.files:
-		var dir:=bundle_dir if str(n).begins_with("bundle/") else root
-		if dir.is_link(str(n).get_file()):return F.issue("Adoption links are not supported.")
-		var f:=FileAccess.open(path.path_join(n),FileAccess.READ)
-		var bytes:PackedByteArray=built.files[n]
-		if f==null or f.get_length()!=bytes.size() or f.get_buffer(f.get_length())!=bytes:return F.issue("Adoption file differs from exact replay: "+str(n))
+	if listing.outer!=outer or listing.inner!=inner:return F.issue("Adoption file set differs.")
+	# Existing 32 MiB data limit excludes the outer manifest. Match the exact
+	# reconstructed byte lengths rather than trusting sizes supplied by files.
+	var total:=0
+	for name in files:
+		var bytes:PackedByteArray=files[name]
+		total+=bytes.size()
+		if total>MAX_TOTAL+F.MAX_BYTES:return F.issue("Adoption replay exceeds bounded data and manifest caps.")
+		var parent:String=listing.path if not str(name).begins_with("bundle/") else str(listing.path).path_join("bundle")
+		var read:=_read_design_file(parent,str(name).get_file(),bytes.size(),bytes.size())
+		if not read.ok:return read
+		if read.bytes!=bytes:return F.issue("Adoption file differs from exact replay: "+str(name))
+	return {"ok":true,"files":files.size()}
+
+static func open_design_folder(directory:String)->Dictionary:
+	# No mutation, no adoption from manifest metadata; all approvals must
+	# already exist as the exact independently validated source documents.
+	var listing:=_design_entries(directory)
+	if not listing.ok:return listing
+	var path:String=listing.path
+	var preset:=_parse_design_input(path,"preset.json")
+	if not preset.ok:return preset
+	var author:=_parse_design_input(path,"author-approval.json")
+	if not author.ok:return author
+	var adopted:=adopt(preset.value,author.value)
+	if not adopted.ok:return adopted
+	var prepared:=_prepare_adopted(adopted,author.value)
+	if not prepared.ok:return prepared
+	var validated:=_verify_prepared_folder(prepared.files,path)
+	if not validated.ok:return validated
+	# Retain the exact replay snapshot only in memory, for a second byte check
+	# after explicit consent. No second geography/economy calculation needed.
+	return {"ok":true,"path":path,"author":author.value,"adopted":adopted,"files":prepared.files}
+
+static func recheck_design_folder(snapshot:Dictionary)->Dictionary:
+	return _verify_prepared_folder(snapshot.files,snapshot.path)
+
+static func validate_folder(preset:Variant,author:Variant,directory:String)->Dictionary:
+	var built:=prepare(preset,author)
+	if not built.ok:return built
+	# Preserve the existing CLI relative/res:// output interpretation.
+	var verified:=_verify_prepared_folder(built.files,B.absolute(directory))
+	if not verified.ok:return verified
 	return {"ok":true,"files":built.files.size(),"atlas_status":built.manifest.atlas_status,"regional_complete":built.manifest.regional_complete,"source_replayed":true,"physical_or_service_authority":false}
