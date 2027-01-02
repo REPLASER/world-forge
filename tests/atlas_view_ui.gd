@@ -8,6 +8,10 @@ const T=preload("res://core/terrain.gd")
 const H=preload("res://core/metric.gd")
 const A=preload("res://ui/atlas_view_metrics.gd")
 const R=preload("res://core/region.gd")
+const BASELINE_COMMIT:="02b5f7be20c7cfd78e1ea10874e4cf71f11f02ac"
+const BASELINE_SOURCE_PIN:="97ae66b49602dd5d93608bab98c5c865466870d1d9319dbe2620e7294b3026fa"
+const WINDOWS_FIXTURE_PIN:="0da5bdb9a7b53bc3e1dbc0fc1a4a1fe2d381bb646d298b28af950bf8740e2abc"
+const BASELINE_ENGINE:="4.8.stable.official.6b1d9928d"
 var checks:=0
 var failures:=0
 var points_checked:=0
@@ -115,6 +119,73 @@ func geometry(svg:String)->Dictionary:
 	out.water.sort();out.land.sort()
 	return out
 
+# All platforms keep the independent frozen source vectors and the exact
+# prior-output gate. Linux additionally replays the immutable old release:
+# old presentation rounding may differ by engine platform, never source data.
+func baseline_header_ok(doc:Variant)->bool:
+	return doc is Dictionary and doc.size()==7 and doc.get("schema")=="wf.atlas.baseline.v1" and doc.get("base_commit")==BASELINE_COMMIT and doc.get("source_pin_sha256")==BASELINE_SOURCE_PIN and doc.get("windows_fixture_sha256")==WINDOWS_FIXTURE_PIN and doc.get("engine")==BASELINE_ENGINE and doc.get("platform")=="Linux" and doc.get("files") is Dictionary
+
+func bytes_match(bytes:PackedByteArray,record:Variant)->bool:
+	return record is Dictionary and record.size()==2 and record.has("bytes") and record.has("sha256") and bytes.size()==record.bytes and H.digest(bytes)==record.sha256
+
+func exact_bytes(bytes:PackedByteArray,record:Dictionary,label:String)->bool:
+	var same:=bytes_match(bytes,record)
+	if not same:print("ATLAS_BYTE_MISMATCH ",JSON.stringify({"file":label,"expected":record,"actual":{"bytes":bytes.size(),"sha256":H.digest(bytes)}}))
+	return same
+
+func baseline_matches(doc:Variant,root_path:String,windows:Dictionary)->bool:
+	if not baseline_header_ok(doc) or not root_path.is_absolute_path() or doc.files.size()!=windows.size():return false
+	var total:=0
+	for key in windows:
+		if not doc.files.get(key) is Dictionary or doc.files[key].size()!=windows[key].size():return false
+		var svg_diff:=false
+		for name in windows[key]:
+			if not doc.files[key].get(name) is Dictionary:return false
+			var record:Dictionary=doc.files[key][name]
+			var filename:String=name+".svg" if key=="organic_continent_cartographic" else name
+			var path:=root_path.path_join(key).path_join(filename)
+			var old_file:=FileAccess.open(path,FileAccess.READ)
+			if old_file==null or old_file.get_length()>F.MAX_BYTES or not bytes_match(old_file.get_buffer(old_file.get_length()),record):return false
+			if record!=windows[key][name] and filename.get_extension()=="svg":svg_diff=true
+			total+=1
+		for name in windows[key]:
+			if doc.files[key][name]==windows[key][name]:continue
+			if key=="organic_continent_cartographic":continue
+			if key not in ["classic_continent","organic_continent","classic_islands"]:return false
+			if str(name).get_extension()!="svg" and not (name=="manifest.json" and svg_diff):return false
+	return total==45
+
+func baseline_controls():
+	var d:Dictionary={"schema":"wf.atlas.baseline.v1","base_commit":BASELINE_COMMIT,"source_pin_sha256":BASELINE_SOURCE_PIN,"windows_fixture_sha256":WINDOWS_FIXTURE_PIN,"engine":BASELINE_ENGINE,"platform":"Linux","files":{}}
+	expect(baseline_header_ok(d) and not baseline_header_ok({}),"explicit baseline header, reject absent baseline")
+	var wrong:=d.duplicate(true);wrong.base_commit="unverified"
+	expect(not baseline_header_ok(wrong),"reject wrong prior commit")
+	wrong=d.duplicate(true);wrong.source_pin_sha256="unverified"
+	expect(not baseline_header_ok(wrong),"reject wrong prior source pin")
+	var bytes:PackedByteArray="abc".to_utf8_buffer();var record:Dictionary={"bytes":bytes.size(),"sha256":H.digest(bytes)}
+	expect(bytes_match(bytes,record) and not bytes_match("abd".to_utf8_buffer(),record) and not bytes_match(bytes,{}),"reject changed raw bytes and missing hash record")
+	expect(not baseline_matches(d,"",legacy),"reject absent baseline folder and membership")
+
+func platform_legacy()->bool:
+	baseline_controls()
+	if OS.get_name()=="Windows":return true
+	if OS.get_name()!="Linux":
+		expect(false,"only Windows frozen and verified Linux prior-platform replay supported");return false
+	var path:String=OS.get_environment("WORLD_FORGE_ATLAS_BASELINE")
+	if path.is_empty() or not path.is_absolute_path() or path.get_file()!="baseline.json":
+		expect(false,"Linux requires explicit verified pinned 0.35 baseline.json from tools/build_atlas_baseline.py");return false
+	var raw:=F.read_json(path)
+	var checked:bool=raw.ok and baseline_matches(raw.value,path.get_base_dir(),legacy)
+	expect(checked,"all 45 prior Linux baseline output files exact, presentation-only platform differences")
+	if not checked:return false
+	var tampered:Dictionary=raw.value.duplicate(true);tampered.files.classic_islands["terrain.json"].sha256="changed"
+	expect(not baseline_matches(tampered,path.get_base_dir(),legacy),"reject tampered prior-platform hash/bytes")
+	tampered=raw.value.duplicate(true);tampered.files.classic_islands.erase("terrain.json")
+	expect(not baseline_matches(tampered,path.get_base_dir(),legacy),"reject missing prior-platform file record")
+	legacy=raw.value.files
+	print("ATLAS_LEGACY_PLATFORM Linux pinned prior 0.35 exact 45 output files")
+	return true
+
 func exact_artifacts(result:Dictionary,case:String):
 	var prepared:=W.prepare(result.preset)
 	var wanted:Dictionary=legacy[case]
@@ -122,13 +193,13 @@ func exact_artifacts(result:Dictionary,case:String):
 	var exact:=true
 	for name in wanted:
 		var bytes:PackedByteArray=prepared.files.get(name,PackedByteArray())
-		exact=exact and bytes.size()==wanted[name].bytes and H.digest(bytes)==wanted[name].sha256
+		exact=exact_bytes(bytes,wanted[name],case+"/"+name) and exact
 	expect(exact,case+" every old default export file exact")
 	if case=="organic_continent":
 		for stage in ["terrain","corridors"]:
 			var body:PackedByteArray=W.svg(result,stage,true).to_utf8_buffer()
 			var prior:Dictionary=legacy.organic_continent_cartographic[stage]
-			expect(body.size()==prior.bytes and H.digest(body)==prior.sha256,case+" old cartography bytes exact "+stage)
+			expect(exact_bytes(body,prior,case+"/cartographic/"+stage),case+" old cartography bytes exact "+stage)
 	for stage in ["terrain","sites","corridors"]:
 		var old_svg:String=W.svg(result,stage,true);var atlas_svg:String=W.svg(result,stage,true,true)
 		var a:=geometry(old_svg);var b:=geometry(atlas_svg)
@@ -256,13 +327,16 @@ func check_folder(path:String,key:String):
 	var wanted:Dictionary=legacy[key];var exact:=true
 	for rel in wanted:
 		var bytes:=FileAccess.get_file_as_bytes(path.path_join(rel))
-		exact=exact and bytes.size()==wanted[rel].bytes and H.digest(bytes)==wanted[rel].sha256
+		exact=exact_bytes(bytes,wanted[rel],key+"/saved/"+rel) and exact
 	expect(exact,key+" actual saved legacy export bytes exact")
 
 func _run():
 	var v:=F.read_json("res://tests/atlas_vectors.json");var l:=F.read_json("res://tests/atlas_legacy_hashes.json")
 	if not v.ok or not l.ok:expect(false,"frozen public fixtures available");finish();return
 	vectors=v.value;legacy=l.value
+	if H.digest(FileAccess.get_file_as_bytes("res://tests/atlas_legacy_hashes.json"))!=WINDOWS_FIXTURE_PIN or H.digest(FileAccess.get_file_as_bytes("res://tests/atlas_baseline_source.json"))!=BASELINE_SOURCE_PIN:
+		expect(false,"frozen prior source/output pins changed");finish();return
+	if not platform_legacy():finish();return
 	source_compare_controls()
 	for case in vectors.cases:probe_vector(case)
 	expect(points_checked==int(vectors.positive_points_checked),"all frozen modeled vertices checked")
@@ -286,7 +360,7 @@ func _run():
 	# Real old SVG save before selecting atlas.
 	studio._choose("map");await process_frame
 	var old_path:String=dest.path_join("organic_old.svg");studio.dialog.hide();studio.dialog.file_selected.emit(old_path);await process_frame
-	expect(H.digest(FileAccess.get_file_as_bytes(old_path))==legacy.organic_continent_cartographic.terrain.sha256,"actual old map export exact")
+	expect(exact_bytes(FileAccess.get_file_as_bytes(old_path),legacy.organic_continent_cartographic.terrain,"organic saved cartographic terrain"),"actual old map export exact")
 	studio._choose("map");await process_frame
 	set_style(studio,2);await process_frame;studio.dialog.hide()
 	var stale_path:String=dest.path_join("stale_atlas.svg");studio.dialog.file_selected.emit(stale_path);await process_frame

@@ -1,0 +1,651 @@
+{
+  "base_commit": "02b5f7be20c7cfd78e1ea10874e4cf71f11f02ac",
+  "release_manifest_sha256": "574601ee2e68553cf177197fbb92700fb6998b558abb0151221426e5eafbaf93",
+  "files": [
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+      "bytes": 603,
+      "sha256": "c737914899503fdbfaecc15e02b81b3992090a710e2beca5d39a3100dc28b3a7"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "bytes": 7259,
+      "sha256": "d104d151b0a5c9ab9fb94b797d8f5219ac9f0b787e742f652d6ac0371e861ac7"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 21,
+      "sha256": "a71edc93523e1a0162bb3e9919e701c99d11fb718458d0a0e8b6b387be991a7c"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "bytes": 4947,
+      "sha256": "b0facc8c2d5da6a7935d2dbfc00782e21573ed07cb7e9c00e65c7954e9f1fa58"
+    },
+    {
+      "path": "DESIGN.md",
+      "bytes": 1910,
+      "sha256": "2abb6956be87cbd373c8675744a7d61deec2959c7dfcd46a5f2fe56edca93a7d"
+    },
+    {
+      "path": "FORMAT.md",
+      "bytes": 85156,
+      "sha256": "0df464d916150cd2da8606565a6e4a9945d2987997694a494f4215e9d2038e69"
+    },
+    {
+      "path": "GUIDE_HISTORY_EN.md",
+      "bytes": 75842,
+      "sha256": "4b19dbb41a5c9381c4df8baa033883be744773cb69776e26aac98488f36cb065"
+    },
+    {
+      "path": "GUIDE_HISTORY_RU.md",
+      "bytes": 109946,
+      "sha256": "084ef256350d6069e9cf06cc4b033bf6fab68eef95af0256859456c18289840e"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1065,
+      "sha256": "1bec9db82f4da9a7f2821108d0ad81ff4d5fcc673bb238233c2ab13b339b68a5"
+    },
+    {
+      "path": "README.md",
+      "bytes": 8847,
+      "sha256": "6a5e27725e58c839f8ff47414d4e158f6a7935239b9b7e8fc5fc4823d9911972"
+    },
+    {
+      "path": "README.ru.md",
+      "bytes": 14565,
+      "sha256": "06cea6ce7a6d14cb9b3701e19f9e3a949f54a8fa287a8369d12c35b718194983"
+    },
+    {
+      "path": "cli.gd",
+      "bytes": 19440,
+      "sha256": "51ec97394dd3bde6fe4ec7cf6dc058c2a2b1aa501fdcc346887089bec5025367"
+    },
+    {
+      "path": "core/adoption.gd",
+      "bytes": 22314,
+      "sha256": "2b8d16208761a64d83e384f926550a089ce147b1656420568d36fdf300161efe"
+    },
+    {
+      "path": "core/atlas.gd",
+      "bytes": 29399,
+      "sha256": "2dd34439908ba782f973416badfeed7a7c29de46eb5b40c0c316a340525359f5"
+    },
+    {
+      "path": "core/bundle.gd",
+      "bytes": 12990,
+      "sha256": "54261f97c01b8dd2d84a47ed163dc60231503a0e20de982eb0599e78749a3088"
+    },
+    {
+      "path": "core/cartography.gd",
+      "bytes": 11672,
+      "sha256": "e0db68d68680fae525389d8c9eac4c1863fcb3cba8d370415221867d53d2f7fb"
+    },
+    {
+      "path": "core/corridor.gd",
+      "bytes": 15664,
+      "sha256": "b9f6d917aa3c5c3d99dc80f08b510e443102edb2cdeed7cd62c26b9c0a84b393"
+    },
+    {
+      "path": "core/forge.gd",
+      "bytes": 27707,
+      "sha256": "59dd18b47bc0d931954975819e34a6fe2715a1f7947270477ee3fd7fade83e85"
+    },
+    {
+      "path": "core/hydrology.gd",
+      "bytes": 16230,
+      "sha256": "942186ec41c072bc538112cfabd1c16364fef4e82f4130eeabcbaca31b069494"
+    },
+    {
+      "path": "core/metric.gd",
+      "bytes": 52154,
+      "sha256": "fa33ee97e5b344c005029250981411f8ae00d8ef2c6e23adc99b8db20d4a29ca"
+    },
+    {
+      "path": "core/parcel_preview.gd",
+      "bytes": 9445,
+      "sha256": "9c8ef60bf262274d2aacc7c265ce48cea3e0ea199df698a4c7dfcd7d1bb5c9d6"
+    },
+    {
+      "path": "core/profile.gd",
+      "bytes": 8574,
+      "sha256": "22c3df71c49f592275730e54ca1cacc1212643a95765c1b5e58278d7124af92f"
+    },
+    {
+      "path": "core/project.gd",
+      "bytes": 10987,
+      "sha256": "e6b2c06db35a99a560a4e2e19c78e4dd89a7aaa14923f31662c86448570c70f1"
+    },
+    {
+      "path": "core/region.gd",
+      "bytes": 23322,
+      "sha256": "9e1869161c05b859abb48b8fab25ccdcb5f2e2291df99092dc0826bae9882d86"
+    },
+    {
+      "path": "core/road_topology.gd",
+      "bytes": 5952,
+      "sha256": "e71ad763231e0d8b8a9d55ee9186c6d5209346b57cb50d8c9ee89396aa911214"
+    },
+    {
+      "path": "core/scene_export.gd",
+      "bytes": 5375,
+      "sha256": "9b47e87baae8ead6bec1358b3650dddbe41cab412a16057cc4a58fe730bb2362"
+    },
+    {
+      "path": "core/siting.gd",
+      "bytes": 16758,
+      "sha256": "e419426edbf8bc8def13948c3f657a8fa1b1458bee175c54d40e79fd2535dc00"
+    },
+    {
+      "path": "core/studio.gd",
+      "bytes": 6890,
+      "sha256": "c6d7ef7c8d84ad5b52c8b460890f3a509812bdd0b505a786e332f0784eaf943a"
+    },
+    {
+      "path": "core/terrain.gd",
+      "bytes": 23682,
+      "sha256": "799c744656997fec088e195cc11abb997bbea0a032611090c32184f0b7c58448"
+    },
+    {
+      "path": "examples/adoption.islands.closed.json",
+      "bytes": 11260,
+      "sha256": "6a778a2f02451141f71bee0f0f54430418e11680c5f4f5c21b4d168e224fc84c"
+    },
+    {
+      "path": "examples/adoption.islands.json",
+      "bytes": 11252,
+      "sha256": "dac7fd7a9d62d369d820b96d532ce3a1cf483cecf14d1831521a2a8f651fe872"
+    },
+    {
+      "path": "examples/atlas.geojson",
+      "bytes": 1315,
+      "sha256": "29e04f98bcb3b04099aaf948d9022a04fad24517b8bbf9dfb4c451d31178c9a0"
+    },
+    {
+      "path": "examples/atlas.local.json",
+      "bytes": 30691,
+      "sha256": "e2c78666499f44db13b39f757ef5030f09a18353b1234ee635c4cdb5f85a4d3d"
+    },
+    {
+      "path": "examples/atlas.scalable.five.json",
+      "bytes": 21741,
+      "sha256": "8f2cad14b6432705154398c8c29fade70f3bb7440a2f2e7866f15a7d81537d21"
+    },
+    {
+      "path": "examples/catalog.json",
+      "bytes": 2285,
+      "sha256": "a59cf849d4a27d3f78c732a0b2aac2a51538c06aedf08c28180c772da3574795"
+    },
+    {
+      "path": "examples/corridor.continent.json",
+      "bytes": 949,
+      "sha256": "ef01a9f30997f0ec0b9d8b6cff2f082efbcf396ef95d87729fcc732505fabf82"
+    },
+    {
+      "path": "examples/corridor.islands.json",
+      "bytes": 811,
+      "sha256": "dc231a76c10bb3980c4877083344b05406595fecae7cdf12b4c6f20603a4fc93"
+    },
+    {
+      "path": "examples/market.catalog.json",
+      "bytes": 2318,
+      "sha256": "a36433a0c22dea85e6110babd76715591bdc33ce29d074711b3c42ea0e6f1461"
+    },
+    {
+      "path": "examples/market.free.plan.json",
+      "bytes": 14409,
+      "sha256": "11fe8576e67a11f32c81716703b2ff02bb881595da4c15525cafe09115754156"
+    },
+    {
+      "path": "examples/market.plan.json",
+      "bytes": 15289,
+      "sha256": "0b219ba9ee68887cd97f92efe68357d4350d1e63c3b70183a1db75d3b7279691"
+    },
+    {
+      "path": "examples/market.program.json",
+      "bytes": 782,
+      "sha256": "75892eaae2de0afb60e31071af0f3a0daee9470bb07bd6b6649cfd7722e47bbb"
+    },
+    {
+      "path": "examples/market.proof.json",
+      "bytes": 2229,
+      "sha256": "5c8b7692b3ea78b797c74f7ae08824966078d6b95d0e87539a32a02037e202c0"
+    },
+    {
+      "path": "examples/metric.complex_reserves.json",
+      "bytes": 4947,
+      "sha256": "028fa7f750b802287f8064155f481364a158a2fa93443c4d3470c702700212fa"
+    },
+    {
+      "path": "examples/metric.conflicts.json",
+      "bytes": 6190,
+      "sha256": "21fa83fba519fb7f45fb92dc35181fa8d39a23cc6bb9e3aa8daa9ee14405fab4"
+    },
+    {
+      "path": "examples/metric.existing.json",
+      "bytes": 3572,
+      "sha256": "659adae3aed48d24015643cb9983b5f05b3027b0125d6eff49e7ca5989b9645d"
+    },
+    {
+      "path": "examples/metric.fractional.json",
+      "bytes": 3675,
+      "sha256": "a9d4070e603ea4a8f4f31fdc5cddb7dd484f6ed3a368f6493ae750fc19e47c43"
+    },
+    {
+      "path": "examples/metric.provenance.json",
+      "bytes": 4641,
+      "sha256": "b10cc01717c96e5752a654a660df80b83982ded7478b454edf67a04290e808ef"
+    },
+    {
+      "path": "examples/metric.road_network.json",
+      "bytes": 9475,
+      "sha256": "dc921e080bb17328dae4939e5eee85f56464930bbd648d3345e86564b25bb0cf"
+    },
+    {
+      "path": "examples/profile.fantasy.json",
+      "bytes": 8931,
+      "sha256": "4f949fb1017893ab50e31280b2d8817f1b94bbecd1483d6168e0d24d57740527"
+    },
+    {
+      "path": "examples/profile.fantasy.scenario.json",
+      "bytes": 3103,
+      "sha256": "d621fb55782c8626e9641bfabfb74646ee2c65774fde465cb3efb6517231ad2d"
+    },
+    {
+      "path": "examples/profile.survival.islands.scenario.json",
+      "bytes": 1762,
+      "sha256": "2f292705593643856990e144f1b6f71df77ccbc2681ebadf4a64da748461dfc3"
+    },
+    {
+      "path": "examples/profile.survival.json",
+      "bytes": 6501,
+      "sha256": "04bd4efa0a265dc99c8d1fa9041d9b7e0c288b1bc1fc59d8ae6c5ef0249617ca"
+    },
+    {
+      "path": "examples/profile.survival.scenario.json",
+      "bytes": 1819,
+      "sha256": "7144e16be70834e779bc4fcc357421207d65739863f8bfbb00f4db28025bbe34"
+    },
+    {
+      "path": "examples/profile.workshop.json",
+      "bytes": 3527,
+      "sha256": "fbd18c596bc9e24fb957215a853ec0bbd9cce1e46981ea61f82fb5a517f99a21"
+    },
+    {
+      "path": "examples/profile.workshop.scenario.json",
+      "bytes": 1234,
+      "sha256": "1291a36adc21248f5b278e5eae62c8d7aa6646a6de8ee32c6d98510fe98c369e"
+    },
+    {
+      "path": "examples/project.closed.json",
+      "bytes": 22640,
+      "sha256": "81382188d211b2bd409f5144c3f577060b5cda45b7e7e3d92b4c5b30187ee81d"
+    },
+    {
+      "path": "examples/project.closed.result.json",
+      "bytes": 71148,
+      "sha256": "fd3348fc538baf4446341267e05ecb8394f22e6a94a4ab46b9bfe6e7621dd786"
+    },
+    {
+      "path": "examples/project.mass.closed.json",
+      "bytes": 21539,
+      "sha256": "1779608c981e371aef5292db9be325aa7ff29169fd6bf7924097169195f2d177"
+    },
+    {
+      "path": "examples/project.mass.closed.result.json",
+      "bytes": 77307,
+      "sha256": "52048696fea8f72ecfa4f9d54e290fc8b9c475d3c873fb3f6191c223732e22a4"
+    },
+    {
+      "path": "examples/project.mass.open.json",
+      "bytes": 21538,
+      "sha256": "dea4bce60b2e3a2e6b5588cdffb33d6e0e1888ef4f9a7c3d61c571453a1259ea"
+    },
+    {
+      "path": "examples/project.mass.open.result.json",
+      "bytes": 77543,
+      "sha256": "006d51b8a864865fb34f18f37a1219dccadabc90d52a4d8d663091a6b4df6e81"
+    },
+    {
+      "path": "examples/project.open.json",
+      "bytes": 22639,
+      "sha256": "3e83873100a7df566cc8a114f3b82163871fc33b84faad2ed8d549c10511378c"
+    },
+    {
+      "path": "examples/project.open.result.json",
+      "bytes": 71344,
+      "sha256": "d83f6c1334f476ddfb446794665451a53b9fcf6f615b279b9a861c7e74b18d83"
+    },
+    {
+      "path": "examples/region.closed.json",
+      "bytes": 1341,
+      "sha256": "e2b30fbb0aa4efd8d5d58a81ca34f4052079eaf0971b0487fa5a1e4b31ef8f8b"
+    },
+    {
+      "path": "examples/region.closed.result.json",
+      "bytes": 5476,
+      "sha256": "900301fcd2c103cd6455f16fc15909311c3b4db757ba278675f35b5dec8e4cfe"
+    },
+    {
+      "path": "examples/region.grain.json",
+      "bytes": 1340,
+      "sha256": "00c2a5eacd72ebd8c78984483e4e7cd431c6bc46df444ff3761133b3ad3067a8"
+    },
+    {
+      "path": "examples/region.grain.result.json",
+      "bytes": 5652,
+      "sha256": "b6d1cc19adb9696e567895baa036663b9e3ba76f4bc49bace29dc979425e65a5"
+    },
+    {
+      "path": "examples/region.mass.closed.json",
+      "bytes": 1655,
+      "sha256": "9de4ccc833ea54de315d14bd86f256f5a3f1553157f62fbf0ba0b6ac25c6134f"
+    },
+    {
+      "path": "examples/region.mass.closed.result.json",
+      "bytes": 14170,
+      "sha256": "7cc8d5b72267c0dc75ab450121d019ca89087d9fea3d3baea987df217224db8c"
+    },
+    {
+      "path": "examples/region.mass.open.json",
+      "bytes": 1654,
+      "sha256": "32973d5477766fb4408ed3837be2195bbc4b5fde9b5b50264978ff27bd604b16"
+    },
+    {
+      "path": "examples/region.mass.open.result.json",
+      "bytes": 14383,
+      "sha256": "0c31744c6bfc8574606d8ea60056a701d695db183f92984dff9d38589a3a0e22"
+    },
+    {
+      "path": "examples/region.scalable.five.json",
+      "bytes": 2200,
+      "sha256": "2698504d1bbb79ae979d939f62b96cdd095494c15ffa08816d8c7aad5c991ca5"
+    },
+    {
+      "path": "examples/region.scalable.five.result.json",
+      "bytes": 17279,
+      "sha256": "1386f61c012e87f04703aafdf6314c4926e740c9587ccc58ec0cee7828a555eb"
+    },
+    {
+      "path": "examples/region.scalable.sixteen.json",
+      "bytes": 8920,
+      "sha256": "35f7785ea2456809690f39bad4d39f78386ef3cfe6c3b24435b80467205f068e"
+    },
+    {
+      "path": "examples/region.scalable.sixteen.result.json",
+      "bytes": 23520,
+      "sha256": "afc08bd646ab7b0da4229e3a11f60a4c66a6b46e26b39718db4f36a6b6fbb4fa"
+    },
+    {
+      "path": "examples/seed42.json",
+      "bytes": 8288,
+      "sha256": "c923bed86595cfbc2c0584ef49b9b5a7ff428eaeacedefe866f5be704b088880"
+    },
+    {
+      "path": "examples/siting.continent.json",
+      "bytes": 1992,
+      "sha256": "af94196d2b6829a205d05afb4256a77f13751aa0d471f427e362e89371097155"
+    },
+    {
+      "path": "examples/siting.islands.json",
+      "bytes": 1291,
+      "sha256": "5aafdb33e747fcbcb0076055176b93cc6065f9d1282d4dfd3f365f2466baa6ab"
+    },
+    {
+      "path": "examples/terrain.continent.json",
+      "bytes": 421,
+      "sha256": "c0b1db251055fe829b812b358cfbf2c3fd0cdaa50032f9fdbf3de5cbfb5a9847"
+    },
+    {
+      "path": "examples/terrain.islands.json",
+      "bytes": 359,
+      "sha256": "f5949c68598c4d1235ff3058105f9fcb9c2e9869410a34606185286121d49a61"
+    },
+    {
+      "path": "examples/wetland.mask.json",
+      "bytes": 4172,
+      "sha256": "ee4f9c0b044527817e845dbd9d7834800fad117f22d51fae6049a19279d61a78"
+    },
+    {
+      "path": "examples/wetland.plan.json",
+      "bytes": 17254,
+      "sha256": "fecbb55567f1ea940e4ae244fda16dbb0a39ce6e7ed47daefd341c7b525b215f"
+    },
+    {
+      "path": "examples/woodlot.blockout.tscn",
+      "bytes": 83914,
+      "sha256": "a979afab3d03c64aa8dc0287f897b210284146af65b6781c4195569b371d80ae"
+    },
+    {
+      "path": "examples/woodlot.mask.json",
+      "bytes": 2279,
+      "sha256": "1da2b9f9db05fb17420136cc2e1592e2ccece226247277e523f60401e2085d5c"
+    },
+    {
+      "path": "examples/woodlot.plan.json",
+      "bytes": 11475,
+      "sha256": "0b2b76875c9fe7a5c791450c53c55610fd60dbff843e0e8845ce544947ea03e5"
+    },
+    {
+      "path": "examples/world.continent.json",
+      "bytes": 3913,
+      "sha256": "744e2489f6e98c1230d6fe25409aa150354e229d9d1a0ecf47bb0a9aa0be58d0"
+    },
+    {
+      "path": "examples/world.islands.json",
+      "bytes": 2883,
+      "sha256": "64b302a72772e682ca5cde3e661cd1d088f702cdabb985b46e7d7d0bde8c69f5"
+    },
+    {
+      "path": "examples/world.organic.alternate.json",
+      "bytes": 4067,
+      "sha256": "c98129c680322e55e3f1297a15c10222fd26e1729151956a8b509a45633989d0"
+    },
+    {
+      "path": "examples/world.organic.continent.json",
+      "bytes": 4066,
+      "sha256": "b10ad87abc4bc7a53c7808b1d5aa3d3b0d2010ced8626f7ef44c70b852b9a6ff"
+    },
+    {
+      "path": "examples/world.organic.islands.json",
+      "bytes": 3034,
+      "sha256": "2f6aae497adb921daf9fbb36febb5a0f13bcae46945267e392138e2d3fbfa0e0"
+    },
+    {
+      "path": "project.godot",
+      "bytes": 551,
+      "sha256": "e9d96651a13a27d2149da8525bd5e4a942ff68413811de6a191f294f7eff47af"
+    },
+    {
+      "path": "tests/adoption_ui.gd",
+      "bytes": 9697,
+      "sha256": "a8093bf8a4a18fb9f4a9cefd8414515a6208d4c42d31042082626d8746ce86ed"
+    },
+    {
+      "path": "tests/balance_ui.gd",
+      "bytes": 18407,
+      "sha256": "45e97e1facbf6c9c80b280a31b648b8b1c605c505607aa00f37e87940212a8d8"
+    },
+    {
+      "path": "tests/cartography_ui.gd",
+      "bytes": 9590,
+      "sha256": "687d82aa606daae7b7715d2a75b0c1be704ce58b9a7ec12d98b193f06594f736"
+    },
+    {
+      "path": "tests/declaration_ui.gd",
+      "bytes": 17696,
+      "sha256": "6a52f92da696a460c83fdbc17112b1a5ce3f5c47d519efcfcec7e976577b1034"
+    },
+    {
+      "path": "tests/hydrology_ui.gd",
+      "bytes": 7892,
+      "sha256": "b09668cc091d13342bbf4a3032c9d71db4a6fe05ca7a897156c8a8314d9988d3"
+    },
+    {
+      "path": "tests/metric_ui.gd",
+      "bytes": 12405,
+      "sha256": "27a15a7723dd50aa286aba48890bc891f3ce6144171794cbd085a3ab0f11131f"
+    },
+    {
+      "path": "tests/onboarding_ui.gd",
+      "bytes": 15513,
+      "sha256": "e9206dfa51945d3e12ef408ee4a7bd6544d75c62da298946603cbff3b4597180"
+    },
+    {
+      "path": "tests/organic_ui.gd",
+      "bytes": 6502,
+      "sha256": "054fccfd1d22483e7116d176139856dd58f59a153a8e2b2d1d2d375aa3a12a10"
+    },
+    {
+      "path": "tests/parcel_expected.json",
+      "bytes": 29267,
+      "sha256": "2d702885656274aee43b7d400051a22c8f60c35c80e43c3245888844f879b9c1"
+    },
+    {
+      "path": "tests/parcel_properties.gd",
+      "bytes": 12880,
+      "sha256": "e8e61c4967e0e7b4bfe6ba9cf2874531ed4b0f35f0fde737cfd42c9c30bcf98d"
+    },
+    {
+      "path": "tests/parcel_ui.gd",
+      "bytes": 18002,
+      "sha256": "ffd5b0b429b9548d7cfbd2f7bc3dcd788ff214db91daf73959538879f1046045"
+    },
+    {
+      "path": "tests/profile_ui.gd",
+      "bytes": 15539,
+      "sha256": "39128d2ba060d92afe8a0730d0e8f7c9af5c1e2bf6ae5ae13cdbeee2a539fbd5"
+    },
+    {
+      "path": "tests/requirements_ui.gd",
+      "bytes": 13937,
+      "sha256": "3d3633f1a41771d23a3e68828aaf31bfb74679d8038da12344356613fccc2bc3"
+    },
+    {
+      "path": "tests/resume_ui.gd",
+      "bytes": 12332,
+      "sha256": "2c0cc0284f9777906ce4af9c2070a06bd69f71fa7f73a12af8fdbd9567040ade"
+    },
+    {
+      "path": "tests/run.gd",
+      "bytes": 144751,
+      "sha256": "e05b567546fbe7b6fc6255c544e2767dc91009c7a0e01ed43eb79bfcbbff5563"
+    },
+    {
+      "path": "tests/scenario_ui.gd",
+      "bytes": 16732,
+      "sha256": "8ca8052c087654dc70331753053d7068427dd6b68fc9a3247640a18e2e67a28c"
+    },
+    {
+      "path": "tests/start_ui.gd",
+      "bytes": 19668,
+      "sha256": "6023ff8b154e467f83a81429d94e6eda38db8253e8295b42f4682e7795cfdced"
+    },
+    {
+      "path": "tests/studio_ui.gd",
+      "bytes": 9631,
+      "sha256": "6ed1f93d1b2e8643f20fbf614be95933605693d247ddd8d6f6a252ea1bc9e87f"
+    },
+    {
+      "path": "tests/world_guide_ui.gd",
+      "bytes": 19333,
+      "sha256": "249c26cb0f51eccd8d124bd36778c926ae335c65f26b75a77dd4a0f774e2ee44"
+    },
+    {
+      "path": "tools/read_bundle.py",
+      "bytes": 10510,
+      "sha256": "8b06c4b5e3d79c6835648193ec4f3d49037a66e610723aa13fa00e056862a7af"
+    },
+    {
+      "path": "tools/read_cartography.py",
+      "bytes": 6496,
+      "sha256": "358e24e8137e735cadf4da7ca601bbaa5ea72c226367c1ec0ef7aa9b6fe92117"
+    },
+    {
+      "path": "tools/read_hydrology.py",
+      "bytes": 9171,
+      "sha256": "9cc685c7f7f1bc80b441c8ec39550a390df33ad6a41c46bff5a1a9b9930d2486"
+    },
+    {
+      "path": "tools/read_terrain.py",
+      "bytes": 6950,
+      "sha256": "d5ed1346242e462b14a6fc481fb27b454dfd76d10cf01704a063067ac14ad3ba"
+    },
+    {
+      "path": "tools/verify_scene_doors.py",
+      "bytes": 9060,
+      "sha256": "a439c83420c9eef27a445f4b0e1e03225b34c76a708dfb74493bf10723816601"
+    },
+    {
+      "path": "ui/balance.gd",
+      "bytes": 19755,
+      "sha256": "8d7c91febbbc207f71c5bfcb699bbfc9a7e6893c22e732ad10d3f69bca36b7d8"
+    },
+    {
+      "path": "ui/declaration.gd",
+      "bytes": 25426,
+      "sha256": "391a684e9c0d0503ce429bae0e652eb84e20bb9415fc87d6e59c23315d9d0874"
+    },
+    {
+      "path": "ui/main.tscn",
+      "bytes": 280,
+      "sha256": "5646191a6f9afdf413647d885cc14995d7b62c3f7ba6404c7246a71bf82723b8"
+    },
+    {
+      "path": "ui/metric_audit.gd",
+      "bytes": 17934,
+      "sha256": "81da59ebd3fdca5596f60e2ce9bb8e2a5f0d5280a2324ac3433607e11c09e5ba"
+    },
+    {
+      "path": "ui/plan_canvas.gd",
+      "bytes": 7828,
+      "sha256": "2e0410d8b0cf5297387a6ce1ee94856c73485da7f9123ee3e42f6329a940abd9"
+    },
+    {
+      "path": "ui/profile_editor.gd",
+      "bytes": 27995,
+      "sha256": "00fc4ca7d7580fa5b36c406815d57afa544defce012d9e80ae8334564949d702"
+    },
+    {
+      "path": "ui/requirements.gd",
+      "bytes": 23551,
+      "sha256": "a34790ff549c39595b6d0740293fa2340c2a074eba3456e933821fc6558fdf1a"
+    },
+    {
+      "path": "ui/scenario_editor.gd",
+      "bytes": 25893,
+      "sha256": "13de5fbeeac6159c0e10c2091cc97b2d663e7189801b18d48139305d14345518"
+    },
+    {
+      "path": "ui/start.gd",
+      "bytes": 10995,
+      "sha256": "84039316823f7eec3ac59111ccb3c734719c2da65731deda349b9fd8efd143dd"
+    },
+    {
+      "path": "ui/start.tscn",
+      "bytes": 280,
+      "sha256": "0adb840b871d60b02665843b5a26967bd5ac863a31b8481b7f9ae03ccd1c912c"
+    },
+    {
+      "path": "ui/studio_theme.gd",
+      "bytes": 2449,
+      "sha256": "295ef15d52b3e76367aaa0b8eae2f98206e871841002fccfd1cf544f869883a6"
+    },
+    {
+      "path": "ui/workbench.gd",
+      "bytes": 44214,
+      "sha256": "f42ea291c66cab6a12b41c30387b013f851483b9b1e9b33825f8ed94abe14ffd"
+    },
+    {
+      "path": "ui/world_guide.gd",
+      "bytes": 23046,
+      "sha256": "d6ead396dffe4925d8e54d7264435478b76c66113e44f88a707c215334c89638"
+    },
+    {
+      "path": "ui/world_studio.gd",
+      "bytes": 69407,
+      "sha256": "e7e280dc5ba49375a1cc0f8c48bb8cd8de1496e9130423a854b52590ce9d6c1c"
+    }
+  ]
+}
