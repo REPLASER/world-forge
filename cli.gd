@@ -187,7 +187,7 @@ func _initialize():
 		if args[0]=="validate-metric":
 			var proof:=M.read_metric_report(args[2],source)
 			if not proof.ok:fail(proof.error);return
-			var verified:=M.audit_source(source,proof.value)
+			var verified:=M.audit_source(source,proof.value,proof.get("raw_bytes",PackedByteArray()))
 			if not verified.ok:fail(verified.error);return
 			print(JSON.stringify(verified))
 			quit(0);return
