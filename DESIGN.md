@@ -1,0 +1,9 @@
+# World Forge interface — review gates
+
+These apply to changed screens; they are acceptance requirements, not a claim that every inherited screen already passes.
+
+1. **Meaning.** Clearly distinguish a candidate or optional preview from an adopted design. Make HOLD/refusal/disabled states readable in words and shape as well as color. Cancel, refusal and preview must not silently alter source data or convey rights.
+2. **Legibility.** Active text should meet 4.5:1 contrast; significant control outlines, markers and state boundaries should meet 3:1. Check selected and disabled states, without depending on hue alone. The 0.33 preview uses a dark dashed border and labeled H holds: #345623 versus #abd17e ≈ 4.86:1, versus the plan paper #e3dfbd ≈ 6.22:1 and the hold badge #fff2d1 ≈ 7.55:1 (sRGB pair calculations). Fill alone is not a meaningful boundary.
+3. **Hierarchy and layout.** Keep the primary action clear. Check RU and EN in native 1140×760 and 1280×720 windows; for general responsive changes also check 3440×1440. No critical clipped text/actions, inaccessible controls, stretched maps or lost source/selection on language switch.
+4. **Intentional restraint.** Keep the existing workbench palette and density. Add only meaningful geometry, state markers and feedback. Legacy pair risks include road/paper ≈ 2.40:1, reserve hatch/fill ≈ 1.71:1, and gold entrance/road ≈ 2.06:1. Their full visual context still needs separate measurement/refinement; do not treat existing shades as certified or recolor the whole application for a single change.
+5. **Evidence and input.** Compare actual native before/after frames of the same source plus a real held/refused state. Verify keyboard focus, action, cancel/toggle, source identity and geometry/marker alignment. A mockup or screenshot alone is not a test; never infer physical access, adoption or runtime fidelity from presentation.
