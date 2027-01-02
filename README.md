@@ -1,5 +1,5 @@
 # World Forge · procedural world design studio
-**Version 0.27 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+**Version 0.28 (development preview). MIT licensed.** [Русская версия](README.ru.md)
 
 World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
 
@@ -50,6 +50,11 @@ For a portable 3D blockout, select the grid size in metres (0.5–8) and **Godot
 ```
 godot --headless --path . --script res://cli.gd -- scene my-plan.json 2.0 my-blockout.tscn
 ```
+### Create an explicit author declaration from inputs (0.28)
+In World Studio, generate a world, then choose **Design → New declaration wizard**. Open a local `wf.profile.v1` matching the world's declared profile ID and a local `wf.profile_scenario.v1`. For a neutral walkthrough choose the classic **Islands** preset, `examples/profile.survival.json` and the small `examples/profile.survival.islands.scenario.json`, or explicitly choose **Neutral example inputs (no mappings)** when the world requires the survival profile. No site, route or stock is invented. Each scenario site has an explicit selection of a suitable candidate, a user-declared local cell size in mm and a decision reference. Held/absent candidates are not selectable. Then select every scenario route with exactly ordered site endpoints, a suitable dry geometric path, and three explicit author references: design, capacity, cost. Capacity, enabled state and abstract cost come only from the scenario, not geography. They can be edited afterward in the balance editor.
+
+No assignment is preselected, even when only one candidate exists. A prior accepted declaration is kept until Apply validates the entire new document; invalid references, held routes, duplicate design mappings, out-of-pad layout and shared path contacts are refused. The full `examples/profile.survival.scenario.json` intentionally requests an additional unavailable path in the classic islands example: the wizard retains that row and refuses the draft rather than inventing a connection. Cancel or explicit reset changes only the draft. Valid declarations use the existing exact local JSON save/reopen and design export. This is authorship of a design, not physical site ownership, production, travel, or rights.
+
 ### Edit a regional economic balance (0.27)
 After a valid author declaration is loaded in **World Studio → Design**, choose **Regional balance editor**. The Sites tab edits the already declared stock, demand, batch goals, provisioning goals (grams per named interval) and base building counts. Recipes, resource keys, profile, adopted site coordinates and route endpoints remain unchanged. **Routes & interval** edits enabled state, capacity, abstract cost and the named planning interval: changed state/capacity/cost needs new explicit provenance references; changing the period requires fresh capacity references on all routes. Nothing is automatically scaled or invented.
 
