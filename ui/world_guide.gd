@@ -294,11 +294,12 @@ func request_candidate(spec:Variant,stage:int=0)->bool:
 
 func prospective(built:Dictionary,stage:int)->Dictionary:
 	var layer:String="corridors" if stage==3 else ["terrain","sites","corridors"][clampi(stage,0,2)]
-	var style:bool=studio.cartographic()
+	var style:int=studio.style_picker.selected
+	if stage==3 and style==2:style=1
 	var raster:=Image.new()
-	var body:String=W.svg(built,layer,style)
+	var body:String=W.svg(built,layer,style==1,style==2)
 	if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:
-		style=false;body=W.svg(built,layer,false);raster=Image.new()
+		style=0;body=W.svg(built,layer,false);raster=Image.new()
 		if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:refuse("Map preview could not be rendered.");return {}
 	return {"kind":"candidate","built":built,"stage":stage,"style":style,"raster":raster}
 
@@ -337,7 +338,7 @@ func commit(p:Dictionary):
 	if p.kind=="requirements":studio._requirements(true);return
 	if p.kind=="clear":studio._clear_author(true);return
 	input_active=false;draft={};studio.action="";studio.map_pin=""
-	studio.stage_picker.select(int(p.stage));studio.style_picker.select(1 if p.style else 0)
+	studio.stage_picker.select(int(p.stage));studio.style_picker.select(int(p.style))
 	if p.kind=="author":
 		studio._drop_author();studio.hydro_result={};studio.hydro_error=""
 		studio.result=p.built;studio.source=p.built.preset;studio.dirty=false
