@@ -190,7 +190,9 @@ func _run():
 	wb.home_button.pressed.emit();await process_frame
 	start.world_button.pressed.emit();await process_frame
 	var studio=wb.world_studio
-	expect(studio.visible and not wb.main_panel.visible and not studio.source.is_empty() and not studio.author_ready(),"create world explicitly enters existing candidate-only Studio")
+	expect(studio.visible and not wb.main_panel.visible and studio.guided_mode and studio.source.is_empty() and not studio.author_ready(),"create world enters explicit guided Studio without auto-generation")
+	studio.guide.generate.pressed.emit();await process_frame
+	expect(not studio.source.is_empty() and not studio.author_ready(),"explicit starter action creates candidates only")
 	var world_before:String=T.json_text(studio.source)
 	studio.back_button.pressed.emit();await process_frame
 	expect(wb.main_panel.visible and wb.plan.buildings.size()==16,"Studio Back returns same simple workspace")
