@@ -1,5 +1,7 @@
 # World Forge · procedural world design studio
-**Version 0.31 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+**Version 0.32 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+
+**[Download for Windows x86_64 (verified 0.31 preview)](https://github.com/REPLASER/world-forge/releases/download/v0.31.0-preview/WorldForge-0.31.0-dev-Windows-x86_64.zip).** Extract the entire ZIP into one folder, then run the EXE. Godot is not required to use the portable build. This preview executable is unsigned. The 0.32 changes described below are source changes.
 
 World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
 
@@ -11,10 +13,10 @@ World Forge is a local, reproducible tool for planning interconnected game world
 
 This is a **design-time tool**, not a finished playable continent, realistic climate/hydrology simulator, resident AI, navigation/physical right validator or finished art generator. It runs locally without accounts, downloaded assets or external inference. The bundled examples are neutral synthetic data.
 
-## Install locally
+## Run from source (Godot)
 Use [Godot 4.8](https://godotengine.org/download/archive/) (the standard build; .NET is not required). Extract the folder to a writable location. In Godot Project Manager choose Import, select `project.godot`, open the project, and press **F5**. No editor plugins, accounts or asset downloads are needed. Command-line alternative from the same folder: `godot --path .`.
 
-Verified on Windows with Godot 4.8 stable / Compatibility rendering. The project uses standard cross-platform Godot APIs, but Linux, macOS, mobile and web export have not been tested. This is source, not an installer or bundled executable.
+Verified on Windows with Godot 4.8 stable / Compatibility rendering. The project uses standard cross-platform Godot APIs, but Linux, macOS, mobile and web export have not been tested. These instructions are for the source project, not the portable Windows executable.
 
 
 ## Quick start: World Studio
@@ -50,6 +52,9 @@ For a portable 3D blockout, select the grid size in metres (0.5–8) and **Godot
 ```
 godot --headless --path . --script res://cli.gd -- scene my-plan.json 2.0 my-blockout.tscn
 ```
+### Reopen an existing design folder (0.32)
+In World Studio, choose **Design → Open saved design folder** and select the complete folder produced by **Export design folder**, not an individual file. The preset, embedded profile/scenario, original explicit approvals, and every exported byte are checked against a new deterministic replay. The preview shows the saved identities, route counts (including disabled routes), HOLD and unmet demand. Confirm to replace the current Studio workspace (including unsaved changes), or Cancel to keep it. No file is modified; no new rights, stocks or decisions are inferred. Re-export into a new folder as usual. This resumes an accepted design, not an incomplete declaration draft. The settlement workbench's Open project is a separate regional specification loader. Use ordinary local folders; linked files/directories, unexpected files, mismatches and oversized inputs are refused. As with other local file tools, do not concurrently alter the directory during a read.
+
 ### Continue directly from scenario to declaration (0.31)
 Open **Design → Quick start: profile to design** for the short bilingual workflow. In a classic Islands world, choose a compatible bundled profile in the scenario editor, enter the scenario and save a new local JSON. **Continue to declaration** appears as an explicit enabled action only after saving and verifying that exact file. It opens the declaration wizard with the same validated profile and scenario as local copies; every site, cell size, route and reference selection remains empty. Editing the draft, changing candidate source/profile, or modifying the saved file invalidates the handoff. Cancel preserves existing author data, and no authority is created until explicit author choices pass adoption validation.
 
