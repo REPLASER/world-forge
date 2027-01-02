@@ -3,6 +3,7 @@ extends PanelContainer
 signal close_requested
 const F=preload("res://core/forge.gd")
 const W=preload("res://core/studio.gd")
+const E=preload("res://ui/requirements.gd")
 const D=preload("res://core/adoption.gd")
 const T=preload("res://core/terrain.gd")
 const CONTINENT:="res://examples/world.continent.json"
@@ -51,6 +52,8 @@ var open_button:Button
 var back_button:Button
 var language_button:Button
 var advanced_button:Button
+var requirements_button:Button
+var requirements_editor:E
 var dialog:FileDialog
 var advanced_dialog:ConfirmationDialog
 var advanced_text:TextEdit
@@ -141,6 +144,7 @@ func _ready():
 	field(settings,"max_grade_permille","Уклон дорог, ‰","Road grade, ‰",0,2000)
 	drainage_picker=picker(settings,"Сток и дороги","Drainage policy");drainage_picker.add_item("Review");drainage_picker.add_item("Block")
 	spec_info=Label.new();settings.add_child(spec_info);spec_info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	requirements_button=button(left,"Роли, фиксации, маршруты","Site & route requirements",_requirements)
 	advanced_button=button(left,"Все параметры JSON","All parameters JSON",_advanced)
 	generate_button=button(left,"Создать мир","Generate world",regenerate)
 	generate_button.add_theme_font_size_override("font_size",17);generate_button.custom_minimum_size.y=38
@@ -167,6 +171,7 @@ func _ready():
 	dialog.current_dir=ProjectSettings.globalize_path("res://");dialog.file_selected.connect(_file_selected);dialog.dir_selected.connect(_file_selected);dialog.canceled.connect(_cancel)
 	advanced_dialog=ConfirmationDialog.new();add_child(advanced_dialog);advanced_dialog.title="Preset JSON";advanced_dialog.confirmed.connect(_apply_advanced)
 	advanced_text=TextEdit.new();advanced_dialog.add_child(advanced_text);advanced_text.custom_minimum_size=Vector2(720,460);advanced_text.wrap_mode=TextEdit.LINE_WRAPPING_NONE
+	requirements_editor=E.new();add_child(requirements_editor)
 	privacy=ConfirmationDialog.new();add_child(privacy);privacy.dialog_autowrap=true;privacy.confirmed.connect(_confirm_author_export);privacy.canceled.connect(_cancel)
 	organic_fields.hide();_language();_exports()
 
@@ -183,6 +188,7 @@ func open_screen(language_ru:bool):
 	generate_button.grab_focus()
 
 func _close():
+	if is_instance_valid(requirements_editor) and requirements_editor.visible:requirements_editor.hide();requirements_editor._cancel()
 	action="";confirmed_author_sha="";map_pin="";hide();_restore_aspect();close_requested.emit()
 
 func _restore_aspect():
@@ -215,6 +221,7 @@ func _language():
 
 func _exports():
 	var disabled:bool=dirty or result.is_empty()
+	requirements_button.disabled=source.is_empty()
 	save_button.disabled=disabled;export_button.disabled=disabled;validate_button.disabled=disabled
 	save_map_button.disabled=disabled or stage_key()=="design";_author_controls()
 
@@ -275,6 +282,9 @@ func _fail(message:String):
 func apply_source(spec:Variant)->bool:
 	var built:=W.generate(spec)
 	if not built.ok:_fail(str(built.error));return false
+	return _accept_built(built)
+
+func _accept_built(built:Dictionary)->bool:
 	_drop_author();source=built.preset;result=built;dirty=false;populate(source);_render();_exports()
 	return not dirty
 
@@ -285,6 +295,23 @@ func load_preset(path:String)->bool:
 
 func regenerate():
 	apply_source(current_spec())
+
+func _requirements():
+	if source.is_empty():return
+	var doc:Dictionary=current_spec()
+	var rows:Array=[] if dirty or result.is_empty() else result.siting.sites
+	requirements_editor.open_draft(doc,rows,ru,_commit_requirements)
+
+func _commit_requirements(built:Dictionary,pin:String)->bool:
+	if source.is_empty() or T.json_text(current_spec())!=pin or not built.get("ok",false):return false
+	if not dirty and T.json_text(built.preset)==T.json_text(source):return true
+	var stage:String="corridors" if stage_key()=="design" else stage_key()
+	var probe:=Image.new()
+	var body:String=W.svg(built,stage,cartographic())
+	if body.is_empty() or probe.load_svg_from_string(body,1.0)!=OK:
+		body=W.svg(built,stage,false)
+		if body.is_empty() or probe.load_svg_from_string(body,1.0)!=OK:return false
+	return _accept_built(built)
 
 func _advanced():
 	if source.is_empty():return
@@ -397,14 +424,57 @@ func marker_rows()->Array:
 		rows.append({"number":i+1,"site_id":row.site_id,"center":sample_center(row.sample_xz),"color":color,"author_approved":approved.has(row.site_id)})
 	return rows
 
+# Pure presentation callouts: actual marker_rows() centers remain the exact
+# authoritative transformed source samples. Nearby labels cannot erase each
+# other. Deterministic candidate positions; no source/SVG export changes.
+func marker_callouts()->Array:
+	var rows:Array=marker_rows();var clustered:Dictionary={};var occupied:Array=[];var out:Array=[]
+	for i in rows.size():
+		for j in range(i+1,rows.size()):
+			if rows[i].center.distance_to(rows[j].center)<26.0:clustered[i]=true;clustered[j]=true
+	for i in rows.size():
+		var row:Dictionary=rows[i].duplicate(true);row["label_center"]=row.center;row["leader"]=clustered.has(i);row["label_visible"]=true
+		out.append(row)
+		if not row.leader:occupied.append(row.center)
+	var directions:Array=[Vector2(-1,-1),Vector2(1,1),Vector2(-1,1),Vector2(1,-1),Vector2(0,-1),Vector2(0,1),Vector2(-1,0),Vector2(1,0)]
+	var bounds:=Rect2(Vector2(12,12),marker_overlay.size-Vector2(24,24))
+	for i in rows.size():
+		if not clustered.has(i):continue
+		var anchor:Vector2=rows[i].center;var chosen:Variant=null
+		for radius in [25.0,39.0,53.0,67.0,81.0,95.0,109.0,123.0,137.0]:
+			for direction in directions:
+				var pos:Vector2=anchor+Vector2(direction)*float(radius)
+				if not bounds.has_point(pos):continue
+				var free:=true
+				for existing in occupied:
+					if pos.distance_to(existing)<26.0:free=false;break
+				if not free:continue
+				for other in rows:
+					if pos.distance_to(other.center)<14.0:free=false;break
+				if free:chosen=pos;break
+			if chosen!=null:break
+		if chosen==null:
+			# At an exceptionally tiny view, show exact anchors and the existing
+			# numbered detail rows rather than drawing a false/unreadable label.
+			out[i].label_visible=false;continue
+		out[i].label_center=chosen;occupied.append(chosen)
+	return out
+
 func _draw_markers():
 	var font:Font=marker_overlay.get_theme_default_font()
 	for route in author_path_rows():
 		var points:PackedVector2Array=route.points
 		marker_overlay.draw_polyline(points,Color("#1c3029"),5.0,true)
 		marker_overlay.draw_polyline(points,Color("#44dabb") if route.state=="DECLARED_DESIGN" else Color("#a5a5a0"),2.7,true)
-	for marker in marker_rows():
-		var center:Vector2=marker.center
+	var callouts:Array=marker_callouts()
+	for marker in callouts:
+		if not marker.leader:continue
+		if marker.label_visible:marker_overlay.draw_line(marker.center,marker.label_center,Color("#26312b"),3.1,true);marker_overlay.draw_line(marker.center,marker.label_center,marker.color,1.4,true)
+		if marker.author_approved:marker_overlay.draw_circle(marker.center,5.0,Color("#44dabb"))
+		marker_overlay.draw_circle(marker.center,3.6,Color("#26312b"));marker_overlay.draw_circle(marker.center,2.5,marker.color)
+	for marker in callouts:
+		if not marker.label_visible:continue
+		var center:Vector2=marker.label_center
 		if marker.author_approved:marker_overlay.draw_circle(center,12.5,Color("#44dabb"))
 		marker_overlay.draw_circle(center,10.5,Color("#23312b"))
 		marker_overlay.draw_circle(center,9.0,marker.color)
