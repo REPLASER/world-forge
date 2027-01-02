@@ -29,6 +29,7 @@ var next:Button
 var hydro_view:Button
 var steps:Array[Button]=[]
 var advanced:CheckButton
+var demo_menu:MenuButton
 var design_actions:VBoxContainer
 var profile:Button
 var scenario:Button
@@ -92,12 +93,19 @@ func build(owner,refs:Dictionary):
 	new_button=button(left,"Новый мир из шаблона…","New world from template…",begin_template);left.move_child(new_button,2)
 	current_button=button(left,"Изменить вариант / размер…","Edit seed / size…",begin_current);left.move_child(current_button,3)
 	context=label(left,"","");context.add_theme_font_size_override("font_size",13);left.move_child(context,4)
-	design_actions=VBoxContainer.new();left.add_child(design_actions);left.move_child(design_actions,5);design_actions.add_theme_constant_override("separation",4)
+	# Reuse only the two existing neutral declarations. This is a shortcut,
+	# not a replacement for the explicit custom scenario/design workflow.
+	demo_menu=MenuButton.new();left.add_child(demo_menu);left.move_child(demo_menu,5)
+	demo_menu.flat=false;demo_menu.focus_mode=Control.FOCUS_ALL;demo_menu.custom_minimum_size.y=40
+	studio.translate(demo_menu,"Готовый пример мира…","Try a complete world…")
+	demo_menu.get_popup().add_item("",0);demo_menu.get_popup().add_item("",1)
+	demo_menu.get_popup().id_pressed.connect(_demo_selected)
+	design_actions=VBoxContainer.new();left.add_child(design_actions);left.move_child(design_actions,6);design_actions.add_theme_constant_override("separation",4)
 	profile=button(design_actions,"Профиль и каталог","Profile & catalog",studio._open_profile)
 	scenario=button(design_actions,"Экономический сценарий","Economic scenario",studio._open_scenario)
 	declaration=button(design_actions,"Мастер декларации","Declaration wizard",studio._open_declaration)
 	balance=button(design_actions,"Баланс региона","Regional balance",studio._open_balance)
-	advanced=CheckButton.new();left.add_child(advanced);left.move_child(advanced,6);studio.translate(advanced,"Доп. параметры","Advanced parameters")
+	advanced=CheckButton.new();left.add_child(advanced);left.move_child(advanced,7);studio.translate(advanced,"Доп. параметры","Advanced parameters")
 	advanced.toggled.connect(func(_active:bool):refresh())
 	project_export=button(refs.toolbar,"Экспорт проекта","Export design",studio._request_author_export)
 	project_export.theme_type_variation="PrimaryButton"
@@ -129,6 +137,9 @@ func language():
 	algorithm.set_item_text(0,say("Классический","Classic"));algorithm.set_item_text(1,say("Естественный","Organic"))
 	algorithm.tooltip_text=say("Классика v1 или Органика v2; меняет только выбранные исходные требования.","Classic v1 or Organic v2; uses the chosen template input.")
 	seed.tooltip_text=say("Один и тот же вариант и параметры дают ту же карту.","The same seed and exact inputs reproduce the same map.")
+	demo_menu.get_popup().set_item_text(0,say("Поставка включена","Supply route enabled"))
+	demo_menu.get_popup().set_item_text(1,say("Поставка отключена","Supply route disabled"))
+	demo_menu.tooltip_text=say("Учебный архипелаг с готовым расчётом. Перед открытием нужно подтвердить замену.","A sample archipelago with a design calculation. Opening requires explicit confirmation.")
 	if not draft.is_empty():_set_spacing(spacing_value())
 	confirm.title=say("Явное подтверждение","Explicit confirmation")
 	confirm.get_ok_button().text=say("Подтвердить","Confirm")
@@ -224,6 +235,8 @@ func refresh():
 	for pick in [studio.form_picker,studio.algorithm_picker,studio.drainage_picker]:pick.disabled=adopted
 	advanced.visible=has_source and not input_active
 	design_actions.visible=ready and stage==3 and not input_active
+	demo_menu.visible=_demo_available()
+	if not demo_menu.visible and demo_menu.get_popup().visible:demo_menu.get_popup().hide()
 	context.visible=not input_active
 	empty_help.visible=not has_source
 	profile.disabled=not ready;scenario.disabled=not ready;declaration.disabled=not ready;balance.disabled=not adopted
@@ -262,6 +275,19 @@ func refresh():
 		4:context.text=say("Сток — расчёт возможности движения воды, а не реальная вода.","Hydrology is a model of possible runoff, not actual water.")
 	if adopted and advanced.button_pressed:
 		context.text+="\n"+say("Параметры принятого мира меняются через явный ввод ключа/масштаба, JSON или требования.","Accepted geography is edited through explicit seed/scale, JSON or requirements.")
+
+func _demo_available()->bool:
+	# A blank workspace may have an unsaved template draft (confirmed later).
+	# All accepted designs, dirty maps, unrelated layers and edit drafts
+	# keep the old advanced menu, not this beginner shortcut.
+	if studio.source.is_empty():
+		return studio.result.is_empty() and studio.author_doc.is_empty()
+	return not studio.dirty and not studio.result.is_empty() and studio.author_doc.is_empty() and not studio.author_ready() and studio.stage_picker.selected==3 and not input_active
+
+func _demo_selected(id:int):
+	if id not in [0,1] or not demo_menu.is_visible_in_tree() or demo_menu.disabled or not _demo_available():return
+	if studio._resume_busy() or studio.dialog.visible or studio.resume_dialog.visible or studio.start_guide.visible:return
+	studio._author_demo(id==1)
 
 func show_stage(index:int):
 	if studio.dirty or studio.result.is_empty():return
@@ -309,8 +335,16 @@ func request_author(spec:Dictionary,document:Dictionary,label_text:String,is_dem
 	var p:=prospective(checked.world,3)
 	if p.is_empty():return false
 	p["kind"]="author";p["adopted"]=checked;p["author"]=document;p["label"]=label_text;p["demo"]=is_demo
-	ask(p,say("Проверенная декларация заменит текущие проектные данные. Это проектные решения, не физические права. Применить?",
-		"The validated declaration replaces current design data. This is design intent, not physical rights. Apply?"))
+	var message:String=say("Проверенная декларация заменит текущие проектные данные. Это проектные решения, не физические права. Применить?",
+		"The validated declaration replaces current design data. This is design intent, not physical rights. Apply?")
+	if is_demo:
+		if studio.source.is_empty():
+			message=say("Откроется учебный архипелаг с готовым проектным расчётом. Текущий ввод шаблона будет заменён. Исходные файлы не меняются; это вымышленные данные, не физические права. Открыть?",
+				"Open a sample archipelago with a design calculation. Current template input will be replaced. Original files remain unchanged; fictional data, not physical rights. Open?")
+		else:
+			message=say("Учебный архипелаг заменит текущую карту и проектные данные, включая несохранённый ввод. Исходные файлы не меняются; это вымышленные данные, не физические права. Открыть?",
+				"The sample archipelago replaces the current world and design data, including unsaved input. Original files remain unchanged; fictional data, not physical rights. Open?")
+	ask(p,message)
 	return false
 
 func ask_requirements():
