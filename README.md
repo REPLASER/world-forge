@@ -1,5 +1,5 @@
 # World Forge · procedural world design studio
-**Version 0.26 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+**Version 0.27 (development preview). MIT licensed.** [Русская версия](README.ru.md)
 
 World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
 
@@ -50,6 +50,11 @@ For a portable 3D blockout, select the grid size in metres (0.5–8) and **Godot
 ```
 godot --headless --path . --script res://cli.gd -- scene my-plan.json 2.0 my-blockout.tscn
 ```
+### Edit a regional economic balance (0.27)
+After a valid author declaration is loaded in **World Studio → Design**, choose **Regional balance editor**. The Sites tab edits the already declared stock, demand, batch goals, provisioning goals (grams per named interval) and base building counts. Recipes, resource keys, profile, adopted site coordinates and route endpoints remain unchanged. **Routes & interval** edits enabled state, capacity, abstract cost and the named planning interval: changed state/capacity/cost needs new explicit provenance references; changing the period requires fresh capacity references on all routes. Nothing is automatically scaled or invented.
+
+The draft leaves the accepted result intact. **Accepted calculation** lists each resource, each site's actual calculated batch counts and planned buildings versus realized-use equivalents. **Apply and validate** replays the existing profile/adoption checks. Failure or Cancel preserves the previous accepted design; successful changes invalidate old export consent. **Save declaration locally** prompts before writing a new JSON, never overwrites, and the existing 13-file example design export remains strict. Load a saved declaration to continue editing. No physical rights, actual production or occupancy are inferred.
+
 ### Practical developer workflow
 Want an early village layout in an existing 3D RPG? Generate a plan, reserve a pond/woodlot/future development, change a building at its door, then export at the grid scale used by your project. Copy just that TSCN into your own Godot project's filesystem and open it in the 3D editor. The included `examples/woodlot.blockout.tscn` is a ready-to-open synthetic sample (2 m per cell, 25 building anchors; generated via the CLI above). It was loaded in a clean Godot project without World Forge. Opening a scene in the editor does not require running it; to play/view it in runtime, add your own camera and lighting.
 
