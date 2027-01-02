@@ -89,6 +89,19 @@ jobs:
             exit 1
           fi
 
+      - name: Guided World Studio, explicit candidate and accepted replacement
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/world-forge-guide.XXXXXX")"
+          log="$scratch/guide.log"
+          export WORLD_FORGE_QA_DIR="$scratch"
+          timeout 120s godot --headless --path . --script res://tests/world_guide_ui.gd 2>&1 | tee "$log"
+          grep -Eq '^WORLD_GUIDED_UI ([1-9][0-9]*)/\1; failures=0$' "$log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
+            exit 1
+          fi
+
       - name: Bounded independent parcel property probe
         shell: bash
         run: |
