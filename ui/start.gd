@@ -3,6 +3,7 @@ extends Control
 ## owns its world and audit screens for the entire session.
 const MAIN=preload("res://ui/main.tscn")
 const Presentation=preload("res://ui/studio_theme.gd")
+const TypedView=preload("res://ui/typed_plan_view.gd")
 var ru:=true
 var home:PanelContainer
 var home_scroll:ScrollContainer
@@ -27,6 +28,8 @@ var folder_button:Button
 var plan_button:Button
 var regional_button:Button
 var workbench
+var typed_view
+var typed_button:Button
 var layout_visited:=false
 var vertical_cards:=false
 
@@ -64,7 +67,7 @@ func _ready():
 	var brand:=label(header,"WORLD FORGE","WORLD FORGE",24)
 	brand.add_theme_color_override("font_color",Presentation.GOLD);brand.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	brand.autowrap_mode=TextServer.AUTOWRAP_OFF;brand.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-	version_label=label(header,"0.39 · Preview","0.39 · Preview",14,true)
+	version_label=label(header,"0.42 · Preview","0.42 · Preview",14,true)
 	version_label.autowrap_mode=TextServer.AUTOWRAP_OFF;version_label.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	language_button=button(header,"EN","РУС",_language);language_button.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	language_button.custom_minimum_size.x=56
@@ -79,6 +82,10 @@ func _ready():
 	world_button=second.action;world_title=second.title;world_sub=second.subtitle
 	var third:=make_card("03","Открыть проект","Open a project","Продолжить локальную работу","Resume local work","Открыть","Open",_open_chooser,false)
 	open_button=third.action
+	var secondary:=HBoxContainer.new();content.add_child(secondary);secondary.add_theme_constant_override("separation",12)
+	typed_button=button(secondary,"Ресурсы и работы","Resources & work",_begin_typed)
+	var typed_note:=label(secondary,"Дефицит, партии производства и лимиты работ (без карты).","Shortages, production batches and work limits (without a map).",14,true)
+	typed_note.size_flags_horizontal=Control.SIZE_EXPAND_FILL;typed_note.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	label(content,"На выходе: переносимые планировочные данные и 3D-схема, а не готовый игровой уровень.",
 		"Export planning data and a 3D blockout, not a finished game level.",15)
 	footer_label=label(content,"Без регистрации · MIT · локальные данные","No account required · MIT · local data",14,true)
@@ -141,6 +148,16 @@ func _language_text():
 		world_title.text=say("Продолжить мир","Continue world")
 		world_sub.text=say("Вернуться к текущим данным мира","Return to the current world workspace")
 		world_button.text=say("Продолжить","Continue")
+
+func _begin_typed():
+	if not is_instance_valid(typed_view):
+		typed_view=TypedView.new();typed_view.hide();add_child(typed_view)
+		typed_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		typed_view.home_requested.connect(_return_from_typed)
+	home.hide();typed_view.show();typed_view.enter(ru)
+
+func _return_from_typed(language_ru:bool):
+	ru=language_ru;typed_view.hide();home.show();_language_text();_reflow();typed_button.grab_focus()
 
 func _ensure_workbench():
 	if is_instance_valid(workbench):return
