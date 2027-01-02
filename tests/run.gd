@@ -8,6 +8,7 @@ const A=preload("res://core/atlas.gd")
 const G=preload("res://core/profile.gd")
 const B=preload("res://core/bundle.gd")
 const T=preload("res://core/terrain.gd")
+const K=preload("res://core/cartography.gd")
 const Q=preload("res://core/siting.gd")
 const C=preload("res://core/corridor.gd")
 const W=preload("res://core/studio.gd")
@@ -127,6 +128,7 @@ func _initialize():
 	verify_world_studio()
 	verify_author_adoption()
 	verify_organic_terrain()
+	verify_cartography()
 	print("WORLD_FORGE ",checks-failures,"/",checks,"; failures=",failures)
 	quit(0 if failures==0 else 2)
 
@@ -1610,3 +1612,31 @@ func verify_organic_terrain():
 		var changed:Dictionary=base.duplicate(true);changed[key]=0
 		var b:=T.generate(changed)
 		expect(b.ok and b.value.height_m!=a.value.height_m,"explicit optional control changes actual heights: "+key)
+
+
+func verify_cartography():
+	expect(K.rational(0,0,8)==[0,0,1] and K.rational(2,4,2)==[1,2,1] and K.rational(-2,-4,-2)==[1,2,1],"canonical rational points")
+	expect(K.intersection([0,0,-100],[1,0,300],0)==[1,0,4] and K.intersection([1,0,300],[0,0,-100],0)==[1,0,4],"same exact crossing both edge directions")
+	var tri:Array=[[0,0,-100],[0,1,300],[1,0,300]]
+	var coast:Array=K.line_at(tri,0)
+	expect(coast.size()==2 and coast.has([0,1,4]) and coast.has([1,0,4]),"actual triangle sea crossings")
+	expect(K.polygon_at(tri,0,true).size()==4 and K.polygon_at(tri,0,false).size()==3,"exact clipped land quadrilateral and water triangle")
+	expect(K.line_at([[0,0,0],[1,0,0],[0,1,0]],0).is_empty(),"flat plateau has no arbitrary contour")
+	expect(K.line_at([[0,0,0],[1,0,10],[0,1,10]],0).is_empty(),"single touching vertex has no fake line")
+	expect(K.line_at([[0,0,0],[1,0,0],[0,1,10]],0).size()==2,"level-collinear edge kept exactly")
+	var t:Dictionary={"parameters":{"width":2,"height":2},"height_m":[200,-200,-200,200]}
+	var a:=K.line_at(K.triangle(t,0,0,false),0);var b:=K.line_at(K.triangle(t,0,0,true),0)
+	expect(a.size()==2 and b.size()==2 and a.has([1,0,2]) and a.has([0,1,2]) and b.has([2,1,2]) and b.has([1,2,2]),"saddle resolved by actual OBJ diagonal, no guessed join")
+	expect(K.svg_point([0,0,1],[790,96])=="32.115 88.115","rational projection rounds to centered sample")
+	expect(K.segment_key(a[0],a[1])==K.segment_key(a[1],a[0]),"reverse contour edge deduplication")
+	var doc:=F.read_json("res://examples/world.organic.continent.json")
+	var generated:=T.generate(doc.value.terrain)
+	expect(generated.ok,"native source for cartographic presentation")
+	if not generated.ok:return
+	var before:String=T.json_text(generated.value)
+	var grid:String=T.svg_text(generated.value)
+	var map:String=K.svg_text(generated.value)
+	expect(map.contains('id="interpolated-coast"') and map.contains('class="elevation-contour"') and map.contains('id="land-triangles"') and map.contains("No new height samples") and map.contains("200 m contours"),"map actually clips and contours same heightfield")
+	expect(T.json_text(generated.value)==before and T.svg_text(generated.value)==grid,"presentation never mutates source or grid preview")
+	expect(map==K.svg_text(generated.value),"cartographic output deterministic")
+	expect(not W.save_map({}, "terrain",true,"unused.svg").ok,"unvalidated source cannot export map")
