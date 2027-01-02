@@ -6,9 +6,10 @@ The same inputs reproduce the same design; missing resources and impossible layo
 
 **MIT · English / Russian · local-first, no account required** | [Русская версия](README.ru.md)
 
-- [Download the Windows portable preview (0.31)](https://github.com/REPLASER/world-forge/releases/download/v0.31.0-preview/WorldForge-0.31.0-dev-Windows-x86_64.zip) — no separate Godot editor, unsigned.
-- [Download the current editable source (0.34)](https://github.com/REPLASER/world-forge/releases/download/v0.34.0-preview/WorldForge-0.34-REPLASER-local-release.zip) — open in Godot 4.8.
-- [Actual screenshot: settlement and parcel preview, 0.33 source](https://github.com/REPLASER/world-forge/releases/download/v0.33.0-preview/parcel_on_ru_1140.png) — green areas are proposed extensions, hatching is reserved land, H means no proposal.
+- [Download the Windows portable preview (0.34)](https://github.com/REPLASER/world-forge/releases/download/v0.34.0-preview/WorldForge-0.34.0-dev-Windows-x86_64.zip) — no separate Godot editor, unsigned.
+- [Download the current editable source (0.35)](https://github.com/REPLASER/world-forge/releases/download/v0.35.0-preview/WorldForge-0.35-REPLASER-local-release.zip) — open in Godot 4.8.
+- [Actual screenshot: guided Studio start, 0.35 source (RU)](https://github.com/REPLASER/world-forge/releases/download/v0.35.0-preview/guide_empty_ru.png) · [Organic continent after generation, 0.35 source (EN)](https://github.com/REPLASER/world-forge/releases/download/v0.35.0-preview/guide_organic_continent_en.png)
+- [Historical actual screenshot: settlement and parcel preview, 0.33 source](https://github.com/REPLASER/world-forge/releases/download/v0.33.0-preview/parcel_on_ru_1140.png) — green areas are proposed extensions, hatching is reserved land, H means no proposal.
 
 It is a **design-time tool**, not a game engine, finished 3D level or resident simulation.
 
@@ -25,14 +26,14 @@ These are design models. The tool does not confirm land rights, physical accessi
 
 ## 1. Start the program
 
-**Windows, easiest way:** extract the entire 0.31 ZIP into one folder and open WorldForge.exe with its PCK and companion files beside it.
-This is an unsigned development preview. Verify the known file using the [release notes and checksum](https://github.com/REPLASER/world-forge/releases/tag/v0.31.0-preview); do not disable security protections.
+**Windows, easiest way:** extract the entire 0.34 ZIP into one folder and open WorldForge.exe with its PCK and companion files beside it.
+This is an unsigned development preview. Verify the known file using the [release notes and checksum](https://github.com/REPLASER/world-forge/releases/tag/v0.34.0-preview); do not disable security protections.
 
-**Source, newer features:** extract the 0.34 source ZIP to a writable folder; install the standard [Godot 4.8](https://godotengine.org/download/archive/4.8-stable/) (no .NET needed).
+**Source, newer features:** extract the 0.35 source ZIP to a writable folder; install the standard [Godot 4.8](https://godotengine.org/download/archive/4.8-stable/) (no .NET needed).
 In Godot Project Manager choose Import, select project.godot, open it and press F5.
 Or run `godot --path .` from the extracted project folder.
 
-The verified portable preview is still 0.31. The 0.34 source opens on a new start screen: **Try an example**, **Create a world** or **Open a project**. It includes the simpler layout editor, parcel preview and reopening a complete accepted design folder. No 0.34 Windows portable build is claimed here.
+The portable preview is 0.34: its packed default screen and normal start/close were verified; full interaction checks were performed on matching source, not independently repeated in the packed program. The 0.35 editable source adds the guided World Studio. It opens on the start screen: **Try an example**, **Create a world** or **Open a project**. No 0.35 portable build is claimed here.
 
 ## 2. Try a settlement first
 
@@ -44,11 +45,11 @@ The verified portable preview is still 0.31. The 0.34 source opens on a new star
 
 ## 3. Try a whole region
 
-1. On the start screen choose **Create world**, or choose **World studio** from a layout, select classic **Islands**, and inspect the Terrain, Sites and Corridors views.
-2. Under **Design** select **Demo: islands, enabled**, then compare **Demo: islands, disabled**. Watch unmet demand change when a route is not available. This is a synthetic design example, not actual travel or production.
-3. Use **Design → Export design folder** and choose a new folder. **Validate design folder** checks the accepted design. **World export** is separate: it exports terrain and candidate geography.
-4. For your own world, use **Design → Quick start: profile to design**. Define a profile/scenario, explicitly choose suitable sites and routes, and validate before export. Nothing is approved or given stock automatically.
-5. To resume a complete accepted folder, choose **Home → Open a project → Saved world design folder**, or **Design → Open saved design folder** inside World Studio. The folder is verified and previewed before explicit replacement; Cancel keeps your current workspace. A regional project brief (.json) is a separate input type.
+1. On the start screen choose **Create world**, or open **World studio** from a layout. Choose a continent or archipelago, Classic or Organic terrain, a seed and actual map size. Nothing is generated until you choose **Generate draft map**. The starter uses explicit neutral template requirements; Organic continent and Cartographic display are its initial choices. For the built-in 96×64 sample grid the three size choices are 11.875×7.875, 23.750×15.750 and 47.500×31.500 km, calculated from the sample intervals at 125/250/500 m spacing. Custom source/locks are not silently replaced.
+2. Review **Terrain → Settlements → Roads → Economy**. Previous/Next changes the displayed layer, not the source. If a site or road cannot meet the requirements, it stays unavailable or held for review; open **Site & route requirements** to adjust explicit roles, locks and route pairs. The detailed status retains technical reason codes. Hydrology is separate.
+3. In **Economy**, use the profile/catalog, economic scenario and declaration tools to explicitly define and map candidates. The accepted design is separate from draft geometry; no stock or approval is invented. For a synthetic walkthrough choose **Design → Demo: islands, enabled** (or disabled) and explicitly confirm the example. Watch unmet demand change when a route is unavailable.
+4. **Export draft map** is terrain and candidate geometry. **Export design** becomes available for an accepted declaration and uses the existing local export confirmation. New candidate inputs preview their replacement; cancel, invalid and stale choices preserve the current workspace. An unchanged candidate preserves the accepted design.
+5. Resume a complete accepted folder via **Home → Open a project → Saved world design folder**, or **Design → Open saved design folder**. The folder is verified and previewed before explicit replacement. A regional project brief (.json) is a separate input type.
 
 Keep private terrain/coordinates and other author data private. Exports are local and preserve design provenance.
 
@@ -72,7 +73,7 @@ For developers, run the core test suite from source:
 ```sh
 godot --headless --path . --script res://tests/run.gd
 ```
-The 0.34 source passed Windows native and headless startup checks (75 and 64 assertions) and reuses the unchanged 0.34 first-pass regression evidence: core 998, parcel 57, resume 35, property probe 11. The final UI candidate has 11 real Windows captures; the 0.34 Linux GUI, macOS, mobile and web are not claimed tested. The portable Windows binary is specifically 0.31. Linux headless CI evidence for earlier 0.33 is separate; see the 0.34 release workflow for its current status.
+0.35 passed 227 current targeted assertions in Windows (guided 61 headless and 70 native, startup 65, legacy Studio 31), with 105 retained requirement/adoption/resume assertions from the prior iteration of the same source; 332 checks including repeated coverage, not 332 unique new features. Nine real Windows captures and 23 byte-exact exported files were verified. Generation core and earlier tests remain unchanged. The 0.34 Linux headless CI passed; see the current 0.35 workflow for its status. Linux GUI, macOS, mobile and web are not claimed tested. The verified portable preview is specifically 0.34.
 
 Found a problem? Please include the version, OS, the smallest reproducible example and expected/observed behavior. Do not post private project data.
 
