@@ -1,9 +1,9 @@
 ; World Forge - development preview / MIT
 config_version=5
 [application]
-config/name="World Forge | Settlement Workbench"
-run/main_scene="res://ui/main.tscn"
-config/version="0.33.0-dev"
+config/name="World Forge | World Design Studio"
+run/main_scene="res://ui/start.tscn"
+config/version="0.34.0-dev"
 [display]
 window/size/viewport_width=1140
 window/size/viewport_height=760
