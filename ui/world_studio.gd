@@ -202,7 +202,7 @@ func _ready():
 	privacy=ConfirmationDialog.new();add_child(privacy);privacy.dialog_autowrap=true;privacy.confirmed.connect(_confirm_author_export);privacy.canceled.connect(_cancel)
 	start_guide=AcceptDialog.new();add_child(start_guide);start_guide.dialog_autowrap=true;start_guide.wrap_controls=false
 	resume_dialog=ConfirmationDialog.new();add_child(resume_dialog);resume_dialog.dialog_autowrap=true
-	resume_dialog.confirmed.connect(_confirm_resume);resume_dialog.canceled.connect(_cancel_resume)
+	resume_dialog.confirmed.connect(_confirm_resume);resume_dialog.canceled.connect(_cancel_resume_request)
 	organic_fields.hide();_language();_exports()
 
 
@@ -770,6 +770,10 @@ func _resume_pin()->String:
 func _cancel_resume():
 	resume_pending={};resume_state_pin=""
 
+func _cancel_resume_request():
+	_cancel_resume()
+	status.text=say("Не открыто. Предыдущие данные мира сохранены.","Not opened. Previous world workspace unchanged.")
+
 func _resume_refuse(message:String):
 	_cancel_resume()
 	status.text=say("Открытие отклонено, текущий проект сохранён: ","Open refused; current workspace unchanged: ")+message
@@ -940,7 +944,9 @@ func _choose(kind:String):
 	dialog.popup_centered_ratio(0.78)
 
 func _cancel():
+	var was_resume:bool=action=="author_resume"
 	action="";confirmed_author_sha="";map_pin="";privacy_kind="";privacy_pin=""
+	if was_resume:status.text=say("Не открыто. Предыдущие данные мира сохранены.","Not opened. Previous world workspace unchanged.")
 
 func _file_selected(path:String):
 	var kind:String=action;action=""

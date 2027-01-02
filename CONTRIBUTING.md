@@ -1,6 +1,6 @@
 # Contributing to World Forge
 
-World Forge is an MIT-licensed, deterministic settlement-planning workbench for Godot. Contributions that make the tool easier to reproduce, understand, and integrate are welcome.
+World Forge is an MIT-licensed, deterministic world-design workbench for Godot. Contributions that make the tool easier to reproduce, understand, and integrate are welcome.
 
 ## Get running
 
@@ -9,10 +9,12 @@ Use the standard (non-.NET) [Godot 4.8 stable](https://godotengine.org/download/
 ```sh
 godot --version
 godot --headless --path . --script res://tests/run.gd
+godot --headless --path . --script res://tests/start_ui.gd
+godot --headless --path . --script res://tests/parcel_properties.gd
 godot --path .
 ```
 
-Replace `godot` with the absolute path to your installed executable if needed. On Windows, the console executable is useful for reading test output. In PowerShell, use the call operator (`&`) before a quoted executable path. No plugins, .NET, third-party assets, or paid services are required. The 0.6 preview's Windows test baseline is 450/450 checks. The unit runner prints its check count and exits nonzero on failure.
+Replace `godot` with the absolute path to your installed executable if needed. On Windows, the console executable is useful for reading test output. In PowerShell, use the call operator (`&`) before a quoted executable path. No plugins, .NET, third-party assets, or paid services are required. The accepted 0.33 core baseline is 998/998 checks. The default startup is tested separately from the legacy Workbench scene. The unit runner prints its check count and exits nonzero on failure.
 
 ## Reproduce the CLI examples
 
