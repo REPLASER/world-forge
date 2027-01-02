@@ -1,0 +1,1663 @@
+{
+  "schema": "wf.profile.v1",
+  "id": "neutral_multi_chain",
+  "label": "Synthetic multi-chain design check (not history)",
+  "quantity_unit": "g",
+  "resources": [
+    "roots",
+    "fish",
+    "water",
+    "wool",
+    "hides",
+    "logs",
+    "ore",
+    "cloth",
+    "leather",
+    "timber",
+    "fuelwood",
+    "ingot",
+    "tools",
+    "stew",
+    "preserved_fish",
+    "residue"
+  ],
+  "catalog": {
+    "schema": "wf.catalog.v1",
+    "kits": [
+      {
+        "id": "home",
+        "name": "Home",
+        "color": "#B86A52",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "roots_store",
+        "name": "Root store",
+        "color": "#8F9B65",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "wool_store",
+        "name": "Wool store",
+        "color": "#D3C6A9",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "hide_store",
+        "name": "Hide store",
+        "color": "#A0795D",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "farm_yard",
+        "name": "Farm dispatch yard",
+        "color": "#8C8859",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "fish_store",
+        "name": "Fish store",
+        "color": "#548B97",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "water_tank",
+        "name": "Water tank",
+        "color": "#6DA6AC",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "landing_yard",
+        "name": "Landing dispatch yard",
+        "color": "#507A8B",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "log_store",
+        "name": "Log yard",
+        "color": "#7E9C66",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "sawmill",
+        "name": "Sawmill",
+        "color": "#836F52",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "timber_yard",
+        "name": "Timber yard",
+        "color": "#9A875F",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "fuel_yard",
+        "name": "Fuelwood yard",
+        "color": "#AF895B",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "ore_store",
+        "name": "Ore store",
+        "color": "#83868A",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "ore_yard",
+        "name": "Ore dispatch yard",
+        "color": "#777D85",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "wool_receiving",
+        "name": "Wool receiving",
+        "color": "#C7B995",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "hide_receiving",
+        "name": "Hide receiving",
+        "color": "#A0795D",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "weaver",
+        "name": "Weaving workshop",
+        "color": "#9E83AA",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "tanner",
+        "name": "Leather workshop",
+        "color": "#936A4F",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "fabric_yard",
+        "name": "Fabric dispatch",
+        "color": "#9B82AC",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "leather_yard",
+        "name": "Leather dispatch",
+        "color": "#9C765A",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "ore_receiving",
+        "name": "Ore receiving",
+        "color": "#818890",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "fuel_receiving",
+        "name": "Fuel receiving",
+        "color": "#AF895B",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "timber_receiving",
+        "name": "Timber receiving",
+        "color": "#987953",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "smelter",
+        "name": "Smelting workshop",
+        "color": "#B06B49",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "port": [
+          0,
+          2,
+          "S"
+        ]
+      },
+      {
+        "id": "smithy",
+        "name": "Tool workshop",
+        "color": "#777988",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "tool_yard",
+        "name": "Tool dispatch",
+        "color": "#708A98",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "roots_receiving",
+        "name": "Root provisions",
+        "color": "#8F9B65",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "fish_receiving",
+        "name": "Fish provisions",
+        "color": "#548B97",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "water_receiving",
+        "name": "Water provisions",
+        "color": "#6DA6AC",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "market_fuel",
+        "name": "Cooking fuel store",
+        "color": "#AF895B",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "cookhouse",
+        "name": "Cookhouse",
+        "color": "#C48962",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "smokehouse",
+        "name": "Smokehouse",
+        "color": "#A57C61",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "food_counter",
+        "name": "Meal distribution",
+        "color": "#C99561",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      },
+      {
+        "id": "fish_counter",
+        "name": "Preserved fish distribution",
+        "color": "#538693",
+        "variants": 4,
+        "cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "port": [
+          0,
+          1,
+          "S"
+        ]
+      }
+    ]
+  },
+  "archetypes": [
+    {
+      "id": "farm_role",
+      "stock_resources": [
+        "roots",
+        "wool",
+        "hides"
+      ],
+      "demand_resources": [],
+      "base_roles": [
+        "home"
+      ],
+      "recipes": [],
+      "profiles": [
+        {
+          "kit": "roots_store",
+          "resource": "roots",
+          "metric": "opening",
+          "capacity": 20,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "wool_store",
+          "resource": "wool",
+          "metric": "opening",
+          "capacity": 10,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "hide_store",
+          "resource": "hides",
+          "metric": "opening",
+          "capacity": 10,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "farm_yard",
+          "resource": "roots",
+          "metric": "exports",
+          "capacity": 20,
+          "kind": "provisioning"
+        }
+      ],
+      "links": [
+        {
+          "resource": "roots",
+          "supplier": "roots_store",
+          "consumer": "farm_yard",
+          "capacity": 2,
+          "max_steps": 64
+        }
+      ]
+    },
+    {
+      "id": "landing_role",
+      "stock_resources": [
+        "fish",
+        "water"
+      ],
+      "demand_resources": [],
+      "base_roles": [
+        "home"
+      ],
+      "recipes": [],
+      "profiles": [
+        {
+          "kit": "fish_store",
+          "resource": "fish",
+          "metric": "opening",
+          "capacity": 20,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "water_tank",
+          "resource": "water",
+          "metric": "opening",
+          "capacity": 20,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "landing_yard",
+          "resource": "fish",
+          "metric": "exports",
+          "capacity": 20,
+          "kind": "provisioning"
+        }
+      ],
+      "links": [
+        {
+          "resource": "fish",
+          "supplier": "fish_store",
+          "consumer": "landing_yard",
+          "capacity": 2,
+          "max_steps": 64
+        }
+      ]
+    },
+    {
+      "id": "wood_role",
+      "stock_resources": [
+        "logs"
+      ],
+      "demand_resources": [],
+      "base_roles": [
+        "home"
+      ],
+      "recipes": [
+        {
+          "id": "saw",
+          "inputs_g": {
+            "logs": 30
+          },
+          "outputs_g": {
+            "timber": 10,
+            "fuelwood": 20
+          }
+        }
+      ],
+      "profiles": [
+        {
+          "kit": "log_store",
+          "resource": "logs",
+          "metric": "opening",
+          "capacity": 60,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "sawmill",
+          "recipe": "saw",
+          "capacity": 2,
+          "kind": "recipe_batches"
+        },
+        {
+          "kit": "timber_yard",
+          "resource": "timber",
+          "metric": "exports",
+          "capacity": 20,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "fuel_yard",
+          "resource": "fuelwood",
+          "metric": "exports",
+          "capacity": 40,
+          "kind": "provisioning"
+        }
+      ],
+      "links": [
+        {
+          "resource": "logs",
+          "supplier": "log_store",
+          "consumer": "sawmill",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "timber",
+          "supplier": "sawmill",
+          "consumer": "timber_yard",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "fuelwood",
+          "supplier": "sawmill",
+          "consumer": "fuel_yard",
+          "capacity": 2,
+          "max_steps": 64
+        }
+      ]
+    },
+    {
+      "id": "pit_role",
+      "stock_resources": [
+        "ore"
+      ],
+      "demand_resources": [],
+      "base_roles": [
+        "home"
+      ],
+      "recipes": [],
+      "profiles": [
+        {
+          "kit": "ore_store",
+          "resource": "ore",
+          "metric": "opening",
+          "capacity": 10,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "ore_yard",
+          "resource": "ore",
+          "metric": "exports",
+          "capacity": 10,
+          "kind": "provisioning"
+        }
+      ],
+      "links": [
+        {
+          "resource": "ore",
+          "supplier": "ore_store",
+          "consumer": "ore_yard",
+          "capacity": 2,
+          "max_steps": 64
+        }
+      ]
+    },
+    {
+      "id": "craft_role",
+      "stock_resources": [],
+      "demand_resources": [],
+      "base_roles": [
+        "home"
+      ],
+      "recipes": [
+        {
+          "id": "weave",
+          "inputs_g": {
+            "wool": 10
+          },
+          "outputs_g": {
+            "cloth": 8,
+            "residue": 2
+          }
+        },
+        {
+          "id": "treat_hide",
+          "inputs_g": {
+            "hides": 10
+          },
+          "outputs_g": {
+            "leather": 8,
+            "residue": 2
+          }
+        }
+      ],
+      "profiles": [
+        {
+          "kit": "wool_receiving",
+          "resource": "wool",
+          "metric": "imports",
+          "capacity": 10,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "hide_receiving",
+          "resource": "hides",
+          "metric": "imports",
+          "capacity": 10,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "weaver",
+          "recipe": "weave",
+          "capacity": 1,
+          "kind": "recipe_batches"
+        },
+        {
+          "kit": "tanner",
+          "recipe": "treat_hide",
+          "capacity": 1,
+          "kind": "recipe_batches"
+        },
+        {
+          "kit": "fabric_yard",
+          "resource": "cloth",
+          "metric": "exports",
+          "capacity": 8,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "leather_yard",
+          "resource": "leather",
+          "metric": "exports",
+          "capacity": 8,
+          "kind": "provisioning"
+        }
+      ],
+      "links": [
+        {
+          "resource": "wool",
+          "supplier": "wool_receiving",
+          "consumer": "weaver",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "hides",
+          "supplier": "hide_receiving",
+          "consumer": "tanner",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "cloth",
+          "supplier": "weaver",
+          "consumer": "fabric_yard",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "leather",
+          "supplier": "tanner",
+          "consumer": "leather_yard",
+          "capacity": 2,
+          "max_steps": 64
+        }
+      ]
+    },
+    {
+      "id": "forge_role",
+      "stock_resources": [],
+      "demand_resources": [],
+      "base_roles": [
+        "home"
+      ],
+      "recipes": [
+        {
+          "id": "smelt",
+          "inputs_g": {
+            "ore": 10,
+            "fuelwood": 10
+          },
+          "outputs_g": {
+            "ingot": 10,
+            "residue": 10
+          }
+        },
+        {
+          "id": "make_tools",
+          "inputs_g": {
+            "ingot": 10,
+            "timber": 10
+          },
+          "outputs_g": {
+            "tools": 18,
+            "residue": 2
+          }
+        }
+      ],
+      "profiles": [
+        {
+          "kit": "ore_receiving",
+          "resource": "ore",
+          "metric": "imports",
+          "capacity": 10,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "fuel_receiving",
+          "resource": "fuelwood",
+          "metric": "imports",
+          "capacity": 10,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "timber_receiving",
+          "resource": "timber",
+          "metric": "imports",
+          "capacity": 10,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "smelter",
+          "recipe": "smelt",
+          "capacity": 1,
+          "kind": "recipe_batches"
+        },
+        {
+          "kit": "smithy",
+          "recipe": "make_tools",
+          "capacity": 1,
+          "kind": "recipe_batches"
+        },
+        {
+          "kit": "tool_yard",
+          "resource": "tools",
+          "metric": "exports",
+          "capacity": 18,
+          "kind": "provisioning"
+        }
+      ],
+      "links": [
+        {
+          "resource": "ore",
+          "supplier": "ore_receiving",
+          "consumer": "smelter",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "fuelwood",
+          "supplier": "fuel_receiving",
+          "consumer": "smelter",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "ingot",
+          "supplier": "smelter",
+          "consumer": "smithy",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "timber",
+          "supplier": "timber_receiving",
+          "consumer": "smithy",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "tools",
+          "supplier": "smithy",
+          "consumer": "tool_yard",
+          "capacity": 2,
+          "max_steps": 64
+        }
+      ]
+    },
+    {
+      "id": "market_role",
+      "stock_resources": [],
+      "demand_resources": [
+        "roots",
+        "fish",
+        "water",
+        "cloth",
+        "leather",
+        "timber",
+        "fuelwood",
+        "tools",
+        "stew",
+        "preserved_fish"
+      ],
+      "base_roles": [
+        "home"
+      ],
+      "recipes": [
+        {
+          "id": "cook",
+          "inputs_g": {
+            "roots": 10,
+            "water": 10,
+            "fuelwood": 10
+          },
+          "outputs_g": {
+            "stew": 20,
+            "residue": 10
+          }
+        },
+        {
+          "id": "smoke",
+          "inputs_g": {
+            "fish": 10,
+            "fuelwood": 10
+          },
+          "outputs_g": {
+            "preserved_fish": 8,
+            "residue": 12
+          }
+        }
+      ],
+      "profiles": [
+        {
+          "kit": "roots_receiving",
+          "resource": "roots",
+          "metric": "imports",
+          "capacity": 20,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "fish_receiving",
+          "resource": "fish",
+          "metric": "imports",
+          "capacity": 20,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "water_receiving",
+          "resource": "water",
+          "metric": "imports",
+          "capacity": 20,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "market_fuel",
+          "resource": "fuelwood",
+          "metric": "imports",
+          "capacity": 30,
+          "kind": "provisioning"
+        },
+        {
+          "kit": "cookhouse",
+          "recipe": "cook",
+          "capacity": 1,
+          "kind": "recipe_batches"
+        },
+        {
+          "kit": "smokehouse",
+          "recipe": "smoke",
+          "capacity": 1,
+          "kind": "recipe_batches"
+        },
+        {
+          "kit": "food_counter",
+          "resource": "stew",
+          "capacity": 20,
+          "kind": "final_service"
+        },
+        {
+          "kit": "fish_counter",
+          "resource": "preserved_fish",
+          "capacity": 8,
+          "kind": "final_service"
+        }
+      ],
+      "links": [
+        {
+          "resource": "roots",
+          "supplier": "roots_receiving",
+          "consumer": "cookhouse",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "water",
+          "supplier": "water_receiving",
+          "consumer": "cookhouse",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "fish",
+          "supplier": "fish_receiving",
+          "consumer": "smokehouse",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "stew",
+          "supplier": "cookhouse",
+          "consumer": "food_counter",
+          "capacity": 2,
+          "max_steps": 64
+        },
+        {
+          "resource": "preserved_fish",
+          "supplier": "smokehouse",
+          "consumer": "fish_counter",
+          "capacity": 2,
+          "max_steps": 64
+        }
+      ]
+    }
+  ]
+}

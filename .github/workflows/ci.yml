@@ -89,6 +89,19 @@ jobs:
             exit 1
           fi
 
+      - name: Typed resources and work desktop workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/world-forge-typed-ui.XXXXXX")"
+          log="$scratch/typed-ui.log"
+          export WORLD_FORGE_QA_DIR="$scratch"
+          timeout 120s godot --headless --path . --script res://tests/typed_plan_ui.gd 2>&1 | tee "$log"
+          grep -Fxq 'TYPED_PLAN_UI 72/72; failures=0' "$log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
+            exit 1
+          fi
+
       - name: Guided World Studio, explicit candidate and accepted replacement
         shell: bash
         run: |
@@ -188,6 +201,331 @@ jobs:
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
             exit 1
           fi
+
+      - name: Review all declared mass resources and validate genre-neutral declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/world-forge-review.XXXXXX")"
+          run_review_test() {
+            local script="$1" expected="$2" log="$scratch/$1.log"
+            timeout 90s godot --headless --path . --script "res://tests/$script.gd" 2>&1 | tee "$log"
+            grep -Fxq "$expected" "$log"
+            if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$log"; then
+              exit 1
+            fi
+          }
+          run_review_test multichain_review 'MULTICHAIN checks=432 failures=0'
+          run_review_test ruleset_review 'RULESET checks=75 failures=0'
+          run_review_test ruleset_boundaries_qa 'RULESET_BOUNDARIES checks=13 failures=0'
+          python3 -B - "$scratch" godot <<'PY'
+          import os
+          import hashlib
+          import json
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+          
+          scratch = Path(sys.argv[1]).resolve()
+          engine = sys.argv[2]
+          logs = scratch / "review-cli-logs"
+          logs.mkdir()
+          checks = 0
+          commands = 0
+          
+          def need(condition, label):
+              global checks
+              checks += 1
+              if not condition:
+                  raise RuntimeError("FAIL " + label)
+          
+          def read(path):
+              return json.loads(Path(path).read_bytes())
+          
+          def sha(path):
+              return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+          
+          def write(path, value):
+              with Path(path).open("x", encoding="utf-8", newline="\n") as handle:
+                  json.dump(value, handle)
+                  handle.write("\n")
+          
+          def run(name, args, accepted=True, message=None):
+              global commands
+              commands += 1
+              log = logs / (name + ".engine.log")
+              cmd = [engine, "--headless", "--path", ".", "--log-file", str(log),
+                     "--script", "res://cli.gd", "--", *map(str, args)]
+              options = {}
+              if os.name == 'nt':
+                  options['creationflags'] = subprocess.CREATE_NO_WINDOW
+              q = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, timeout=60, **options)
+              stdout = q.stdout.decode("utf-8", "replace")
+              (logs / (name + ".stdout.txt")).write_text(stdout, encoding="utf-8")
+              need(log.is_file(), name + " actual engine log")
+              combined = stdout + "\n" + log.read_text(encoding="utf-8", errors="replace")
+              need(not re.search(r"SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ", combined, re.M),
+                   name + " clean engine")
+              need(q.returncode == (0 if accepted else 2), name + " actual exit")
+              if accepted:
+                  need('"ok":true' in stdout, name + " actual CLI success")
+              else:
+                  need('"ok":true' not in stdout and (message is None or message in stdout),
+                       name + " actual refusal")
+              print("REVIEW_CLI_CASE " + name + " exit=" + str(q.returncode))
+          
+          examples = Path("examples")
+          names = ("ruleset.fantasy.json", "ruleset.orbital.json",
+                   "profile.multichain.json", "profile.multichain.scenario.json",
+                   "profile.multichain.closed.scenario.json")
+          before = {name: sha(examples / name) for name in names}
+          reports = {}
+          for variant, expected_units in (("fantasy", 7), ("orbital", 11)):
+              output = scratch / (variant + ".ruleset-review.json")
+              run("ruleset-" + variant, ["ruleset-check",
+                  "res://examples/ruleset." + variant + ".json", output])
+              result = read(output)
+              need(result["schema"] == "wf.ruleset.review.v1"
+                   and result["scope"] == "DECLARATIONS_ONLY", variant + " scope")
+              need(result["unit_count"] == expected_units and result["resource_count"] == 8
+                   and len(result["resource_rows"]) == 8, variant + " full declared resources")
+              need(len(result["processes"]) == 4 and len(result["services"]) == 1
+                   and len(result["place_rules"]) == 2 and len(result["route_rules"]) == 1,
+                   variant + " all declaration lists")
+              need(len(result["not_modeled"]) == 8 and set(result["not_modeled"].values()) == {"NOT_MODELED"},
+                   variant + " no authority or solver")
+              p = {row["id"]: row for row in result["processes"]}
+              service = result["services"][0]
+              route = result["route_rules"][0]
+              if variant == "fantasy":
+                  need(p["weave"]["inputs"][0]["base_amount"] == 1000
+                       and sum(x["base_amount"] for x in p["weave"]["outputs"]) == 1000,
+                       "fantasy exact same-dimension balance")
+                  need(service["request"]["dimension"] == "count"
+                       and service["capacity"][0]["dimension"] == "worker_time"
+                       and route["frame"] == "terrain_grid", "fantasy distinct typed requirements")
+              else:
+                  need(p["energy_sink"]["inputs"][0]["base_amount"] == 7200
+                       and p["water_display"]["inputs"][0]["dimension"] == "volume"
+                       and p["water_display"]["outputs"][0]["dimension"] == "mass",
+                       "orbital explicit cross-dimension declaration, energy exact")
+                  need(service["request"]["dimension"] == "count"
+                       and service["capacity"][0]["dimension"] == "slot_time"
+                       and route["frame"] == "node_graph", "orbital distinct typed requirements")
+              reports[variant] = output
+              print("REVIEW_RULESET " + json.dumps({"variant": variant, "resources": 8,
+                    "units": expected_units, "scope": result["scope"], "sha256": sha(output)}))
+          
+          profile = "res://examples/profile.multichain.json"
+          ids = ["roots","fish","water","wool","hides","logs","ore","cloth","leather",
+                 "timber","fuelwood","ingot","tools","stew","preserved_fish","residue"]
+          unrelated = ["roots","fish","water","wool","hides","cloth","leather","stew","preserved_fish"]
+          ledger = {}
+          for variant, closing in (("open", False), ("closed", True)):
+              scenario = "res://examples/profile.multichain." + ("closed." if closing else "") + "scenario.json"
+              spec = scratch / (variant + ".project.json")
+              report = scratch / (variant + ".report.json")
+              output = scratch / (variant + ".coverage.json")
+              run(variant + "-profile", ["profile-compile", profile, scenario, spec])
+              run(variant + "-project", ["project", spec, report])
+              run(variant + "-coverage", ["plausibility-review", profile, scenario, report, output])
+              v = read(output)
+              raw = read(report)
+              rows = {row["resource"]: row for row in v["rows"]}
+              expected_delivered = 94 if closing else 112
+              expected_remaining = 56 if closing else 38
+              need(v["scope"] == "DESIGN_ONLY_MASS_PLAN" and v["quantity_unit"] == "g"
+                   and v["replayed"] is True, variant + " mass review only")
+              need(v["resource_order"] == ids and list(rows) == ids
+                   and v["summary"]["resources_listed"] == 16
+                   and v["summary"]["resources_with_declared_activity"] == 16,
+                   variant + " all 16 resource rows")
+              need(v["regional_complete"] == (not closing)
+                   and raw["regional_complete"] == (not closing)
+                   and v["all_local_plans_generated"] is True
+                   and len(raw["sites"]) == 7 and sum(s["planned_building_total"] for s in raw["sites"]) == 40,
+                   variant + " numerical vs local planning status")
+              mass = raw["region"]["mass_balance_g"]
+              need((mass["opening_g"], mass["final_consumed_g"], mass["remaining_g"]) ==
+                   (150, expected_delivered, expected_remaining), variant + " exact opening/final/remaining")
+              need(all(row["totals"] == raw["region"]["totals"][key] for key,row in rows.items()),
+                   variant + " actual existing solver totals unchanged")
+              need(rows["tools"]["totals"]["unmet"] == (18 if closing else 0)
+                   and ("HOLD_UNMET_FINAL_DEMAND" in rows["tools"]["flags"]) == closing,
+                   variant + " exact tools shortage reason")
+              need(len(v["not_modeled"]) == 7 and set(v["not_modeled"].values()) == {"NOT_MODELED"},
+                   variant + " no labor/service/extraction authority")
+              need(rows["residue"]["remainder_purpose"]["state"] == "UNKNOWN_PURPOSE"
+                   and "REVIEW_UNASSIGNED_REMAINDER" in rows["residue"]["flags"],
+                   variant + " no invented remainder use")
+              route = {r["id"]: r for r in v["route_rows"]}["pit_forge"]
+              need(route["enabled"] == (not closing) and route["used"] == (0 if closing else 10),
+                   variant + " actual ore route")
+              ledger[variant] = {"scenario": scenario, "spec": spec, "report": report,
+                                 "output": output, "rows": rows, "plans": raw["sites"]}
+              print("REVIEW_MULTICHAIN " + json.dumps({"variant": variant, "resources": 16,
+                    "plans": 7, "planned_buildings": 40, "opening_g": 150,
+                    "delivered_g": expected_delivered, "remaining_g": expected_remaining,
+                    "tools_unmet_g": rows["tools"]["totals"]["unmet"], "scope": v["scope"],
+                    "sha256": sha(output)}))
+          need(all(ledger["open"]["rows"][key]["totals"] == ledger["closed"]["rows"][key]["totals"]
+                   for key in unrelated), "unrelated nine resource totals identical")
+          need({p["id"]:p["plan"] for p in ledger["open"]["plans"]} ==
+               {p["id"]:p["plan"] for p in ledger["closed"]["plans"]},
+               "all seven actual plans retained")
+          
+          # Read-only source controls; invalid input must never create an output.
+          v3 = scratch / "legacy-region-v3.json"
+          write(v3, read(ledger["open"]["spec"])["region"])
+          need(read(v3)["schema"] == "wf.region.v3", "actual v3 input control")
+          bad_rule = scratch / "unknown-field.ruleset.json"
+          bad = read(examples / "ruleset.fantasy.json")
+          bad["unknown_field"] = "not executable"
+          write(bad_rule, bad)
+          tampered = scratch / "mutated-project-report.json"
+          bad = read(ledger["open"]["report"])
+          bad["region"]["sites"][0]["ledger"]["roots"]["recipe_consumed"] += 1
+          write(tampered, bad)
+          known_outputs = list(reports.values()) + [x[k] for x in ledger.values() for k in ("spec","report","output")]
+          output_before = {str(p): sha(p) for p in known_outputs}
+          for name, args, message in (
+              ("legacy-v3-refused", ["ruleset-check", v3], "no implicit v3 migration"),
+              ("unknown-ruleset-field", ["ruleset-check", bad_rule], "no implicit v3 migration"),
+              ("mismatched-report", ["plausibility-review", profile, ledger["closed"]["scenario"], ledger["open"]["report"]], None),
+              ("mutated-report", ["plausibility-review", profile, ledger["open"]["scenario"], tampered], None),
+          ):
+              target = scratch / (name + ".json")
+              run(name, [*args, target], False, message)
+              need(not target.exists(), name + " no output from refusal")
+          run("existing-ruleset-refused",
+              ["ruleset-check", "res://examples/ruleset.fantasy.json", reports["fantasy"]],
+              False, "Use a new local json output file.")
+          run("existing-coverage-refused",
+              ["plausibility-review", profile, ledger["open"]["scenario"], ledger["open"]["report"], ledger["open"]["output"]],
+              False, "Use a new local json output file.")
+          need(output_before == {str(p): sha(p) for p in known_outputs}, "all written output files are byte-exact after negative controls")
+          need(before == {name: sha(examples / name) for name in names}, "all exact original examples unchanged")
+          need(commands == 14 and checks == 95, "all expected CLI command and assertion gates executed")
+          print("REVIEW_CLI_SMOKE commands=" + str(commands) + " checks=" + str(checks) + " failures=0")
+          PY
+
+      - name: Exact serial typed planning, source audit and old-schema refusal
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "$RUNNER_TEMP/world-forge-typed-plan.XXXXXX")"
+          timeout 90s godot --headless --path . --script res://tests/typed_plan_review.gd 2>&1 | tee "$scratch/typed-plan.log"
+          grep -Fxq 'TYPED_PLAN checks=113 failures=0' "$scratch/typed-plan.log"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ' "$scratch/typed-plan.log"; then
+            exit 1
+          fi
+          python3 -B - "$scratch" godot <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+          
+          scratch=Path(sys.argv[1]).resolve()
+          engine=sys.argv[2]
+          logs=scratch/"typed-cli-logs"
+          logs.mkdir()
+          checks=0
+          commands=0
+          def need(ok,label):
+              global checks
+              checks+=1
+              if not ok:raise RuntimeError("FAIL "+label)
+          def read(path):return json.loads(Path(path).read_bytes())
+          def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+          def write(path,value):
+              with Path(path).open("x",encoding="utf8",newline="\n") as f:
+                  json.dump(value,f);f.write("\n")
+          def run(name,args,ok=True,refusal=None):
+              global commands
+              commands+=1
+              log=logs/(name+".engine.log")
+              cmd=[engine,"--headless","--path",".","--log-file",str(log),"--script","res://cli.gd","--",*map(str,args)]
+              opts={"creationflags":subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {}
+              p=subprocess.run(cmd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60,**opts)
+              out=p.stdout.decode("utf8","replace")
+              (logs/(name+".stdout.txt")).write_text(out,encoding="utf8")
+              need(log.is_file(),name+" engine log")
+              combined=out+"\n"+log.read_text(encoding="utf8",errors="replace")
+              need(not re.search(r"SCRIPT ERROR:|Parse Error:|^ERROR:|^WARNING:|^FAIL ",combined,re.M),name+" clean engine")
+              need(p.returncode==(0 if ok else 2),name+" actual exit")
+              if ok:need('"ok":true' in out,name+" real positive response")
+              else:need('"ok":true' not in out and (refusal is None or refusal in out),name+" exact refusal")
+              print("TYPED_CLI_CASE "+name+" exit="+str(p.returncode))
+          
+          sources={f"{kind}.{v}.json":sha(Path("examples")/f"{kind}.{v}.json") for kind in ["ruleset","typed-plan"] for v in ["fantasy","orbital"]}
+          reports={}
+          for v in ("fantasy","orbital"):
+              rules="res://examples/ruleset."+v+".json"
+              scenario="res://examples/typed-plan."+v+".json"
+              path=scratch/(v+".typed-report.json")
+              run(v+"-plan",["typed-plan",rules,scenario,path])
+              run(v+"-replay",["validate-typed-plan",rules,scenario,path])
+              r=read(path)
+              need(r["schema"]=="wf.typed_plan.result.v1" and r["scope"]=="DESIGN_ONLY_SERIAL_PLAN"
+                   and r["status"]=="HOLD" and r["conserved"] is True and r["physical_or_service_authority"] is False,v+" real scope")
+              need(len(r["stock_rows"])==5 and len(r["request_rows"])==1 and len(r["capacity_rows"])==1
+                   and len(r["flow_rows"])==1 and r["flow_rows"][0]["state"]=="NOT_MODELED",v+" kind separation")
+              for q in r["stock_rows"]:
+                  need(q["opening_base"]+q["balanced_produced_base"]+q["external_in_base"]==
+                       q["balanced_consumed_base"]+q["external_out_base"]+q["delivered_base"]+q["remaining_base"]
+                       and q["demand_base"]==q["delivered_base"]+q["unmet_base"],v+" independent stock conservation "+q["resource"])
+              p={x["id"]:x for x in r["process_rows"]};s={x["resource"]:x for x in r["stock_rows"]}
+              d={x["dimension"]:x for x in r["dimension_rows"]}
+              if v=="fantasy":
+                  need([p[x]["completed_batches"] for x in ("wool_source","weave","tool_mass_display","residue_sink")]==[1,2,0,1],"fantasy whole batch counts")
+                  need(s["cloth"]["delivered_base"]==1800 and s["cloth"]["unmet_base"]==200
+                       and s["fiber_residue"]["remaining_base"]==50 and d["mass"]["external_in_base"]==1000
+                       and d["mass"]["external_out_base"]==100,"fantasy exact material/source/sink balance")
+                  need(r["request_rows"][0]["delivered_base"]==1 and r["request_rows"][0]["unmet_base"]==2
+                       and r["capacity_rows"][0]["used_base"]==75 and r["elapsed"]["used_base"]==85,
+                       "fantasy separate request/worker/elapsed constraints")
+              else:
+                  need([p[x]["completed_batches"] for x in ("external_oxygen_source","oxygen_accounting","water_display","energy_sink")]==[1,2,0,2],"orbital synthetic whole batches")
+                  need(d["mass"]["delivered_base"]==2000 and d["volume"]["remaining_base"]==2000
+                       and d["energy"]["external_out_base"]==14400 and s["water_mass_view"]["unmet_base"]==2000,
+                       "orbital separate mass/volume/energy ledgers; representation blocked")
+                  need(r["request_rows"][0]["delivered_base"]==2 and r["request_rows"][0]["unmet_base"]==2
+                       and r["capacity_rows"][0]["used_base"]==40 and r["elapsed"]["used_base"]==90,
+                       "orbital separate request/slot/elapsed constraints")
+              reports[v]=path
+              print("TYPED_CLI_REPORT "+json.dumps({"variant":v,"sha256":sha(path),"scope":r["scope"],
+                                                    "stock_count":len(r["stock_rows"]),"elapsed":r["elapsed"],"status":r["status"]}))
+          rules="res://examples/ruleset.fantasy.json"
+          scenario="res://examples/typed-plan.fantasy.json"
+          repeat=scratch/"fantasy.repeat.json"
+          run("repeat",["typed-plan",rules,scenario,repeat])
+          need(sha(repeat)==sha(reports["fantasy"]),"exact deterministic report bytes")
+          originals={str(p):sha(p) for p in [*reports.values(),repeat]}
+          run("no-overwrite",["typed-plan",rules,scenario,reports["fantasy"]],False,"Use a new local json output file.")
+          bad=scratch/"tampered-report.json";val=read(reports["fantasy"]);val["stock_rows"][0]["remaining_base"]+=1;write(bad,val)
+          run("tampered-replay",["validate-typed-plan",rules,scenario,bad],False,"Typed plan report differs from exact scenario replay.")
+          changed=scratch/"reordered-scenario.json";val=read(Path("examples/typed-plan.fantasy.json"))
+          val["processes"][0],val["processes"][1]=val["processes"][1],val["processes"][0];write(changed,val)
+          run("wrong-scenario-replay",["validate-typed-plan",rules,changed,reports["fantasy"]],False,"Typed plan report differs from exact scenario replay.")
+          invalid=scratch/"invalid-unit.json";val=read(Path("examples/typed-plan.fantasy.json"));val["opening"][0]["unit"]="each";write(invalid,val)
+          for name,args,message in (
+              ("invalid-unit",["typed-plan",rules,invalid],"Incompatible resource kind or quantity dimension."),
+              ("legacy-scenario",["typed-plan",rules,"res://examples/profile.multichain.scenario.json"],"Expected wf.typed_plan.v1"),
+              ("legacy-rules",["typed-plan","res://examples/profile.multichain.json",scenario],"no implicit v3 migration"),
+          ):
+              out=scratch/(name+".refused.json")
+              run(name,[*args,out],False,message)
+              need(not out.exists(),name+" did not write")
+          need(originals=={str(p):sha(p) for p in [*reports.values(),repeat]},"all actual successful output bytes retained")
+          need(sources=={name:sha(Path("examples")/name) for name in sources},"all original source files untouched")
+          need(commands==11 and checks==70,"complete exact expected CLI invocation/assertion count")
+          print("TYPED_CLI_SMOKE commands="+str(commands)+" checks="+str(checks)+" failures=0")
+          PY
 
       - name: Reproduce regional and project examples
         shell: bash

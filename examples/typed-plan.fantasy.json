@@ -1,0 +1,149 @@
+{
+  "schema": "wf.typed_plan.v1",
+  "ruleset_id": "neutral_workshop",
+  "period_id": "test_interval",
+  "execution_mode": "SERIAL_PROCESSES_THEN_SERVICES",
+  "opening": [
+    {
+      "resource": "wool",
+      "amount": 1,
+      "unit": "kg"
+    },
+    {
+      "resource": "cloth",
+      "amount": 0,
+      "unit": "g"
+    },
+    {
+      "resource": "fiber_residue",
+      "amount": 0,
+      "unit": "g"
+    },
+    {
+      "resource": "tool_each",
+      "amount": 2,
+      "unit": "each"
+    },
+    {
+      "resource": "tool_mass_view",
+      "amount": 0,
+      "unit": "g"
+    }
+  ],
+  "stock_demands": [
+    {
+      "resource": "wool",
+      "amount": 0,
+      "unit": "g"
+    },
+    {
+      "resource": "cloth",
+      "amount": 2,
+      "unit": "kg"
+    },
+    {
+      "resource": "fiber_residue",
+      "amount": 50,
+      "unit": "g"
+    },
+    {
+      "resource": "tool_each",
+      "amount": 1,
+      "unit": "each"
+    },
+    {
+      "resource": "tool_mass_view",
+      "amount": 400,
+      "unit": "g"
+    }
+  ],
+  "service_demands": [
+    {
+      "resource": "repair_request",
+      "amount": 3,
+      "unit": "each"
+    }
+  ],
+  "capacity_budgets": [
+    {
+      "resource": "craft_work",
+      "amount": 90,
+      "unit": "worker_min"
+    }
+  ],
+  "elapsed_budget": {
+    "amount": 120,
+    "unit": "min"
+  },
+  "processes": [
+    {
+      "id": "wool_source",
+      "planned_batches": 2,
+      "batch_limit": 2,
+      "duration": {
+        "amount": 10,
+        "unit": "min"
+      },
+      "capacity": [
+        {
+          "resource": "craft_work",
+          "amount": 5,
+          "unit": "worker_min"
+        }
+      ]
+    },
+    {
+      "id": "weave",
+      "planned_batches": 3,
+      "batch_limit": 3,
+      "duration": {
+        "amount": 20,
+        "unit": "min"
+      },
+      "capacity": [
+        {
+          "resource": "craft_work",
+          "amount": 20,
+          "unit": "worker_min"
+        }
+      ]
+    },
+    {
+      "id": "tool_mass_display",
+      "planned_batches": 1,
+      "batch_limit": 1,
+      "duration": null,
+      "capacity": []
+    },
+    {
+      "id": "residue_sink",
+      "planned_batches": 2,
+      "batch_limit": 2,
+      "duration": {
+        "amount": 5,
+        "unit": "min"
+      },
+      "capacity": []
+    }
+  ],
+  "services": [
+    {
+      "id": "repair",
+      "planned_tasks": 3
+    }
+  ],
+  "external_budgets": [
+    {
+      "process": "wool_source",
+      "resource": "wool",
+      "amount": 1,
+      "unit": "kg"
+    },
+    {
+      "process": "residue_sink",
+      "resource": "fiber_residue",
+      "amount": 100,
+      "unit": "g"
+    }
+  ]
+}

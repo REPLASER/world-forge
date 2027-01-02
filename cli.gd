@@ -13,9 +13,45 @@ const C=preload("res://core/corridor.gd")
 const W=preload("res://core/studio.gd")
 const H=preload("res://core/hydrology.gd")
 const D=preload("res://core/adoption.gd")
+const RULES=preload("res://core/ruleset.gd")
+const COVERAGE=preload("res://core/plausibility.gd")
+const TYPED=preload("res://core/typed_plan.gd")
 
 func _initialize():
 	var args:=OS.get_cmdline_user_args()
+	if args.size()==4 and args[0] in ["typed-plan","validate-typed-plan"]:
+		var rules:=F.read_json(args[1]);var scenario:=F.read_json(args[2])
+		if not rules.ok:fail(rules.error);return
+		if not scenario.ok:fail(scenario.error);return
+		if args[0]=="validate-typed-plan":
+			var report:=F.read_json(args[3])
+			if not report.ok:fail(report.error);return
+			var verified:=TYPED.audit(rules.value,scenario.value,report.value)
+			if not verified.ok:fail(verified.error);return
+			print(JSON.stringify(verified));quit(0);return
+		var plan:=TYPED.solve(rules.value,scenario.value)
+		if not plan.ok:fail(plan.error);return
+		var saved:=write_review(args[3],plan.value)
+		if not saved.ok:fail(saved.error);return
+		print(JSON.stringify({"ok":true,"scope":plan.value.scope,"status":plan.value.status,"conserved":plan.value.conserved,"physical_or_service_authority":false}));quit(0);return
+	# Optional author review commands; no existing solver or schema changes.
+	if args.size()==3 and args[0]=="ruleset-check":
+		var doc:=F.read_json(args[1])
+		if not doc.ok:fail(doc.error);return
+		var checked:=RULES.checked(doc.value)
+		if not checked.ok:fail(checked.error);return
+		var saved:=write_review(args[2],checked.value)
+		if not saved.ok:fail(saved.error);return
+		print(JSON.stringify({"ok":true,"scope":checked.value.scope,"ruleset_id":checked.value.ruleset_id,"resource_count":checked.value.resource_count,"physical_or_service_authority":false}));quit(0);return
+	if args.size()==5 and args[0]=="plausibility-review":
+		var profile:=F.read_json(args[1]);var scenario:=F.read_json(args[2]);var report:=F.read_json(args[3])
+		for item in [profile,scenario,report]:
+			if not item.ok:fail(item.error);return
+		var checked:=COVERAGE.inspect(profile.value,scenario.value,report.value)
+		if not checked.ok:fail(checked.error);return
+		var saved:=write_review(args[4],checked.value)
+		if not saved.ok:fail(saved.error);return
+		print(JSON.stringify({"ok":true,"scope":checked.value.scope,"resource_count":checked.value.summary.resources_listed,"regional_complete":checked.value.regional_complete,"replayed":checked.value.replayed,"physical_or_service_authority":false}));quit(0);return
 	if args.size()==3 and args[0]=="adoption-template":
 		var preset:=F.read_json(args[1])
 		if not preset.ok:fail(preset.error);return
@@ -293,7 +329,7 @@ func _initialize():
 		quit(0)
 		return
 	if (args.size()!=7 and args.size()!=8) or args[0]!="generate":
-		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn | profile-compile PROFILE SCENARIO OUTPUT.json | validate-profile PROFILE SCENARIO PROJECT.json | bundle-export ATLAS_SOURCE REPORT NEW_DIRECTORY | validate-bundle ATLAS_SOURCE REPORT DIRECTORY | terrain-generate PARAMS OUTPUT.json | terrain-preview PARAMS OUTPUT.svg | validate-terrain PARAMS RESULT.json | terrain-mesh PARAMS RESULT.json OUTPUT.obj | site-generate TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.json | site-preview TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.svg | validate-sites TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json | site-atlas TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json OUTPUT.json | corridor-generate TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.json | corridor-preview TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.svg | validate-corridors TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json | corridor-atlas TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json OUTPUT.json | world-hydrology PRESET REPORT.json | validate-hydrology PRESET REPORT.json | world-hydrology-map PRESET grid|cartographic OUTPUT.svg | world-map PRESET STAGE STYLE OUTPUT.svg | world-build PRESET NEW_FOLDER | validate-world PRESET FOLDER | adoption-template PRESET OUTPUT.json | world-adopt PRESET AUTHOR_JSON NEW_FOLDER | validate-adoption PRESET AUTHOR_JSON FOLDER")
+		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn | profile-compile PROFILE SCENARIO OUTPUT.json | validate-profile PROFILE SCENARIO PROJECT.json | bundle-export ATLAS_SOURCE REPORT NEW_DIRECTORY | validate-bundle ATLAS_SOURCE REPORT DIRECTORY | terrain-generate PARAMS OUTPUT.json | terrain-preview PARAMS OUTPUT.svg | validate-terrain PARAMS RESULT.json | terrain-mesh PARAMS RESULT.json OUTPUT.obj | site-generate TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.json | site-preview TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.svg | validate-sites TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json | site-atlas TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json OUTPUT.json | corridor-generate TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.json | corridor-preview TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.svg | validate-corridors TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json | corridor-atlas TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json OUTPUT.json | world-hydrology PRESET REPORT.json | validate-hydrology PRESET REPORT.json | world-hydrology-map PRESET grid|cartographic OUTPUT.svg | world-map PRESET STAGE STYLE OUTPUT.svg | world-build PRESET NEW_FOLDER | validate-world PRESET FOLDER | adoption-template PRESET OUTPUT.json | world-adopt PRESET AUTHOR_JSON NEW_FOLDER | validate-adoption PRESET AUTHOR_JSON FOLDER | ruleset-check RULESET OUTPUT.json | plausibility-review PROFILE SCENARIO PROJECT_REPORT OUTPUT.json | typed-plan RULESET SCENARIO OUTPUT.json | validate-typed-plan RULESET SCENARIO REPORT.json")
 		return
 	for i in range(2,6):
 		if not args[i].is_valid_int(): fail("Invalid integer: "+args[i]); return
@@ -311,6 +347,13 @@ func _initialize():
 	if not saved.ok: fail(saved.error); return
 	print(JSON.stringify(F.validate(result.value)))
 	quit(0)
+
+# Review outputs contain authored declarations and can be sensitive. Write
+# only to the explicit new local JSON path; never modify source or v3 files.
+func write_review(path:String,doc:Dictionary)->Dictionary:
+	var body:String=T.json_text(doc)
+	if body.to_utf8_buffer().size()>F.MAX_BYTES:return F.issue("Review output exceeds the existing 2 MiB reader limit.")
+	return T.write_new(path,"json",body)
 
 func fail(message:String):
 	printerr(message)

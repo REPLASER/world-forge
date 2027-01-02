@@ -1,0 +1,256 @@
+{
+  "schema": "wf.profile_scenario.v1",
+  "profile_id": "neutral_multi_chain",
+  "period": "synthetic test interval",
+  "sites": [
+    {
+      "id": "farm",
+      "name": "Farm supply",
+      "archetype": "farm_role",
+      "seed": 42,
+      "width": 36,
+      "height": 24,
+      "reserved": [],
+      "max_occupied_cells": 160,
+      "base_quotas": {
+        "home": 1
+      },
+      "stock": {
+        "roots": 20,
+        "wool": 10,
+        "hides": 10
+      },
+      "demand": {},
+      "recipe_targets": {},
+      "provisioning_targets": {
+        "roots_store": 20,
+        "wool_store": 10,
+        "hide_store": 10,
+        "farm_yard": 20
+      }
+    },
+    {
+      "id": "landing",
+      "name": "Fish and water landing",
+      "archetype": "landing_role",
+      "seed": 43,
+      "width": 36,
+      "height": 24,
+      "reserved": [],
+      "max_occupied_cells": 160,
+      "base_quotas": {
+        "home": 1
+      },
+      "stock": {
+        "fish": 20,
+        "water": 20
+      },
+      "demand": {},
+      "recipe_targets": {},
+      "provisioning_targets": {
+        "fish_store": 20,
+        "water_tank": 20,
+        "landing_yard": 20
+      }
+    },
+    {
+      "id": "wood",
+      "name": "Wood workshop",
+      "archetype": "wood_role",
+      "seed": 44,
+      "width": 36,
+      "height": 24,
+      "reserved": [],
+      "max_occupied_cells": 160,
+      "base_quotas": {
+        "home": 1
+      },
+      "stock": {
+        "logs": 60
+      },
+      "demand": {},
+      "recipe_targets": {
+        "saw": 2
+      },
+      "provisioning_targets": {
+        "log_store": 60,
+        "timber_yard": 20,
+        "fuel_yard": 40
+      }
+    },
+    {
+      "id": "pit",
+      "name": "Declared ore depot",
+      "archetype": "pit_role",
+      "seed": 45,
+      "width": 36,
+      "height": 24,
+      "reserved": [],
+      "max_occupied_cells": 160,
+      "base_quotas": {
+        "home": 1
+      },
+      "stock": {
+        "ore": 10
+      },
+      "demand": {},
+      "recipe_targets": {},
+      "provisioning_targets": {
+        "ore_store": 10,
+        "ore_yard": 10
+      }
+    },
+    {
+      "id": "craft",
+      "name": "Textile and leather workshops",
+      "archetype": "craft_role",
+      "seed": 46,
+      "width": 36,
+      "height": 24,
+      "reserved": [],
+      "max_occupied_cells": 160,
+      "base_quotas": {
+        "home": 1
+      },
+      "stock": {},
+      "demand": {},
+      "recipe_targets": {
+        "weave": 1,
+        "treat_hide": 1
+      },
+      "provisioning_targets": {
+        "wool_receiving": 10,
+        "hide_receiving": 10,
+        "fabric_yard": 8,
+        "leather_yard": 8
+      }
+    },
+    {
+      "id": "forge",
+      "name": "Metal and tool workshops",
+      "archetype": "forge_role",
+      "seed": 47,
+      "width": 36,
+      "height": 24,
+      "reserved": [],
+      "max_occupied_cells": 160,
+      "base_quotas": {
+        "home": 1
+      },
+      "stock": {},
+      "demand": {},
+      "recipe_targets": {
+        "smelt": 1,
+        "make_tools": 1
+      },
+      "provisioning_targets": {
+        "ore_receiving": 10,
+        "fuel_receiving": 10,
+        "timber_receiving": 10,
+        "tool_yard": 18
+      }
+    },
+    {
+      "id": "market",
+      "name": "Market and food workshops",
+      "archetype": "market_role",
+      "seed": 48,
+      "width": 36,
+      "height": 24,
+      "reserved": [],
+      "max_occupied_cells": 160,
+      "base_quotas": {
+        "home": 1
+      },
+      "stock": {},
+      "demand": {
+        "roots": 10,
+        "fish": 10,
+        "water": 10,
+        "cloth": 8,
+        "leather": 8,
+        "timber": 10,
+        "fuelwood": 10,
+        "tools": 18,
+        "stew": 20,
+        "preserved_fish": 8
+      },
+      "recipe_targets": {
+        "cook": 1,
+        "smoke": 1
+      },
+      "provisioning_targets": {
+        "roots_receiving": 20,
+        "fish_receiving": 20,
+        "water_receiving": 20,
+        "market_fuel": 30
+      }
+    }
+  ],
+  "routes": [
+    {
+      "id": "farm_craft",
+      "a": "farm",
+      "b": "craft",
+      "capacity": 100,
+      "length": 1,
+      "enabled": true
+    },
+    {
+      "id": "farm_market",
+      "a": "farm",
+      "b": "market",
+      "capacity": 100,
+      "length": 1,
+      "enabled": true
+    },
+    {
+      "id": "landing_market",
+      "a": "landing",
+      "b": "market",
+      "capacity": 100,
+      "length": 1,
+      "enabled": true
+    },
+    {
+      "id": "wood_forge",
+      "a": "wood",
+      "b": "forge",
+      "capacity": 100,
+      "length": 1,
+      "enabled": true
+    },
+    {
+      "id": "wood_market",
+      "a": "wood",
+      "b": "market",
+      "capacity": 100,
+      "length": 1,
+      "enabled": true
+    },
+    {
+      "id": "pit_forge",
+      "a": "pit",
+      "b": "forge",
+      "capacity": 100,
+      "length": 1,
+      "enabled": true
+    },
+    {
+      "id": "craft_market",
+      "a": "craft",
+      "b": "market",
+      "capacity": 100,
+      "length": 1,
+      "enabled": true
+    },
+    {
+      "id": "forge_market",
+      "a": "forge",
+      "b": "market",
+      "capacity": 100,
+      "length": 1,
+      "enabled": true
+    }
+  ]
+}
