@@ -1,0 +1,137 @@
+{
+  "schema": "wf.typed_plan.v1",
+  "ruleset_id": "neutral_orbital_station",
+  "period_id": "test_interval",
+  "execution_mode": "SERIAL_PROCESSES_THEN_SERVICES",
+  "opening": [
+    {
+      "resource": "oxygen_feed",
+      "amount": 1,
+      "unit": "kg"
+    },
+    {
+      "resource": "oxygen_buffer",
+      "amount": 0,
+      "unit": "g"
+    },
+    {
+      "resource": "water_volume",
+      "amount": 4,
+      "unit": "l"
+    },
+    {
+      "resource": "water_mass_view",
+      "amount": 0,
+      "unit": "g"
+    },
+    {
+      "resource": "battery_energy",
+      "amount": 4,
+      "unit": "wh"
+    }
+  ],
+  "stock_demands": [
+    {
+      "resource": "oxygen_feed",
+      "amount": 0,
+      "unit": "g"
+    },
+    {
+      "resource": "oxygen_buffer",
+      "amount": 2500,
+      "unit": "g"
+    },
+    {
+      "resource": "water_volume",
+      "amount": 2,
+      "unit": "l"
+    },
+    {
+      "resource": "water_mass_view",
+      "amount": 2000,
+      "unit": "g"
+    },
+    {
+      "resource": "battery_energy",
+      "amount": 0,
+      "unit": "j"
+    }
+  ],
+  "service_demands": [
+    {
+      "resource": "dock_request",
+      "amount": 4,
+      "unit": "each"
+    }
+  ],
+  "capacity_budgets": [
+    {
+      "resource": "dock_slot",
+      "amount": 60,
+      "unit": "slot_min"
+    }
+  ],
+  "elapsed_budget": {
+    "amount": 90,
+    "unit": "min"
+  },
+  "processes": [
+    {
+      "id": "external_oxygen_source",
+      "planned_batches": 2,
+      "batch_limit": 2,
+      "duration": {
+        "amount": 10,
+        "unit": "min"
+      },
+      "capacity": []
+    },
+    {
+      "id": "oxygen_accounting",
+      "planned_batches": 2,
+      "batch_limit": 2,
+      "duration": {
+        "amount": 15,
+        "unit": "min"
+      },
+      "capacity": []
+    },
+    {
+      "id": "water_display",
+      "planned_batches": 1,
+      "batch_limit": 1,
+      "duration": null,
+      "capacity": []
+    },
+    {
+      "id": "energy_sink",
+      "planned_batches": 2,
+      "batch_limit": 2,
+      "duration": {
+        "amount": 5,
+        "unit": "min"
+      },
+      "capacity": []
+    }
+  ],
+  "services": [
+    {
+      "id": "dock",
+      "planned_tasks": 4
+    }
+  ],
+  "external_budgets": [
+    {
+      "process": "external_oxygen_source",
+      "resource": "oxygen_feed",
+      "amount": 1,
+      "unit": "kg"
+    },
+    {
+      "process": "energy_sink",
+      "resource": "battery_energy",
+      "amount": 4,
+      "unit": "wh"
+    }
+  ]
+}

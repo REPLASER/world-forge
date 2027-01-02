@@ -1,0 +1,264 @@
+{
+  "schema": "wf.ruleset.v1",
+  "id": "neutral_workshop",
+  "label": "Synthetic fantasy workshop declarations (not history)",
+  "period": {
+    "id": "test_interval",
+    "duration": {
+      "amount": 120,
+      "unit": "min"
+    }
+  },
+  "units": [
+    {
+      "id": "g",
+      "dimension": "mass",
+      "numerator": 1,
+      "denominator": 1
+    },
+    {
+      "id": "kg",
+      "dimension": "mass",
+      "numerator": 1000,
+      "denominator": 1
+    },
+    {
+      "id": "each",
+      "dimension": "count",
+      "numerator": 1,
+      "denominator": 1
+    },
+    {
+      "id": "min",
+      "dimension": "elapsed_time",
+      "numerator": 1,
+      "denominator": 1
+    },
+    {
+      "id": "worker_min",
+      "dimension": "worker_time",
+      "numerator": 1,
+      "denominator": 1
+    },
+    {
+      "id": "m",
+      "dimension": "length",
+      "numerator": 1000,
+      "denominator": 1
+    },
+    {
+      "id": "mm",
+      "dimension": "length",
+      "numerator": 1,
+      "denominator": 1
+    }
+  ],
+  "resources": [
+    {
+      "id": "wool",
+      "kind": "STOCK",
+      "unit": "g",
+      "category": "fiber"
+    },
+    {
+      "id": "cloth",
+      "kind": "STOCK",
+      "unit": "g",
+      "category": "fabric"
+    },
+    {
+      "id": "fiber_residue",
+      "kind": "STOCK",
+      "unit": "g",
+      "category": "remainder"
+    },
+    {
+      "id": "tool_each",
+      "kind": "STOCK",
+      "unit": "each",
+      "category": "equipment"
+    },
+    {
+      "id": "tool_mass_view",
+      "kind": "STOCK",
+      "unit": "g",
+      "category": "representation"
+    },
+    {
+      "id": "cart_cargo_flow",
+      "kind": "FLOW",
+      "unit": "kg",
+      "category": "transport"
+    },
+    {
+      "id": "repair_request",
+      "kind": "SERVICE_REQUEST",
+      "unit": "each",
+      "category": "service"
+    },
+    {
+      "id": "craft_work",
+      "kind": "CAPACITY",
+      "unit": "worker_min",
+      "category": "labor_capacity"
+    }
+  ],
+  "conversions": [
+    {
+      "id": "tool_mass_ref",
+      "from_resource": "tool_each",
+      "to_resource": "tool_mass_view",
+      "from_base": 1,
+      "to_base": 400,
+      "evidence_ref": "SYNTHETIC test ratio only: one counted item maps to a 400 g representation."
+    }
+  ],
+  "processes": [
+    {
+      "id": "wool_source",
+      "mode": "SOURCE",
+      "inputs": [],
+      "outputs": [
+        {
+          "resource": "wool",
+          "amount": 1,
+          "unit": "kg"
+        }
+      ],
+      "reference": "SYNTHETIC opening-source declaration, no actual farm yield.",
+      "conversion_id": null
+    },
+    {
+      "id": "weave",
+      "mode": "BALANCED",
+      "inputs": [
+        {
+          "resource": "wool",
+          "amount": 1,
+          "unit": "kg"
+        }
+      ],
+      "outputs": [
+        {
+          "resource": "cloth",
+          "amount": 900,
+          "unit": "g"
+        },
+        {
+          "resource": "fiber_residue",
+          "amount": 100,
+          "unit": "g"
+        }
+      ],
+      "reference": null,
+      "conversion_id": null
+    },
+    {
+      "id": "tool_mass_display",
+      "mode": "CONVERSION",
+      "inputs": [
+        {
+          "resource": "tool_each",
+          "amount": 1,
+          "unit": "each"
+        }
+      ],
+      "outputs": [
+        {
+          "resource": "tool_mass_view",
+          "amount": 400,
+          "unit": "g"
+        }
+      ],
+      "reference": null,
+      "conversion_id": "tool_mass_ref"
+    },
+    {
+      "id": "residue_sink",
+      "mode": "SINK",
+      "inputs": [
+        {
+          "resource": "fiber_residue",
+          "amount": 100,
+          "unit": "g"
+        }
+      ],
+      "outputs": [],
+      "reference": "SYNTHETIC accounting disposition only, not a physical disposal.",
+      "conversion_id": null
+    }
+  ],
+  "services": [
+    {
+      "id": "repair",
+      "request": {
+        "resource": "repair_request",
+        "amount": 1,
+        "unit": "each"
+      },
+      "capacity": [
+        {
+          "resource": "craft_work",
+          "amount": 30,
+          "unit": "worker_min"
+        }
+      ],
+      "duration": {
+        "amount": 30,
+        "unit": "min"
+      },
+      "reference": "SYNTHETIC task and capacity declaration, not actual work performed."
+    }
+  ],
+  "place_rules": [
+    {
+      "id": "supply_place",
+      "frame": "terrain_grid",
+      "required_tags": [
+        "cultivated",
+        "accessible"
+      ],
+      "max_slope_permille": 120,
+      "min_clearance": {
+        "amount": 3,
+        "unit": "m"
+      },
+      "reference": "Illustrative constraint, no real suitability."
+    },
+    {
+      "id": "workshop_place",
+      "frame": "terrain_grid",
+      "required_tags": [
+        "buildable"
+      ],
+      "max_slope_permille": 200,
+      "min_clearance": {
+        "amount": 2500,
+        "unit": "mm"
+      },
+      "reference": "Illustrative workshop placement constraint."
+    }
+  ],
+  "route_rules": [
+    {
+      "id": "cart_connection",
+      "frame": "terrain_grid",
+      "mode": "cart_track",
+      "from_place": "supply_place",
+      "to_place": "workshop_place",
+      "required_tags": [
+        "connected_path"
+      ],
+      "max_distance": {
+        "amount": 100,
+        "unit": "m"
+      },
+      "capacity": {
+        "resource": "cart_cargo_flow",
+        "amount": 4,
+        "unit": "kg"
+      },
+      "reference": "Synthetic cart route throughput and distance bounds; no path created."
+    }
+  ]
+}

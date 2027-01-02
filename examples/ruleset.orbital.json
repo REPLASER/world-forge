@@ -1,0 +1,281 @@
+{
+  "schema": "wf.ruleset.v1",
+  "id": "neutral_orbital_station",
+  "label": "Synthetic orbital-station declarations (not engineering)",
+  "period": {
+    "id": "test_interval",
+    "duration": {
+      "amount": 120,
+      "unit": "min"
+    }
+  },
+  "units": [
+    {
+      "id": "g",
+      "dimension": "mass",
+      "numerator": 1,
+      "denominator": 1
+    },
+    {
+      "id": "kg",
+      "dimension": "mass",
+      "numerator": 1000,
+      "denominator": 1
+    },
+    {
+      "id": "ml",
+      "dimension": "volume",
+      "numerator": 1,
+      "denominator": 1
+    },
+    {
+      "id": "l",
+      "dimension": "volume",
+      "numerator": 1000,
+      "denominator": 1
+    },
+    {
+      "id": "j",
+      "dimension": "energy",
+      "numerator": 1,
+      "denominator": 1
+    },
+    {
+      "id": "wh",
+      "dimension": "energy",
+      "numerator": 3600,
+      "denominator": 1
+    },
+    {
+      "id": "each",
+      "dimension": "count",
+      "numerator": 1,
+      "denominator": 1
+    },
+    {
+      "id": "min",
+      "dimension": "elapsed_time",
+      "numerator": 1,
+      "denominator": 1
+    },
+    {
+      "id": "slot_min",
+      "dimension": "slot_time",
+      "numerator": 1,
+      "denominator": 1
+    },
+    {
+      "id": "mm",
+      "dimension": "length",
+      "numerator": 1,
+      "denominator": 1
+    },
+    {
+      "id": "m",
+      "dimension": "length",
+      "numerator": 1000,
+      "denominator": 1
+    }
+  ],
+  "resources": [
+    {
+      "id": "oxygen_feed",
+      "kind": "STOCK",
+      "unit": "g",
+      "category": "life_support"
+    },
+    {
+      "id": "oxygen_buffer",
+      "kind": "STOCK",
+      "unit": "g",
+      "category": "life_support"
+    },
+    {
+      "id": "water_volume",
+      "kind": "STOCK",
+      "unit": "ml",
+      "category": "life_support"
+    },
+    {
+      "id": "water_mass_view",
+      "kind": "STOCK",
+      "unit": "g",
+      "category": "representation"
+    },
+    {
+      "id": "battery_energy",
+      "kind": "STOCK",
+      "unit": "j",
+      "category": "energy_storage"
+    },
+    {
+      "id": "supply_flow",
+      "kind": "FLOW",
+      "unit": "l",
+      "category": "transfer"
+    },
+    {
+      "id": "dock_request",
+      "kind": "SERVICE_REQUEST",
+      "unit": "each",
+      "category": "service"
+    },
+    {
+      "id": "dock_slot",
+      "kind": "CAPACITY",
+      "unit": "slot_min",
+      "category": "shared_facility"
+    }
+  ],
+  "conversions": [
+    {
+      "id": "water_mass_ref",
+      "from_resource": "water_volume",
+      "to_resource": "water_mass_view",
+      "from_base": 1,
+      "to_base": 1,
+      "evidence_ref": "SYNTHETIC representation ratio only; not measured water density."
+    }
+  ],
+  "processes": [
+    {
+      "id": "external_oxygen_source",
+      "mode": "SOURCE",
+      "inputs": [],
+      "outputs": [
+        {
+          "resource": "oxygen_feed",
+          "amount": 1,
+          "unit": "kg"
+        }
+      ],
+      "reference": "SYNTHETIC predeclared supply, no real atmospheric production.",
+      "conversion_id": null
+    },
+    {
+      "id": "oxygen_accounting",
+      "mode": "BALANCED",
+      "inputs": [
+        {
+          "resource": "oxygen_feed",
+          "amount": 1,
+          "unit": "kg"
+        }
+      ],
+      "outputs": [
+        {
+          "resource": "oxygen_buffer",
+          "amount": 1000,
+          "unit": "g"
+        }
+      ],
+      "reference": null,
+      "conversion_id": null
+    },
+    {
+      "id": "water_display",
+      "mode": "CONVERSION",
+      "inputs": [
+        {
+          "resource": "water_volume",
+          "amount": 2,
+          "unit": "l"
+        }
+      ],
+      "outputs": [
+        {
+          "resource": "water_mass_view",
+          "amount": 2000,
+          "unit": "g"
+        }
+      ],
+      "reference": null,
+      "conversion_id": "water_mass_ref"
+    },
+    {
+      "id": "energy_sink",
+      "mode": "SINK",
+      "inputs": [
+        {
+          "resource": "battery_energy",
+          "amount": 2,
+          "unit": "wh"
+        }
+      ],
+      "outputs": [],
+      "reference": "SYNTHETIC energy expenditure, no real device or efficiency.",
+      "conversion_id": null
+    }
+  ],
+  "services": [
+    {
+      "id": "dock",
+      "request": {
+        "resource": "dock_request",
+        "amount": 1,
+        "unit": "each"
+      },
+      "capacity": [
+        {
+          "resource": "dock_slot",
+          "amount": 20,
+          "unit": "slot_min"
+        }
+      ],
+      "duration": {
+        "amount": 20,
+        "unit": "min"
+      },
+      "reference": "SYNTHETIC docking task and slot capacity, not real scheduling."
+    }
+  ],
+  "place_rules": [
+    {
+      "id": "habitat_module",
+      "frame": "node_graph",
+      "required_tags": [
+        "pressurized",
+        "connected"
+      ],
+      "max_slope_permille": null,
+      "min_clearance": {
+        "amount": 2,
+        "unit": "m"
+      },
+      "reference": "Illustrative node requirements; not module qualification."
+    },
+    {
+      "id": "dock_module",
+      "frame": "node_graph",
+      "required_tags": [
+        "airlock",
+        "connected"
+      ],
+      "max_slope_permille": null,
+      "min_clearance": {
+        "amount": 1800,
+        "unit": "mm"
+      },
+      "reference": "Illustrative module/port requirements."
+    }
+  ],
+  "route_rules": [
+    {
+      "id": "module_connection",
+      "frame": "node_graph",
+      "mode": "sealed_port",
+      "from_place": "dock_module",
+      "to_place": "habitat_module",
+      "required_tags": [
+        "sealed_hatch"
+      ],
+      "max_distance": null,
+      "capacity": {
+        "resource": "supply_flow",
+        "amount": 10,
+        "unit": "l"
+      },
+      "reference": "Synthetic typed volume throughput; no geometry or hardware verification."
+    }
+  ]
+}
