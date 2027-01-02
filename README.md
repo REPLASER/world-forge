@@ -1,11 +1,11 @@
 # World Forge · procedural world design studio
-**Version 0.23 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+**Version 0.24 (development preview). MIT licensed.** [Русская версия](README.ru.md)
 
 World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
 
 **What works now**
 - Seeded continent/archipelago heightfields, including opt-in organic coast shapes, varying island sizes and ridge/lowland relief; schematic biomes and drainage, protected authored height locks, and exportable OBJ geometry.
-- Terrain-constrained settlement pads and corridor candidates, immutable authored site locks, explicit HOLD cases and an editable World Studio with numbered map previews.
+- Terrain-constrained settlement pads and corridor candidates, immutable authored site locks, explicit HOLD cases and an editable World Studio with numbered map previews and optional cartographic rendering.
 - Author-selected site/route designs bound to configurable genre profiles, recipes, stocks, demand and shared route capacity. Deficits remain visible when a site or route is unavailable; planned infrastructure does not vanish.
 - Existing-layout metric/road/reserve/provenance audits, local settlement workbench with editable kits and reserve brush, exact replay, portable JSON/CSV/OBJ and standard Godot blockout scenes.
 
@@ -356,3 +356,18 @@ python tools/read_terrain.py organic-continent/terrain.json organic-continent/te
 ```
 
 Use the same workflow for `world.organic.islands.json` and `world.organic.alternate.json`. The output retains the complete source parameters and derived local coordinates, including author locks. Keep private source private. To run the native Studio regression after importing the project, use `godot --headless --path . --script res://tests/organic_ui.gd`. This is a design-time procedural heightfield, not a final art asset. For exact local metre import into Godot, disable mesh compression in the OBJ Import panel as described in the terrain section.
+
+
+## Cartographic view (0.24)
+
+In World Studio select **Cartographic** instead of Grid. This changes the presentation only. Each exported OBJ triangle is clipped at the real sea level using rational linear interpolation of its original vertex heights. 200 m contour lines follow the same triangles; saddle cases follow the OBJ's actual diagonal rather than an invented connection. Elevation tint and derived slope shading improve the map's legibility; select Grid for the original schematic biome raster and exact previous preview. No additional terrain samples or geographic edits are created. The half-cell margin outside sample centers is not modeled.
+
+Terrain, Sites and Corridors display the cartographic base at the same sample coordinates. Candidate site and route markers do not move; the existing graph, full drainage and HOLD outcomes are unchanged. Design can use the presentation layer without changing its author declaration. **Map SVG** saves the currently selected candidate-stage style to a new local path; disabled in Design because an approved overlay is not part of the candidate SVG. This is separate from the unchanged ten-file world export and its exact validation. Invalid/stale source or style cannot write a map.
+
+CLI:
+```
+godot --headless --path . --script res://cli.gd -- world-map res://examples/world.organic.continent.json terrain cartographic terrain-map.svg
+python tools/read_cartography.py organic-continent/terrain.json terrain-map.svg
+```
+
+First create the matching terrain report with the existing world-build example above. world-map PRESET terrain|sites|corridors grid|cartographic OUTPUT.svg replays the explicit source; new SVG only. The independent consumer verifies the clipped base polygon/coast/contour geometry at the published 0.001 SVG pixel precision; it does not verify color, physical accessibility or other overlays. The source remains the same integer heightfield and exact OBJ, not the illustrated SVG. It is not a high-resolution terrain generator, hydraulic model or source anonymizer. Its normal runoff graph can retain closed sinks; later hydrology work requires explicit algorithms rather than cosmetic river painting.

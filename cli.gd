@@ -31,6 +31,15 @@ func _initialize():
 		if not result.ok:fail(result.error);return
 		print(JSON.stringify(result));quit(0);return
 
+	if args.size()==5 and args[0]=="world-map":
+		if args[2] not in ["terrain","sites","corridors"] or args[3] not in ["grid","cartographic"]:fail("Expected world-map PRESET terrain|sites|corridors grid|cartographic OUTPUT.svg");return
+		var doc:=F.read_json(args[1])
+		if not doc.ok:fail(doc.error);return
+		var built:=W.generate(doc.value)
+		if not built.ok:fail(built.error);return
+		var saved:=W.save_map(built,args[2],args[3]=="cartographic",args[4])
+		if not saved.ok:fail(saved.error);return
+		print(JSON.stringify({"ok":true,"stage":args[2],"style":args[3],"presentation_only":true,"terrain_samples_changed":0}));quit(0);return
 	if args.size()==3 and (args[0] in ["world-build","validate-world"]):
 		var doc:=F.read_json(args[1])
 		if not doc.ok:fail(doc.error);return
@@ -260,7 +269,7 @@ func _initialize():
 		quit(0)
 		return
 	if (args.size()!=7 and args.size()!=8) or args[0]!="generate":
-		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn | profile-compile PROFILE SCENARIO OUTPUT.json | validate-profile PROFILE SCENARIO PROJECT.json | bundle-export ATLAS_SOURCE REPORT NEW_DIRECTORY | validate-bundle ATLAS_SOURCE REPORT DIRECTORY | terrain-generate PARAMS OUTPUT.json | terrain-preview PARAMS OUTPUT.svg | validate-terrain PARAMS RESULT.json | terrain-mesh PARAMS RESULT.json OUTPUT.obj | site-generate TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.json | site-preview TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.svg | validate-sites TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json | site-atlas TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json OUTPUT.json | corridor-generate TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.json | corridor-preview TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.svg | validate-corridors TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json | corridor-atlas TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json OUTPUT.json | world-build PRESET NEW_FOLDER | validate-world PRESET FOLDER | adoption-template PRESET OUTPUT.json | world-adopt PRESET AUTHOR_JSON NEW_FOLDER | validate-adoption PRESET AUTHOR_JSON FOLDER")
+		fail("generate CATALOG SEED WIDTH HEIGHT TARGET OUTPUT [MASK_JSON] | program CATALOG SEED WIDTH HEIGHT BRIEF OUTPUT [MASK_JSON] | validate PLAN | scene PLAN SCALE_M OUTPUT.tscn | region INPUT OUTPUT.json | validate-region INPUT RESULT | project SPEC OUTPUT.json | validate-project SPEC REPORT | project-site REPORT SITE OUTPUT.json | metric SITE OUTPUT.json | metric-preview SITE OUTPUT.svg | validate-metric SITE REPORT | atlas SOURCE OUTPUT.json | atlas-preview SOURCE OUTPUT.svg | validate-atlas SOURCE REPORT | atlas-site SOURCE REPORT SITE_ID OUTPUT.json_OR_tscn | profile-compile PROFILE SCENARIO OUTPUT.json | validate-profile PROFILE SCENARIO PROJECT.json | bundle-export ATLAS_SOURCE REPORT NEW_DIRECTORY | validate-bundle ATLAS_SOURCE REPORT DIRECTORY | terrain-generate PARAMS OUTPUT.json | terrain-preview PARAMS OUTPUT.svg | validate-terrain PARAMS RESULT.json | terrain-mesh PARAMS RESULT.json OUTPUT.obj | site-generate TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.json | site-preview TERRAIN_PARAMS TERRAIN_RESULT REQUESTS OUTPUT.svg | validate-sites TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json | site-atlas TERRAIN_PARAMS TERRAIN_RESULT REQUESTS REPORT.json OUTPUT.json | corridor-generate TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.json | corridor-preview TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS OUTPUT.svg | validate-corridors TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json | corridor-atlas TERRAIN_PARAMS TERRAIN_RESULT SITE_REQUESTS SITE_REPORT CORRIDORS REPORT.json OUTPUT.json | world-map PRESET STAGE STYLE OUTPUT.svg | world-build PRESET NEW_FOLDER | validate-world PRESET FOLDER | adoption-template PRESET OUTPUT.json | world-adopt PRESET AUTHOR_JSON NEW_FOLDER | validate-adoption PRESET AUTHOR_JSON FOLDER")
 		return
 	for i in range(2,6):
 		if not args[i].is_valid_int(): fail("Invalid integer: "+args[i]); return
