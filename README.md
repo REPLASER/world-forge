@@ -1,5 +1,5 @@
 # World Forge · procedural world design studio
-**Version 0.30 (development preview). MIT licensed.** [Русская версия](README.ru.md)
+**Version 0.31 (development preview). MIT licensed.** [Русская версия](README.ru.md)
 
 World Forge is a local, reproducible tool for planning interconnected game worlds in Godot. It connects generated geography, candidate settlement locations and routes, explicit author design decisions, conserved economic planning, and reusable local building layouts.
 
@@ -50,6 +50,11 @@ For a portable 3D blockout, select the grid size in metres (0.5–8) and **Godot
 ```
 godot --headless --path . --script res://cli.gd -- scene my-plan.json 2.0 my-blockout.tscn
 ```
+### Continue directly from scenario to declaration (0.31)
+Open **Design → Quick start: profile to design** for the short bilingual workflow. In a classic Islands world, choose a compatible bundled profile in the scenario editor, enter the scenario and save a new local JSON. **Continue to declaration** appears as an explicit enabled action only after saving and verifying that exact file. It opens the declaration wizard with the same validated profile and scenario as local copies; every site, cell size, route and reference selection remains empty. Editing the draft, changing candidate source/profile, or modifying the saved file invalidates the handoff. Cancel preserves existing author data, and no authority is created until explicit author choices pass adoption validation.
+
+For an exported portable build the wizard also offers **Choose built-in profile only** for compatible neutral profiles, then open your separately saved scenario. There is no need to browse the internal packaged examples. Existing local profile/scenario pickers and the explicit neutral example remain available. Custom profiles still require an explicit matching world profile ID and appropriate site/route requirements; they are never silently assigned. **World export** writes terrain/candidates; **Design → Export design folder** writes the separately accepted declaration and calculated local plans. Neither verifies physical rights.
+
 ### Author a profile and kit catalog (0.30)
 In **World Studio → Design → Profile & catalog editor**, start an independent blank profile. Enter an explicit ID/label, select the only currently supported quantity unit (grams), and list ordered resource IDs one per line. Create compact grid kits with explicit ID, name, color, variant count, X,Z footprint cells (one comma-separated pair per line) and an outward door coordinate/direction. Alternatively explicitly import a local valid catalog or the catalog from a valid profile; importing the catalog does not import its economy.
 
