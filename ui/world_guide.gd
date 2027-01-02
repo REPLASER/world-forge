@@ -32,6 +32,9 @@ var steps:Array[Button]=[]
 var advanced:CheckButton
 var demo_menu:MenuButton
 var design_actions:VBoxContainer
+var metrics_row:HBoxContainer
+var metric_captions:Array[Label]=[]
+var metric_values:Array[Label]=[]
 var profile:Button
 var scenario:Button
 var declaration:Button
@@ -66,6 +69,7 @@ func build(owner,refs:Dictionary):
 	studio=owner
 	# Only the guided Studio has the compact presentation tokens.
 	refs.layout.theme=THEME.make()
+	_build_metrics()
 	for old in [studio.continent_button,studio.islands_button,studio.organic_menu,studio.stage_picker]:old.hide()
 	var nav:=HBoxContainer.new();refs.layout.add_child(nav);refs.layout.move_child(nav,2)
 	previous=button(nav,"← Назад","← Previous",move_step.bind(-1))
@@ -132,6 +136,53 @@ func build(owner,refs:Dictionary):
 	hint.add_theme_color_override("font_color",THEME.MUTED)
 	studio.style_picker.select(1)
 	begin_template()
+
+# Existing right-hand details budget is shared with a compact, view-only strip.
+func _build_metrics():
+	var parent:VBoxContainer=studio.details.get_parent()
+	metrics_row=HBoxContainer.new();parent.add_child(metrics_row);parent.move_child(metrics_row,studio.details.get_index())
+	metrics_row.add_theme_constant_override("separation",6)
+	metrics_row.custom_minimum_size.y=48
+	metrics_row.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	for i in 4:
+		var card:=PanelContainer.new();metrics_row.add_child(card)
+		card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var panel:=THEME.box(THEME.PANEL,THEME.STROKE.darkened(.22),1,5,5)
+		panel.set_content_margin(SIDE_TOP,2);panel.set_content_margin(SIDE_BOTTOM,2)
+		card.add_theme_stylebox_override("panel",panel)
+		card.mouse_filter=Control.MOUSE_FILTER_STOP;card.mouse_force_pass_scroll_events=true
+		var stack:=VBoxContainer.new();card.add_child(stack);stack.add_theme_constant_override("separation",0)
+		stack.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		var caption:=Label.new();stack.add_child(caption)
+		caption.add_theme_font_size_override("font_size",13);caption.add_theme_color_override("font_color",THEME.MUTED)
+		caption.clip_text=true;caption.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		var value:=Label.new();stack.add_child(value);value.clip_text=true;value.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		value.add_theme_font_size_override("font_size",19)
+		caption.mouse_filter=Control.MOUSE_FILTER_IGNORE;value.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		metric_captions.append(caption);metric_values.append(value)
+		value.resized.connect(_fit_metric_value.bind(value))
+	metrics_row.hide()
+
+func _fit_metric_value(value:Label):
+	var font:Font=value.get_theme_font("font")
+	var chosen:=19
+	while chosen>12 and font.get_string_size(value.text,HORIZONTAL_ALIGNMENT_LEFT,-1,chosen).x>value.size.x:chosen-=1
+	if value.get_theme_font_size("font_size")!=chosen:value.add_theme_font_size_override("font_size",chosen)
+
+func _refresh_metrics(data:Dictionary,visible_now:bool):
+	var cards:Array=Handoff.metric_cards(data,studio.ru) if visible_now else []
+	metrics_row.visible=cards.size()==4
+	for i in metric_values.size():
+		var value:Label=metric_values[i];var caption:Label=metric_captions[i]
+		var card:Control=metrics_row.get_child(i)
+		if not metrics_row.visible:
+			value.text="";caption.text="";card.tooltip_text="";continue
+		var entry:Dictionary=cards[i]
+		caption.text=entry.caption;value.text=entry.value
+		value.add_theme_color_override("font_color",Color("#f2a66d") if entry.attention else THEME.TEXT)
+		card.tooltip_text=entry.caption+": "+entry.value+"\n"+entry.help
+		_fit_metric_value(value)
+	studio._detail_budget()
 
 func language():
 	form.set_item_text(0,say("Континент","Continent"));form.set_item_text(1,say("Архипелаг","Archipelago"))
@@ -210,6 +261,7 @@ func refresh():
 	var adopted:bool=studio.author_ready()
 	var stage:int=studio.stage_picker.selected
 	var handoff:Dictionary=Handoff.snapshot(studio.author_result) if adopted else {}
+	_refresh_metrics(handoff,ready and adopted and stage==3)
 	# Existing validation is context-specific only in the guided Studio.
 	studio.validate_button.text=say("Проверить проект","Validate design") if adopted and stage==3 else say("Проверить карту","Validate draft")
 	studio.validate_button.tooltip_text=say("Сверить папку с текущим принятым проектом, не незавершённым вводом.","Compare a folder with the current accepted design, not pending input.") if adopted and stage==3 else say("Сверить папку черновой карты с текущими кандидатами.","Compare a draft map folder with the current candidates.")
@@ -336,7 +388,7 @@ func prospective(built:Dictionary,stage:int)->Dictionary:
 	if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:
 		style=0;body=W.svg(built,layer,false);raster=Image.new()
 		if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:refuse("Map preview could not be rendered.");return {}
-	return {"kind":"candidate","built":built,"stage":stage,"style":style,"raster":raster}
+	return {"kind":"candidate","built":built,"stage":stage,"style":style,"raster":raster,"svg_sha":body.sha256_text()}
 
 func request_author(spec:Dictionary,document:Dictionary,label_text:String,is_demo:bool)->bool:
 	var checked:=D.adopt(spec,document)
@@ -386,8 +438,8 @@ func commit(p:Dictionary):
 		studio._drop_author();studio.hydro_result={};studio.hydro_error=""
 		studio.result=p.built;studio.source=p.built.preset;studio.dirty=false
 		studio.author_doc=p.author;studio.author_result=p.adopted;studio.author_label=p.label;studio.author_demo=p.demo
-		studio.populate(studio.source);studio._render(p.raster);studio._exports()
-	else:studio._accept_built(p.built,p.raster)
+		studio.populate(studio.source);studio._render(p.raster,p.svg_sha);studio._exports()
+	else:studio._accept_built(p.built,p.raster,p.svg_sha)
 
 func resumed():
 	input_active=false;draft={};cancel_pending();refresh()

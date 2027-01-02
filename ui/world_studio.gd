@@ -15,6 +15,7 @@ const T=preload("res://core/terrain.gd")
 const H=preload("res://core/hydrology.gd")
 const Guide=preload("res://ui/world_guide.gd")
 const Handoff=preload("res://ui/design_handoff.gd")
+const THEME=preload("res://ui/studio_theme.gd")
 const AtlasMetrics=preload("res://ui/atlas_view_metrics.gd")
 const AtlasLegend=preload("res://ui/atlas_legend.gd")
 const MapPreview=preload("res://ui/map_preview.gd")
@@ -93,6 +94,7 @@ var advanced_text:TextEdit
 var author_menu:MenuButton
 var privacy:ConfirmationDialog
 var privacy_review_body:RichTextLabel
+var privacy_review_theme:Theme
 var start_guide:AcceptDialog
 var resume_dialog:ConfirmationDialog
 var resume_pending:Dictionary={}
@@ -400,8 +402,8 @@ func apply_source(spec:Variant)->bool:
 	if not built.ok:_fail(str(built.error));return false
 	return _accept_built(built)
 
-func _accept_built(built:Dictionary,verified_raster:Image=null)->bool:
-	_drop_author();hydro_result={};hydro_error="";source=built.preset;result=built;dirty=false;populate(source);_render(verified_raster);_exports()
+func _accept_built(built:Dictionary,verified_raster:Image=null,verified_svg_sha:String="")->bool:
+	_drop_author();hydro_result={};hydro_error="";source=built.preset;result=built;dirty=false;populate(source);_render(verified_raster,verified_svg_sha);_exports()
 	return not dirty
 
 func load_preset(path:String)->bool:
@@ -437,7 +439,7 @@ func _commit_requirements(built:Dictionary,pin:String)->bool:
 		if body.is_empty() or probe.load_svg_from_string(body,1.0)!=OK:return false
 	if guided_mode:
 		guide.resumed();stage_picker.select(2 if stage=="corridors" else (1 if stage=="sites" else 0));style_picker.select(use_style)
-		return _accept_built(built,probe)
+		return _accept_built(built,probe,body.sha256_text())
 	return _accept_built(built)
 
 func _advanced():
@@ -477,13 +479,17 @@ func _atlas_ui():
 	_map_view_controls()
 	if not is_instance_valid(atlas_legend) or not is_instance_valid(details):return
 	var active:bool=atlas_readable() and not dirty and not result.is_empty() and preview.texture!=null
-	atlas_legend.visible=active;details.custom_minimum_size.y=88 if active else 106
+	atlas_legend.visible=active;_detail_budget()
 	style_picker.custom_minimum_size.x=176.0 if atlas_readable() else 152.0
 	save_map_button.tooltip_text=say("Атлас только для просмотра; SVG доступен в сетке или картографии.","Atlas preview only; use Grid or Cartographic for SVG.") if atlas_readable() else say("Новый локальный SVG; не подтверждение физических прав.","Local SVG; no physical approval.")
 	if not active:atlas_legend.clear_view();return
 	var metric:Dictionary=AtlasMetrics.metric_frame(result.terrain,dirty)
 	if not metric.ok:atlas_legend.set_view(metric,stage_key(),result.terrain,ru,Vector2.ZERO,Vector2.ZERO,Vector2.ZERO);return
 	atlas_legend.set_view(metric,stage_key(),result.terrain,ru,sample_center([0,0]),sample_center([metric.width-1,0]),sample_center([0,metric.height-1]))
+
+func _detail_budget():
+	var show_metrics:bool=guided_mode and guide!=null and is_instance_valid(guide.metrics_row) and guide.metrics_row.visible
+	details.custom_minimum_size.y=52 if show_metrics else (88 if atlas_legend.visible else 106)
 
 func _atlas_fit_rect()->Rect2:return preview.map_rect()
 
@@ -541,7 +547,37 @@ func _localized_status(code:String)->String:
 		"HOLD_OUTPUT_LIMIT":return "HOLD: лимит вывода"
 	return code
 
-func _render(verified_raster:Image=null):
+func _map_svg(stage:String)->String:
+	return H.svg_text(result.terrain,hydro_result,cartographic()) if stage=="hydrology" and not hydro_result.is_empty() else W.svg(result,"corridors" if stage=="design" else ("terrain" if stage=="hydrology" else stage),cartographic(),atlas_readable())
+
+# Regenerate the already rendered SVG only on the first 200%+ view of its
+# exact identity. No retained full SVG, no new model/geometry, no export write.
+func _load_map_detail(svg_sha:String,full_size:Vector2i,crop:Rect2i,source_sha:String,stage:String,style:int)->Texture2D:
+	if dirty or result.is_empty() or stage_key()!=stage or style_picker.selected!=style or map_source_pin.sha256_text()!=source_sha or T.json_text(source)!=map_source_pin:return null
+	# Exact canvas contracts from terrain/cartography, siting.gd and
+	# corridor.gd. Corridor requests are validated with MAX_ROUTES=32.
+	# Unknown future dimensions retain 1x; max 2320x2708 RGBA8 <24 MiB.
+	var height:=690
+	match stage:
+		"terrain","hydrology":pass
+		"sites":height=925
+		"corridors","design":
+			var count:int=result.corridors.routes.size()
+			if count<1 or count>32:return null
+			height=1002+T.div_floor(count+1,2)*22
+		_:return null
+	if full_size!=Vector2i(1160,height) or full_size.x*full_size.y*16>24*1024*1024 or crop.size.x<=0 or crop.size.y<=0 or not Rect2i(Vector2i.ZERO,full_size).encloses(crop):return null
+	var body:String=_map_svg(stage)
+	if body.is_empty() or body.sha256_text()!=svg_sha or body.to_utf8_buffer().size()>12000000:return null
+	var detailed:=Image.new()
+	if detailed.load_svg_from_string(body,2.0)!=OK or detailed.get_size()!=full_size*2:return null
+	var doubled:=Rect2i(crop.position*2,crop.size*2)
+	if not Rect2i(Vector2i.ZERO,detailed.get_size()).encloses(doubled):return null
+	var region:=detailed.get_region(doubled)
+	if region.is_empty() or region.get_size()!=crop.size*2:return null
+	return ImageTexture.create_from_image(region)
+
+func _render(verified_raster:Image=null,verified_svg_sha:String=""):
 	_sync_atlas_style()
 	if not source.is_empty():
 		var count:=0
@@ -594,8 +630,9 @@ func _render(verified_raster:Image=null):
 		notice.text=say("Расчёт возможности перелива, не реальная вода. Высоты и условия площадок не меняются; локальный отчёт может быть конфиденциальным.","Hypothetical overflow, not water. Terrain and site constraints unchanged; local report may be sensitive.")
 	hydro_button.visible=stage=="hydrology";hydro_button.disabled=hydro_result.is_empty()
 	save_map_button.disabled=atlas_readable() or stage=="design" or (stage=="hydrology" and hydro_result.is_empty())
+	var svg_sha:String=verified_svg_sha
 	if verified_raster==null:
-		var body:String=H.svg_text(t,hydro_result,cartographic()) if stage=="hydrology" and not hydro_result.is_empty() else W.svg(result,"corridors" if stage=="design" else ("terrain" if stage=="hydrology" else stage),cartographic(),atlas_readable())
+		var body:String=_map_svg(stage)
 		if body.is_empty() or raster.load_svg_from_string(body,1.0)!=OK:
 			if atlas_readable():
 				style_picker.select(1);atlas_preferred=false;_render();status.text=say("Атлас недоступен; показана картография.","Atlas unavailable; Cartographic shown.");return
@@ -607,12 +644,15 @@ func _render(verified_raster:Image=null):
 				preview.texture=null;save_map_button.disabled=true;_refresh_markers()
 				status.text=say("Вид карты недоступен; исходный мир сохранён.","Map view unavailable; original world retained.");return
 			_fail(say("Не удалось создать карту.","Map render failed."));return
+		svg_sha=body.sha256_text()
 	var w:int=t.parameters.width;var h:int=t.parameters.height;var scale:=minf(790.0/float(w),510.0/float(h))
 	var crop:=Rect2i(16,72,ceili(float(w)*scale)+24,ceili(float(h)*scale)+24)
 	var next_map_source_pin:=T.json_text(source)
 	if next_map_source_pin!=map_source_pin:
 		map_source_pin=next_map_source_pin;preview.reset_view()
-	preview.texture=ImageTexture.create_from_image(raster.get_region(crop));_refresh_markers()
+	var source_sha:String=next_map_source_pin.sha256_text()
+	var detail_identity:String="" if svg_sha.is_empty() else "%s|%s|%d|%s|%s|%s"%[source_sha,stage,style_picker.selected,svg_sha,str(crop),str(raster.get_size())]
+	preview.set_raster(ImageTexture.create_from_image(raster.get_region(crop)),detail_identity,_load_map_detail.bind(svg_sha,raster.get_size(),crop,source_sha,stage,style_picker.selected));_refresh_markers()
 	var lines:=PackedStringArray([])
 	if stage=="hydrology":
 		if hydro_result.is_empty():lines.append(hydro_error)
@@ -1045,6 +1085,7 @@ func _preview_resume(path:String):
 			_resume_refuse("Saved map render unavailable.");return
 	resume_pending=replay
 	resume_pending["raster"]=raster
+	resume_pending["svg_sha"]=body.sha256_text()
 	resume_pending["cartographic"]=use_cartography
 	resume_state_pin=_resume_pin()
 	var identity:String="%s / %s / %s / %s"%[replay.adopted.world.preset.id,replay.author.profile.id,replay.author.scenario.period,replay.author.id]
@@ -1073,7 +1114,7 @@ func _confirm_resume():
 	populate(source)
 	if guided_mode:guide.resumed()
 	stage_picker.select(3);style_picker.select(1 if chosen.cartographic else 0)
-	_render(chosen.raster);_exports()
+	_render(chosen.raster,chosen.svg_sha);_exports()
 	status.text=say("Открыт сохранённый проект: ","Opened saved design: ")+str(author_doc.id)+" | "+status.text
 
 func _request_author_save():
@@ -1100,7 +1141,7 @@ func _request_author_export():
 			privacy.title=say("Результат и локальный экспорт","Design result & local export")
 			privacy.get_ok_button().text=say("Выбрать новую папку","Choose new folder")
 			privacy.get_cancel_button().text=say("Отмена","Cancel")
-			_show_privacy_review(Handoff.export_prompt(summary,ru))
+			_show_privacy_review(Handoff.export_sections(summary,ru))
 			return
 	privacy.popup_centered(Vector2i(590,240))
 
@@ -1109,23 +1150,40 @@ func _request_author_export():
 # has a bounded logical size and never removes information or consent.
 # https://docs.godotengine.org/en/stable/classes/class_acceptdialog.html
 # https://docs.godotengine.org/en/stable/classes/class_richtextlabel.html
-func _show_privacy_review(text:String):
+func _show_privacy_review(sections:Array):
 	if not is_instance_valid(privacy_review_body):
 		privacy_review_body=RichTextLabel.new();privacy.add_child(privacy_review_body)
 		privacy_review_body.bbcode_enabled=false;privacy_review_body.fit_content=false
 		privacy_review_body.scroll_active=true;privacy_review_body.selection_enabled=true
 		privacy_review_body.focus_mode=Control.FOCUS_ALL
-		privacy_review_body.add_theme_font_size_override("normal_font_size",16)
+		privacy_review_body.add_theme_font_size_override("normal_font_size",15)
+	if privacy_review_theme==null:
+		privacy_review_theme=THEME.make()
+		privacy_review_theme.set_stylebox("panel","AcceptDialog",THEME.box(THEME.BG,THEME.STROKE,1,6,8))
+		privacy_review_theme.set_color("title_color","Window",THEME.TEXT)
+	privacy.theme=privacy_review_theme
+	privacy.get_ok_button().theme_type_variation="PrimaryButton"
 	var body_size:=Vector2(clampf(size.x-80.0,320.0,640.0),clampf(size.y-120.0,240.0,440.0))
 	privacy_review_body.custom_minimum_size=body_size
 	privacy.dialog_text="";privacy.get_label().hide()
-	privacy_review_body.text=text;privacy_review_body.show()
+	_fill_privacy_review(sections);privacy_review_body.show()
 	privacy.popup_centered(Vector2i(body_size)+Vector2i(20,60))
 	privacy_review_body.scroll_to_line.call_deferred(0)
 
+func _fill_privacy_review(sections:Array):
+	# Trusted headings are styled; author content is literal text, never BBCode.
+	privacy_review_body.clear()
+	for i in sections.size():
+		var section:Dictionary=sections[i]
+		if i>0:privacy_review_body.add_text("\n\n")
+		privacy_review_body.push_color(THEME.GOLD);privacy_review_body.push_bold()
+		privacy_review_body.add_text(section.title);privacy_review_body.pop();privacy_review_body.pop()
+		privacy_review_body.add_text("\n"+section.body)
+
 func _reset_privacy_review_body():
+	privacy.theme=null;privacy.get_ok_button().theme_type_variation=""
 	if is_instance_valid(privacy_review_body):
-		privacy_review_body.hide();privacy_review_body.text=""
+		privacy_review_body.hide();privacy_review_body.clear()
 		privacy_review_body.custom_minimum_size=Vector2.ZERO
 		privacy.get_label().show()
 
@@ -1140,7 +1198,7 @@ func _confirm_author_export():
 func _design_detail_lines()->PackedStringArray:
 	var out:=PackedStringArray([])
 	var snapshot:Dictionary=Handoff.snapshot(author_result) if guided_mode and author_ready() else {}
-	if not snapshot.is_empty():out.append_array(Handoff.lines(snapshot,ru))
+	if not snapshot.is_empty():out.append_array(Handoff.detail_lines(snapshot,ru))
 	out.append_array(PackedStringArray(_author_details()))
 	if guided_mode:
 		if author_ready():out.append_array(Handoff.exact_reasons(snapshot,ru))

@@ -35,6 +35,30 @@ static func snapshot(adopted:Dictionary)->Dictionary:
 	var held:bool=actual.atlas_status!="PASS_DESIGN_ONLY" or world.bundle_status!="DESIGN_ONLY" or not actual.regional_complete or not actual.all_local_plans_generated
 	return {"sites":project.sites.size(),"plans":world.planned_site_count,"buildings":buildings,"placements":world.placement_rows,"enabled":actual.enabled_routes,"disabled":actual.disabled_routes,"unmet":unmet,"shortages":shortages,"routes":routes,"local_plans":plans,"atlas_status":actual.atlas_status,"bundle_status":world.bundle_status,"regional_complete":actual.regional_complete,"all_local_plans":actual.all_local_plans_generated,"atlas_holds":report.holds,"placement_holds":world.placement_diagnostics.size(),"held":held,"reasons":reasons,"files":D.OUTER_FILES.size()+bundle.files.size()}
 
+static func metric_cards(data:Dictionary,ru:bool)->Array:
+	if data.is_empty():return []
+	var declared:int=int(data.enabled)+int(data.disabled)
+	return [
+		{"caption":say(ru,"Планы поселений","Settlement plans"),"value":"%d/%d"%[data.plans,data.sites],"help":say(ru,"Созданные локальные планы / все поселения проекта.","Generated local plans / all design settlements."),"attention":data.plans!=data.sites},
+		{"caption":say(ru,"Здания по плану","Planned buildings"),"value":str(data.buildings),"help":say(ru,"Здания в проектных планах, не физически построенные объекты.","Buildings in design plans, not physically built objects."),"attention":false},
+		{"caption":say(ru,"Маршруты вкл.","Routes enabled") if declared>0 else say(ru,"Нет маршрутов","No declared routes"),"value":"%d/%d"%[data.enabled,declared] if declared>0 else "—","help":say(ru,"Включённые / все явно заданные маршруты. Это декларация, а не факт проезда.","Enabled / all explicitly declared routes. This is a declaration, not proof of a traversable road.") if declared>0 else say(ru,"В проекте нет явно заданных маршрутов.","No explicit routes are declared in this design."),"attention":data.disabled>0},
+		{"caption":say(ru,"Суммарный дефицит","Total unmet"),"value":say(ru,"%d г","%d g")%data.unmet,"help":say(ru,"Сумма неудовлетворённых потребностей по всем ресурсам региона.","Unmet demand summed across all regional resources."),"attention":data.unmet>0}
+	]
+
+# First lines are the actionable exact IDs and quantities; full summary and
+# original ledger remain below in the same selectable scrolling details.
+static func detail_lines(data:Dictionary,ru:bool)->PackedStringArray:
+	var out:=PackedStringArray([])
+	if data.is_empty():return out
+	if not data.routes.is_empty():
+		var r:Dictionary=data.routes[0]
+		out.append(say(ru,"%s: %d из %d г (%s)","%s: %d of %d g (%s)")%[r.id,r.used,r.configured,say(ru,"включён","enabled") if r.enabled else say(ru,"отключён","disabled")]+(" · "+say(ru,"первый маршрут","first route") if data.routes.size()>1 else ""))
+	if not data.shortages.is_empty():
+		var q:Dictionary=data.shortages[0]
+		out.append(say(ru,"%s / %s: не хватает %d г","%s / %s: unmet %d g")%[q.site,q.resource,q.unmet])
+	out.append_array(lines(data,ru))
+	return out
+
 static func lines(data:Dictionary,ru:bool)->PackedStringArray:
 	var out:=PackedStringArray([])
 	if data.is_empty():return out
@@ -80,12 +104,21 @@ static func local_plan_help(data:Dictionary,ru:bool)->PackedStringArray:
 	if fine_scale:out.append(say(ru,"Шаг масштаба в редакторе 0,5 м. Для точного дробного масштаба используй CLI scene; не округляй.","Editor scale steps are 0.5 m. For exact finer spacing, use CLI scene; do not round."))
 	return out
 
+static func export_sections(data:Dictionary,ru:bool)->Array:
+	return [
+		{"title":say(ru,"Результат","Result"),"body":"\n".join(lines(data,ru))},
+		{"title":say(ru,"Файлы","Files"),"body":"\n".join(PackedStringArray([
+			say(ru,"Локальная папка: %d файлов JSON/CSV (пресет, декларация, отчёты, планы и placements.csv).","Local folder: %d JSON/CSV files (preset, declaration, reports, plans and placements.csv).")%data.files,
+			say(ru,"Отдельно: «Экспорт черновой карты» даёт terrain.obj и SVG. Сцены TSCN создаются из отдельных планов в редакторе поселений.","Separate: Export draft map contains terrain.obj and SVG. TSCN scenes come from individual plans in the settlement editor."),
+			say(ru,"Масштаб плана — в bundle/world.json (в редакторе шаг 0,5 м; для более точного шага — CLI scene).","Plan scale is in bundle/world.json (editor steps 0.5 m; finer exact scale via CLI scene).")
+		]))},
+		{"title":say(ru,"Ограничения и приватность","Limitations & privacy"),"body":"\n".join(PackedStringArray([
+			say(ru,"Это текущий принятый проект, не незавершённый ввод. Высота Y размещений не подтверждена; нет физической проверки, навигации или прав.","This is the current accepted design, not pending input. Placement elevation Y is unverified; no physical verification, navigation or rights."),
+			say(ru,"Полные координаты и запасы автора могут быть приватными. Новая папка, без перезаписи. Продолжить?","Full author coordinates and stocks may be private. New folder, no overwrite. Continue?")
+		]))}
+	]
+
 static func export_prompt(data:Dictionary,ru:bool)->String:
-	var out:=lines(data,ru)
-	out.append("")
-	out.append(say(ru,"Локальная папка: %d файлов JSON/CSV (пресет, декларация, отчёты, планы и placements.csv).","Local folder: %d JSON/CSV files (preset, declaration, reports, plans and placements.csv).")%data.files)
-	out.append(say(ru,"Отдельно: «Экспорт черновой карты» даёт terrain.obj и SVG. Сцены TSCN создаются из отдельных планов в редакторе поселений.","Separate: Export draft map contains terrain.obj and SVG. TSCN scenes come from individual plans in the settlement editor."))
-	out.append(say(ru,"Масштаб плана — в bundle/world.json (в редакторе шаг 0,5 м; для более точного шага — CLI scene).","Plan scale is in bundle/world.json (editor steps 0.5 m; finer exact scale via CLI scene)."))
-	out.append(say(ru,"Это текущий принятый проект, не незавершённый ввод. Высота Y размещений не подтверждена; нет физической проверки, навигации или прав.","This is the current accepted design, not pending input. Placement elevation Y is unverified; no physical verification, navigation or rights."))
-	out.append(say(ru,"Полные координаты и запасы автора могут быть приватными. Новая папка, без перезаписи. Продолжить?","Full author coordinates and stocks may be private. New folder, no overwrite. Continue?"))
-	return "\n".join(out)
+	var out:=PackedStringArray([])
+	for section in export_sections(data,ru):out.append(section.title+"\n"+section.body)
+	return "\n\n".join(out)
